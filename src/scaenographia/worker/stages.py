@@ -19,6 +19,7 @@ from scaenographia.worker.progress import report
 
 Stage = Callable[[str, dict[str, Any]], Any]
 STAGES: dict[str, Stage] = {}
+HEAVY_STAGES: set[str] = set()  # big GPU models: the vLLM server sleeps while these run
 
 # shortcut: stub reads the test fixture, replace when real vectorization lands.
 FIXTURE = (
@@ -26,9 +27,11 @@ FIXTURE = (
 )
 
 
-def stage(name: str) -> Callable[[Stage], Stage]:
+def stage(name: str, heavy: bool = False) -> Callable[[Stage], Stage]:
     def register(fn: Stage) -> Stage:
         STAGES[name] = fn
+        if heavy:
+            HEAVY_STAGES.add(name)
         return fn
 
     return register
@@ -97,13 +100,14 @@ def extract_frames(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     return {"kept": len(kept), "dropped": len(dropped)}
 
 
-def _stub(name: str) -> Stage:
+def _stub(name: str, heavy: bool = False) -> Stage:
     def run(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
         project_dir(project_id)  # still reject bad ids
         return {"stub": True, "stage": name}
 
-    return stage(name)(run)
+    return stage(name, heavy)(run)
 
 
-for _name in ("reconstruct", "layout", "register"):
-    _stub(_name)
+_stub("reconstruct", heavy=True)
+_stub("layout", heavy=True)
+_stub("register")

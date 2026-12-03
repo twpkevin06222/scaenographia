@@ -26,6 +26,19 @@ The name comes from Vitruvius' three drawings: *ichnographia* (ground plan),
 
 ```bash
 uv sync --all-groups    # Python 3.12 env in .venv, torch from the CUDA 13.0 index
+cd web && pnpm install  # frontend
+```
+
+The local LLM for the prompt editor is a separate uv project: see [infra/llm/README.md](infra/llm/README.md).
+
+## Run
+
+```bash
+docker compose -f infra/docker-compose.yml up -d              # redis
+infra/llm/serve.sh                                            # vLLM on 127.0.0.1:8000 (optional: prompts)
+uv run rq worker gpu                                          # GPU worker
+uv run uvicorn scaenographia.api.main:app --port 8080 --reload  # API (8000 is vLLM's)
+cd web && pnpm dev                                            # http://localhost:5173
 ```
 
 ## Status

@@ -1,6 +1,7 @@
 import type { Project, Scene } from "./types/scene";
 
-export const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+// 8080: port 8000 belongs to the local vLLM server (infra/llm/serve.sh).
+export const API = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
 export type JobStatus = {
   id: string;
@@ -70,6 +71,18 @@ export const startJob = (projectId: string, stage: string) =>
 export const getJob = (jobId: string) => fetch(`${API}/jobs/${jobId}`).then(json<JobStatus>);
 
 export const getScene = (projectId: string) => fetch(`${API}/projects/${projectId}/scene`).then(json<Scene>);
+
+/** Catalogue assets ("assets/...") are served by the API; anything else is a project artifact. */
+export const assetUrl = (projectId: string, asset: string) =>
+  asset.startsWith("assets/") ? `${API}/${asset}` : artifactUrl(projectId, asset);
+
+/** Prompt -> local LLM -> placement solver; the server saves and returns the new scene. */
+export const promptScene = (projectId: string, prompt: string, scene: Scene) =>
+  fetch(`${API}/projects/${projectId}/prompt`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ prompt, scene }),
+  }).then(json<{ scene: Scene; applied: string[] }>);
 
 export const putScene = (projectId: string, scene: Scene) =>
   fetch(`${API}/projects/${projectId}/scene`, {

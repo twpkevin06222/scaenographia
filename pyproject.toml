@@ -6,7 +6,9 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "ezdxf>=1.4.5",
     "fastapi>=0.165.0",
+    "httpx2>=2.17.0",
     "numpy>=2.5.5",
+    "openai>=3.63.0",
     "pillow>=13.0.0",
     "pydantic>=2.14.4",
     "python-multipart>=0.0.34",
@@ -36,7 +38,6 @@ torchvision = { index = "pytorch-cu130" }
 [dependency-groups]
 dev = [
     "fakeredis>=2.41.0",
-    "httpx2>=2.17.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]

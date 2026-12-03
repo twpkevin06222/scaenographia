@@ -9,12 +9,15 @@ from typing import Annotated, Any
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 from redis import Redis
 from rq import Queue
 from rq.exceptions import NoSuchJobError
 from rq.job import Job
 
+from scaenographia.placement.client import LLMError, plan_edits
+from scaenographia.placement.solver import PlacementError, apply_calls, load_catalog
 from scaenographia.scene import Project, Scene
 from scaenographia.storage import SUBDIRS, project_dir
 from scaenographia.worker.stages import STAGES
@@ -35,6 +38,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Catalogue GLBs (assets/models/...), referenced by SceneObject.asset as "assets/...".
+ASSETS = Path(__file__).resolve().parents[3] / "assets"
+app.mount("/assets", StaticFiles(directory=ASSETS, check_dir=False), name="assets")
 
 
 def get_redis() -> Redis:
@@ -168,6 +174,33 @@ def put_scene(root: ProjectDir, scene: Scene) -> Scene:
     tmp.write_text(scene.model_dump_json(indent=2))
     tmp.replace(path)  # atomic: a crash never leaves a half-written scene
     return scene
+
+
+class PromptRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=2000)
+    # The editor's current (possibly unsaved) scene; defaults to the saved one.
+    scene: Scene | None = None
+
+
+class PromptResult(BaseModel):
+    scene: Scene
+    applied: list[str]
+
+
+@app.post("/projects/{project_id}/prompt")
+def prompt_scene(root: ProjectDir, body: PromptRequest) -> PromptResult:
+    """Prompt -> local LLM tool calls -> deterministic solver -> saved scene. All or nothing."""
+    scene = body.scene or get_scene(root)
+    catalog = load_catalog()
+    try:
+        calls = plan_edits(body.prompt, scene, catalog)
+    except LLMError as e:
+        raise HTTPException(503, str(e)) from None
+    try:
+        scene, applied = apply_calls(scene, calls, catalog)
+    except PlacementError as e:
+        raise HTTPException(422, str(e)) from None
+    return PromptResult(scene=put_scene(root, scene), applied=applied)
 
 
 @app.get("/projects/{project_id}/artifacts/{path:path}")

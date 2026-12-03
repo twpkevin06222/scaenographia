@@ -2,7 +2,7 @@ import { Line, OrbitControls, PointerLockControls, useGLTF } from "@react-three/
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
-import { artifactUrl } from "../api";
+import { assetUrl } from "../api";
 import { wallElevation, wallLength } from "../lib/geometry";
 import { useStore } from "../store";
 import type { Opening, Room, SceneObject, Wall } from "../types/scene";
@@ -61,7 +61,7 @@ function Floor({ room }: { room: Room }) {
   );
 }
 
-/** Object frame: pos is the bottom centre (plan x, y, height z); yaw is counter-clockwise in plan. */
+/** Object frame: pos is the bottom centre (plan x, y, height z); yaw turns plan +x towards +y (clockwise seen from above); the front faces local +y. */
 function objectTransform(o: SceneObject) {
   return {
     position: world(o.pos[0], o.pos[1], o.pos[2]),
@@ -105,7 +105,7 @@ function ObjectModel({ object, projectId }: { object: SceneObject; projectId: st
   return (
     <Fallback fallback={box}>
       <Suspense fallback={box}>
-        <Glb object={object} url={artifactUrl(projectId, object.asset)} />
+        <Glb object={object} url={assetUrl(projectId, object.asset)} />
       </Suspense>
     </Fallback>
   );

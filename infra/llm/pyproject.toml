@@ -1,0 +1,28 @@
+# Separate uv project: vLLM pins its own torch, so it must never share the root .venv.
+[project]
+name = "scaenographia-llm"
+version = "0.1.0"
+description = "Local vLLM server for the scaenographia prompt editor (OpenAI-compatible, 127.0.0.1 only)."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "vllm==0.34.0",
+    # Listed directly only so [tool.uv.sources] applies: sources ignore transitive deps.
+    "torch",
+    "torchvision",
+    "torchaudio",
+]
+
+[tool.uv]
+package = false
+
+# vLLM 0.33+ publishes cu130 wheels only; its torch must come from the matching PyTorch index
+# (the project equivalent of `uv pip install vllm --torch-backend=cu130`).
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+torchvision = { index = "pytorch-cu130" }
+torchaudio = { index = "pytorch-cu130" }

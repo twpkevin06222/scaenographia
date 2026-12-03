@@ -217,3 +217,11 @@ table.jobs {
 .toolbar .reference input {
   width: 90px;
 }
+.toolbar .prompt {
+  margin: 0;
+  flex: 1;
+  min-width: 280px;
+}
+.toolbar .prompt input {
+  flex: 1;
+}

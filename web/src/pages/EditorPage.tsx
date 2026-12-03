@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { artifactUrl, getScene, putScene } from "../api";
+import { artifactUrl, getScene, promptScene, putScene } from "../api";
 import { PlanEditor } from "../components/PlanEditor";
 import { Viewer3D } from "../components/Viewer3D";
 import { loadMeta, saveMeta } from "../meta";
@@ -7,7 +7,7 @@ import { useStore } from "../store";
 
 /** Split view: 2D plan editor left, 3D viewer right, both rendering the zustand store's scene. */
 export function EditorPage({ projectId }: { projectId: string }) {
-  const { scene, metresPerPx, dirty, past, future, load, undo, redo, markSaved } = useStore();
+  const { scene, metresPerPx, dirty, past, future, load, commit, undo, redo, markSaved } = useStore();
   const [meta] = useState(() => loadMeta(projectId));
   const [loaded, setLoaded] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -28,6 +28,26 @@ export function EditorPage({ projectId }: { projectId: string }) {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+
+  const [prompt, setPrompt] = useState("");
+  const [thinking, setThinking] = useState(false);
+
+  /** The server applies the prompt to the scene shown here (saved or not) and saves the result. */
+  async function runPrompt() {
+    setThinking(true);
+    setStatus(null);
+    try {
+      const result = await promptScene(projectId, prompt, scene);
+      commit(() => result.scene); // one undo step
+      markSaved();
+      setStatus(result.applied.join("; "));
+      setPrompt("");
+    } catch (e) {
+      setStatus(String(e));
+    } finally {
+      setThinking(false);
+    }
+  }
 
   async function save() {
     setStatus("saving…");
@@ -53,9 +73,19 @@ export function EditorPage({ projectId }: { projectId: string }) {
         <button onClick={save} disabled={!loaded} className={dirty ? "primary" : ""}>
           Save{dirty ? " *" : ""}
         </button>
-        {status && (
-          <span className={status.startsWith("saving") || status === "saved" ? "hint" : "error"}>{status}</span>
-        )}
+        <form className="row prompt" onSubmit={(e) => (e.preventDefault(), runPrompt())}>
+          <input
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="e.g. put a sofa against the north wall of the living room"
+            disabled={!loaded || thinking}
+            aria-label="Furnishing prompt"
+          />
+          <button type="submit" disabled={!loaded || thinking || !prompt.trim()}>
+            {thinking ? "Thinking…" : "Apply"}
+          </button>
+        </form>
+        {status && <span className={/^\d{3} |Error|error/.test(status) ? "error" : "hint"}>{status}</span>}
       </header>
       {loaded ? (
         <div className="split">
