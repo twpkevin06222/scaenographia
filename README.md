@@ -44,3 +44,9 @@ cd web && pnpm dev                                            # http://localhost
 ## Status
 
 Early setup. The pipeline stages are not implemented yet.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md): free for personal, research, educational and other
+noncommercial use; commercial use is not permitted. Third-party code and model weights keep their
+own licences, some of them also non-commercial: see [third_party/LICENSES.md](third_party/LICENSES.md).
