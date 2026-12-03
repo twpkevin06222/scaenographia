@@ -1,0 +1,156 @@
+"""Scene graph: the single source of truth for a reconstructed house.
+
+Units are metres. Plan coordinates are (x, y) with z up; the viewer maps plan (x, y) to
+three.js (x, z).
+"""
+
+import math
+from collections import Counter
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from shapely.geometry import Polygon
+
+Point2 = tuple[float, float]
+Point3 = tuple[float, float, float]
+Positive = Annotated[float, Field(gt=0)]
+Row4 = Annotated[list[float], Field(min_length=4, max_length=4)]
+
+EPS = 1e-9
+
+
+class Model(BaseModel):
+    # Defaults are always serialized, so mark them required in the exported schema.
+    model_config = ConfigDict(
+        extra="forbid", json_schema_serialization_defaults_required=True
+    )
+
+
+class Wall(Model):
+    id: str
+    a: Point2
+    b: Point2
+    thickness: Positive
+    height: Positive
+
+    @property
+    def length(self) -> float:
+        return math.dist(self.a, self.b)
+
+    @model_validator(mode="after")
+    def _non_zero_length(self) -> "Wall":
+        if self.length <= EPS:
+            raise ValueError(f"wall {self.id} has zero length")
+        return self
+
+
+class Opening(Model):
+    id: str
+    wall_id: str
+    type: Literal["door", "window"]
+    offset: Annotated[
+        float,
+        Field(ge=0, description="Distance from wall.a to the opening's near edge."),
+    ]
+    width: Positive
+    height: Positive
+    sill: Annotated[
+        float,
+        Field(ge=0, description="Height of the opening's bottom above the floor."),
+    ] = 0.0
+
+
+class Room(Model):
+    id: str
+    label: str
+    polygon: Annotated[list[Point2], Field(min_length=3)]
+
+    @field_validator("polygon")
+    @classmethod
+    def _valid_polygon(cls, polygon: list[Point2]) -> list[Point2]:
+        shape = Polygon(polygon)
+        if not shape.is_valid or shape.area <= EPS:
+            raise ValueError(
+                "room polygon is not a valid simple polygon with non-zero area"
+            )
+        return polygon
+
+
+class Capture(Model):
+    T_video_to_plan: Annotated[list[Row4], Field(min_length=4, max_length=4)]
+    trajectory: list[Point3] = Field(
+        default_factory=list, description="Camera path as [x, y, t]."
+    )
+    frame_index: list[int] = Field(
+        default_factory=list, description="Video frame for each trajectory point."
+    )
+
+    @model_validator(mode="after")
+    def _check(self) -> "Capture":
+        if self.T_video_to_plan[3] != [0.0, 0.0, 0.0, 1.0]:
+            raise ValueError("T_video_to_plan last row must be [0, 0, 0, 1]")
+        if len(self.frame_index) != len(self.trajectory):
+            raise ValueError("frame_index must have one entry per trajectory point")
+        return self
+
+
+class SceneObject(Model):
+    id: str
+    category: str
+    asset: str | None = None
+    room_id: str | None = None
+    pos: Point3
+    yaw_deg: float = 0.0
+    bbox: tuple[Positive, Positive, Positive] = Field(
+        description="Box size (dx, dy, dz) in metres."
+    )
+    source: Literal["plan", "video", "prompt"]
+
+
+class Scene(Model):
+    units: Literal["m"] = "m"
+    walls: list[Wall] = Field(default_factory=list)
+    openings: list[Opening] = Field(default_factory=list)
+    rooms: list[Room] = Field(default_factory=list)
+    capture: Capture | None = None
+    objects: list[SceneObject] = Field(default_factory=list)
+    version: int = 1
+
+    @model_validator(mode="after")
+    def _check_references(self) -> "Scene":
+        ids = [
+            x.id
+            for group in (self.walls, self.openings, self.rooms, self.objects)
+            for x in group
+        ]
+        dupes = sorted(i for i, n in Counter(ids).items() if n > 1)
+        if dupes:
+            raise ValueError(f"duplicate ids: {dupes}")
+
+        walls = {w.id: w for w in self.walls}
+        for o in self.openings:
+            wall = walls.get(o.wall_id)
+            if wall is None:
+                raise ValueError(f"opening {o.id} references unknown wall {o.wall_id}")
+            if o.offset + o.width > wall.length + EPS:
+                raise ValueError(
+                    f"opening {o.id} (offset {o.offset} + width {o.width}) exceeds wall {wall.id} length {wall.length:.3f}"
+                )
+            if o.sill + o.height > wall.height + EPS:
+                raise ValueError(
+                    f"opening {o.id} (sill + height) exceeds wall {wall.id} height {wall.height}"
+                )
+
+        rooms = {r.id for r in self.rooms}
+        for obj in self.objects:
+            if obj.room_id is not None and obj.room_id not in rooms:
+                raise ValueError(
+                    f"object {obj.id} references unknown room {obj.room_id}"
+                )
+        return self
+
+
+class Project(Model):
+    id: str
+    name: str
+    scene: Scene = Field(default_factory=Scene)
