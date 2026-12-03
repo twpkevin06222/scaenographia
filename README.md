@@ -1,0 +1,33 @@
+# scaenographia
+
+Reconstruct a house in 3D from a 2D floor plan image and a first-person walkthrough
+video, then add furniture by typing prompts. Everything runs locally on one GPU; no
+cloud ML APIs.
+
+The name comes from Vitruvius' three drawings: *ichnographia* (ground plan),
+*orthographia* (elevation) and *scaenographia* (perspective view).
+
+## Pipeline
+
+1. Floor plan image → walls, doors and windows → corrected in a 2D editor → scaled → DXF + scene JSON.
+2. Walkthrough video → keyframes → camera poses and point cloud.
+3. Point cloud → room layout and object boxes.
+4. Video reconstruction registered to the floor plan.
+5. Scene graph → three.js viewer.
+6. Prompt → local LLM picks placement tools → solver places furniture in the scene.
+
+## Requirements
+
+- Linux (or WSL2) with an NVIDIA GPU; developed on an RTX 5090 (sm_120)
+- NVIDIA driver supporting CUDA 13, and the CUDA 13.x toolkit (`CUDA_HOME` set)
+- [uv](https://docs.astral.sh/uv/), Node.js LTS and pnpm, ffmpeg, cmake, gcc/g++
+
+## Setup
+
+```bash
+uv sync --all-groups    # Python 3.12 env in .venv, torch from the CUDA 13.0 index
+```
+
+## Status
+
+Early setup. The pipeline stages are not implemented yet.

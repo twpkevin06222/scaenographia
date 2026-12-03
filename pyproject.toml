@@ -1,0 +1,36 @@
+[project]
+name = "scaenographia"
+version = "0.1.0"
+description = "Reconstruct a house in 3D from a floor plan and a walkthrough video, then furnish it by prompting."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "ezdxf>=1.4.5",
+    "fastapi>=0.165.0",
+    "pydantic>=2.14.4",
+    "redis>=8.2.0",
+    "rq>=3.0.1",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+torchvision = { index = "pytorch-cu130" }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+recon = [
+    "torch>=2.14.1",
+    "torchvision>=0.29.1",
+]
