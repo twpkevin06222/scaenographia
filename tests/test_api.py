@@ -149,15 +149,13 @@ def test_failed_job_reports_error(client, project, redis):
     assert job["status"] == "failed" and "no floorplan uploaded" in job["error"]
 
 
-def test_stub_stage_and_bad_requests(client, project, redis):
+def test_stage_prerequisites_and_bad_requests(client, project, redis):
     job_id = client.post(f"/projects/{project}/jobs/register", json={"k": 1}).json()[
         "job_id"
     ]
-    run_jobs(redis)
-    assert client.get(f"/jobs/{job_id}").json()["result"] == {
-        "stub": True,
-        "stage": "register",
-    }
+    run_jobs(redis)  # a fresh project has no plan yet
+    job = client.get(f"/jobs/{job_id}").json()
+    assert job["status"] == "failed" and "run vectorize_floorplan first" in job["error"]
     assert client.post(f"/projects/{project}/jobs/teleport").status_code == 404
     assert client.get("/jobs/does-not-exist").status_code == 404
 

@@ -1,0 +1,190 @@
+"""Register the video reconstruction to the floor plan: 2D similarity (scale, yaw, translation),
+found by a robust chamfer search and refined with trimmed ICP.
+
+Both sides are wall centre lines sampled as 2D points: the plan's walls (scene.json, metres) and
+SpatialLM's walls (layout.json, layout frame: z up, roughly metric, walls along x/y). The video
+usually covers only part of the house, so the cost is one-directional: video -> nearest plan wall.
+
+The plan frame is x east, y south (down the image), z up, i.e. mirrored with respect to the
+right-handed layout frame, so layout -> plan is  p = s R(theta) F q + t  with F = diag(1, -1).
+Layout yaw was already snapped to the walls, so theta starts from the four right angles; scale
+starts from a range around 1 (the layout's metric scale is a camera-height estimate).
+"""
+
+from pathlib import Path
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+FLIP = np.diag([1.0, -1.0])
+
+
+def sample_segments(
+    segments: list[tuple[np.ndarray, np.ndarray]], step: float = 0.05
+) -> np.ndarray:
+    """Points every `step` metres along 2D segments (a, b)."""
+    pts = []
+    for a, b in segments:
+        n = max(int(np.linalg.norm(b - a) / step), 1)
+        pts.append(a + (b - a) * np.linspace(0, 1, n + 1)[:, None])
+    return np.concatenate(pts) if pts else np.empty((0, 2))
+
+
+def _rot(theta: float) -> np.ndarray:
+    c, s = np.cos(theta), np.sin(theta)
+    return np.array([[c, -s], [s, c]])
+
+
+def apply(params, q: np.ndarray) -> np.ndarray:
+    s, theta, t = params
+    return s * q @ (_rot(theta) @ FLIP).T + t
+
+
+def _icp(tree, plan, q, params, trims=(0.5, 0.3, 0.15), iters=15):
+    """Trimmed ICP for a 2D similarity q -> plan (q already mirrored), with a shrinking inlier
+    radius so it can close the coarse search's grid error."""
+    s, theta, t = params
+    for trim in trims:
+        for _ in range(iters):
+            d, idx = tree.query(s * q @ _rot(theta).T + t)
+            ok = d < trim
+            if ok.sum() < 10:
+                return s, theta, t
+            a, b = q[ok], plan[idx[ok]]
+            ma, mb = a.mean(0), b.mean(0)
+            u, sig, vt = np.linalg.svd((b - mb).T @ (a - ma) / len(a))
+            sign = np.diag([1.0, np.sign(np.linalg.det(u @ vt)) or 1.0])
+            r = u @ sign @ vt
+            s = float(np.trace(np.diag(sig) @ sign) / ((a - ma) ** 2).sum(1).mean())
+            theta = float(np.arctan2(r[1, 0], r[0, 0]))
+            t = mb - s * r @ ma
+    return s, theta, t
+
+
+def register(
+    video_pts: np.ndarray, plan_pts: np.ndarray, scales=None, grid: float = 0.4, cap: float = 0.5,
+    inlier: float = 0.15,
+) -> dict:  # fmt: skip
+    """Best (s, theta, t) taking 2D video wall points onto plan wall points, with fit metrics."""
+    if len(video_pts) < 20 or len(plan_pts) < 20:
+        raise ValueError(
+            "not enough wall geometry to register (need walls in both plan and video)"
+        )
+    scales = np.geomspace(0.7, 1.4, 9) if scales is None else scales
+    tree = cKDTree(plan_pts)
+    q_all = video_pts @ FLIP.T
+    q = q_all[:: max(len(q_all) // 300, 1)]  # coarse search on <= ~300 points
+    lo, hi = plan_pts.min(0), plan_pts.max(0)
+    centres = np.stack(
+        np.meshgrid(
+            np.arange(lo[0], hi[0] + grid, grid), np.arange(lo[1], hi[1] + grid, grid)
+        ),
+        -1,
+    ).reshape(-1, 2)
+    coarse = []
+    for theta in np.radians([0, 90, 180, 270]):
+        for s in scales:
+            moved = s * q @ _rot(theta).T
+            offsets = centres - moved.mean(
+                0
+            )  # put the video's centroid on each grid cell
+            d, _ = tree.query(
+                (moved[None] + offsets[:, None]).reshape(-1, 2),
+                distance_upper_bound=cap,
+            )
+            costs = np.minimum(d, cap).reshape(len(offsets), -1).mean(1)
+            for i in np.argsort(costs)[:3]:
+                coarse.append((costs[i], s, theta, offsets[i]))
+    coarse.sort(key=lambda c: c[0])
+    best = None
+    for _, s, theta, t in coarse[
+        :12
+    ]:  # refine the best few; keep the lowest final cost
+        params = _icp(tree, plan_pts, q_all, (s, theta, t))
+        d, _ = tree.query(
+            params[0] * q_all @ _rot(params[1]).T + params[2], distance_upper_bound=cap
+        )
+        cost = float(np.minimum(d, cap).mean())
+        if best is None or cost < best[0]:
+            best = (cost, params)
+    cost, (s, theta, t) = best
+    d, _ = tree.query(apply((s, theta, t), video_pts))
+    return {
+        "scale": s, "yaw_deg": float(np.degrees(theta)), "translation": np.asarray(t).tolist(),
+        "chamfer_m": cost, "inlier_ratio": float((d < inlier).mean()), "median_residual_m": float(np.median(d)),
+    }  # fmt: skip
+
+
+def layout_to_plan_matrix(s: float, theta: float, t) -> np.ndarray:
+    """4x4 for layout (x, y, z up) -> plan (x east, y south, z up): mirrored 2D similarity, z * s."""
+    m = np.eye(4)
+    m[:2, :2] = s * _rot(theta) @ FLIP
+    m[2, 2] = s
+    m[:2, 3] = t
+    return m
+
+
+def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], times: dict[str, float],
+                   min_inliers: float = 0.5):  # fmt: skip
+    """Register the video to `scene`'s walls; return (scene with capture + video objects, metrics).
+
+    capture.T_video_to_plan maps the recon (VGGT) frame to the plan; the trajectory is the camera
+    centres on the plan with their keyframe time; frame_index is the keyframe number (from
+    frames/NNNNNN.jpg). SpatialLM boxes become objects with source "video", replacing earlier ones.
+    """
+    from shapely.geometry import Point, Polygon
+
+    from scaenographia.scene import Capture, SceneObject
+
+    if not scene.walls:
+        raise ValueError(
+            "the plan has no walls: run vectorize_floorplan (and calibrate) first"
+        )
+    video = sample_segments(
+        [(np.array(w["a"][:2]), np.array(w["b"][:2])) for w in layout["walls"]]
+    )
+    plan = sample_segments([(np.array(w.a), np.array(w.b)) for w in scene.walls])
+    metrics = register(video, plan)
+    if metrics["inlier_ratio"] < min_inliers:
+        raise ValueError(
+            f"registration is unreliable: only {metrics['inlier_ratio']:.0%} of the video's wall points lie "
+            f"within 15 cm of a plan wall (median residual {metrics['median_residual_m']:.2f} m). Check the "
+            "plan's calibration and walls, or pass min_inliers to accept it."
+        )
+    s, theta, t = (
+        metrics["scale"],
+        np.radians(metrics["yaw_deg"]),
+        np.array(metrics["translation"]),
+    )
+    to_plan = layout_to_plan_matrix(s, theta, t)
+    t_video = to_plan @ np.array(layout["recon_to_layout"])
+    cams = np.c_[centres, np.ones(len(centres))] @ t_video.T
+    capture = Capture(
+        T_video_to_plan=t_video.tolist(),
+        trajectory=[
+            (float(x), float(y), times[n])
+            for (x, y, _, _), n in zip(cams, names, strict=True)
+        ],
+        frame_index=[int(Path(n).stem) for n in names],
+    )
+
+    rooms = [(r.id, Polygon(r.polygon)) for r in scene.rooms]
+    objects = [o for o in scene.objects if o.source != "video"]
+    taken = {o.id for o in objects}
+    for b in layout["boxes"]:
+        c = np.array(b["center"])
+        x, y = apply((s, theta, t), c[None, :2])[0]
+        size = s * np.array(b["size"])
+        if (size <= 0).any():
+            continue
+        n = 1
+        while f"video-{b['category']}-{n}" in taken:
+            n += 1
+        taken.add(oid := f"video-{b['category']}-{n}")
+        room = next((rid for rid, poly in rooms if poly.contains(Point(x, y))), None)
+        objects.append(SceneObject(
+            id=oid, category=b["category"], room_id=room, source="video",
+            pos=(float(x), float(y), max(0.0, s * (c[2] - b["size"][2] / 2))),
+            yaw_deg=float(np.degrees(theta - b["yaw"]) % 360), bbox=tuple(float(v) for v in size),
+        ))  # fmt: skip
+    return scene.model_copy(update={"capture": capture, "objects": objects}), metrics

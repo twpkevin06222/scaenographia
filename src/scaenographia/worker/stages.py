@@ -15,6 +15,8 @@ from PIL import Image
 
 from scaenographia.ichnographia import segmenter
 from scaenographia.reconstruction import spatiallm_layout, vggt_recon
+from scaenographia.reconstruction.register import register_scene
+from scaenographia.scene import Scene
 from scaenographia.storage import find_input, project_dir
 from scaenographia.worker.models import models
 from scaenographia.worker.progress import report
@@ -115,14 +117,6 @@ def extract_frames(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     return {"kept": len(kept), "dropped": len(dropped)}
 
 
-def _stub(name: str, heavy: bool = False) -> Stage:
-    def run(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
-        project_dir(project_id)  # still reject bad ids
-        return {"stub": True, "stage": name}
-
-    return stage(name, heavy)(run)
-
-
 @stage("reconstruct", heavy=True)
 def reconstruct(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     """Keyframes -> recon/poses.json (COLMAP-style) + recon/points.ply, with VGGT.
@@ -211,4 +205,38 @@ def layout(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     return {k: len(v) for k, v in entities.items()} | {"layout": "layout/layout.json"}
 
 
-_stub("register")
+@stage("register")
+def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
+    """Register the video to the floor plan: scene/scene.json gains capture (T_video_to_plan,
+    camera trajectory) and SpatialLM's boxes as "video" objects; metrics go to
+    scene/registration.json. Params: min_inliers (default 0.5)."""
+    root = project_dir(project_id)
+    scene_path, layout_path = (
+        root / "scene" / "scene.json",
+        root / "layout" / "layout.json",
+    )
+    poses_path, index_path = (
+        root / "recon" / "poses.json",
+        root / "frames" / "index.json",
+    )
+    for path, stage_name in [
+        (scene_path, "vectorize_floorplan"),
+        (layout_path, "layout"),
+    ]:
+        if not path.exists():
+            raise FileNotFoundError(
+                f"no {path.relative_to(root)} for project {project_id}: run {stage_name} first"
+            )
+    poses = json.loads(poses_path.read_text())
+    times = {f["file"]: f["t"] for f in json.loads(index_path.read_text())["frames"]}
+    centres, _ = spatiallm_layout.camera_centres_and_up(poses)
+    scene, metrics = register_scene(
+        Scene.model_validate_json(scene_path.read_text()),
+        json.loads(layout_path.read_text()),
+        centres, [i["name"] for i in poses["images"]], times,
+        min_inliers=float(params.get("min_inliers", 0.5)),
+    )  # fmt: skip
+    scene = Scene.model_validate(scene.model_dump())  # model_copy skips validation
+    scene_path.write_text(scene.model_dump_json(indent=2))
+    (root / "scene" / "registration.json").write_text(json.dumps(metrics, indent=2))
+    return metrics | {"objects": sum(o.source == "video" for o in scene.objects)}

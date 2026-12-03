@@ -59,7 +59,10 @@ cd web && pnpm dev                                            # http://localhost
 
 ## Status
 
-Early setup. The pipeline stages are not implemented yet.
+All pipeline stages run on local models: `vectorize_floorplan` (CubiCasa5k), `extract_frames`
+(ffmpeg), `reconstruct` (VGGT), `layout` (SpatialLM) and `register` (chamfer search + ICP), plus
+prompt-driven furnishing through the local LLM. Tested on rendered plans and the VGGT example
+videos so far, not yet on real walkthroughs of a real home.
 
 ## License
 
