@@ -28,6 +28,20 @@ build-backend = "uv_build"
 # Plain `uv sync`/`uv add`/`uv remove` would otherwise uninstall torch (recon group) each time.
 default-groups = "all"
 
+# Packages that compile against torch build with the exact torch of this env (cu130) for sm_120.
+# torch-scatter has no prebuilt wheel for torch 2.14 and its sdist has no static metadata, which
+# match-runtime needs; it has no dependencies, so declare that here.
+[[tool.uv.dependency-metadata]]
+name = "torch-scatter"
+version = "2.1.2"
+requires-dist = []
+
+[tool.uv.extra-build-dependencies]
+torch-scatter = [{ requirement = "torch", match-runtime = true }]
+
+[tool.uv.extra-build-variables]
+torch-scatter = { TORCH_CUDA_ARCH_LIST = "12.0", FORCE_CUDA = "1" }
+
 [[tool.uv.index]]
 name = "pytorch-cu130"
 url = "https://download.pytorch.org/whl/cu130"
@@ -37,12 +51,19 @@ explicit = true
 torch = { index = "pytorch-cu130" }
 torchvision = { index = "pytorch-cu130" }
 vggt = { path = "third_party/vggt", editable = true }
+spatiallm = { path = "third_party/spatiallm-shim", editable = true }
 
 [dependency-groups]
 dev = [
     "fakeredis>=2.41.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+]
+layout = [
+    "spatiallm",
+    "spconv-cu126>=2.3.8",
+    "timm>=1.0.31",
+    "torch-scatter>=2.1.2",
 ]
 recon = [
     "torch>=2.14.1",

@@ -31,10 +31,11 @@ cd web && pnpm install  # frontend
 
 The local LLM for the prompt editor is a separate uv project: see [infra/llm/README.md](infra/llm/README.md).
 
-Model weights are never downloaded during a job. Reconstruction (VGGT) needs:
+Model weights are never downloaded during a job. Reconstruction (VGGT) and layout (SpatialLM) need:
 
 ```bash
 uv run hf download facebook/VGGT-1B model.safetensors config.json   # ~4.7 GB, non-commercial (CC-BY-NC-4.0)
+uv run hf download manycore-research/SpatialLM1.1-Qwen-0.5B                     # ~2.3 GB, non-commercial (CC-BY-NC-4.0)
 ```
 
 For commercial use, get access to `facebook/VGGT-1B-Commercial` on Hugging Face, download it the same

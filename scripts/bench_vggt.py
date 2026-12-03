@@ -2,7 +2,7 @@
 VRAM budget. Needs the GPU to itself: stop the vLLM server (or let it sleep) first.
 
     uv run python scripts/bench_vggt.py search --budget-gib 24 --size 1080x1920
-    uv run python scripts/bench_vggt.py video third_party/vggt/examples/videos/kitchen.mp4
+    uv run python scripts/bench_vggt.py video third_party/vggt/examples/videos/room.mp4 --layout
 
 `search` feeds synthetic frames of --size (portrait 1080x1920 is the worst case: VGGT crops it to
 518x518 model input). `video` runs extract_frames + reconstruct like the worker does.
@@ -71,7 +71,7 @@ def search(budget_gib: float, size: str) -> None:
     print(f"largest chunk within {budget_gib} GiB: {lo} frames -> {results[lo]}")
 
 
-def video(path: Path, fps: float) -> None:
+def video(path: Path, fps: float, layout: bool) -> None:
     from scaenographia.worker.models import models
     from scaenographia.worker.stages import STAGES
 
@@ -89,6 +89,15 @@ def video(path: Path, fps: float) -> None:
         f"reconstruct: {time.perf_counter() - t:.1f} s including model load, "
         f"peak allocated VRAM {models.peak_vram_mb['reconstruct'] / 1024:.2f} GiB; outputs in {data / pid / 'recon'}"
     )
+    if layout:
+        t = time.perf_counter()
+        with models.stage("layout", heavy=True):
+            result = STAGES["layout"](pid, {})
+        print(json.dumps(result))
+        print(
+            f"layout: {time.perf_counter() - t:.1f} s including model load, "
+            f"peak allocated VRAM {models.peak_vram_mb['layout'] / 1024:.2f} GiB"
+        )
 
 
 if __name__ == "__main__":
@@ -101,5 +110,10 @@ if __name__ == "__main__":
     v = sub.add_parser("video")
     v.add_argument("path", type=Path)
     v.add_argument("--fps", type=float, default=2)
+    v.add_argument(
+        "--layout", action="store_true", help="also run the SpatialLM layout stage"
+    )
     a = p.parse_args()
-    search(a.budget_gib, a.size) if a.cmd == "search" else video(a.path, a.fps)
+    search(a.budget_gib, a.size) if a.cmd == "search" else video(
+        a.path, a.fps, a.layout
+    )

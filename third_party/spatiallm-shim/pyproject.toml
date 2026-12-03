@@ -1,0 +1,28 @@
+# Installs the SpatialLM submodule (../SpatialLM) editable with standard metadata. Upstream's own
+# build is Poetry-only and emits `torch>=2.4.1+cu124`, an invalid specifier that uv rejects.
+# Dependencies are upstream's [tool.poetry.dependencies] (SpatialLM 0.1.1) except: open3d >=0.19
+# (upstream pins ^0.18, which has no Python 3.12 wheels; SpatialLM only reads and cleans PLY files
+# with it), no nvidia-*-cu12 runtime libs (torch cu130 ships CUDA 13), no torchaudio (never imported),
+# no poethepoet (its task runner). Sonata's CUDA extensions are in the root `layout` group.
+[project]
+name = "spatiallm"
+version = "0.1.1"
+requires-python = ">=3.10,<=3.12"
+dependencies = [
+    "torch>=2.4.1,<3", "torchvision>=0.19.1",
+    "transformers>=4.41.2,<=4.46.1", "safetensors>=0.4.5,<0.5", "pandas>=2.2.3,<3",
+    "einops>=0.8.1,<0.9", "numpy>=1.26,<2", "scipy>=1.15.2,<2", "scikit-learn>=1.6.1,<2",
+    "toml>=0.10.2,<0.11", "tokenizers>=0.19.0,<0.20.4", "huggingface-hub>=0.25.0",
+    "rerun-sdk>=0.21.0,<0.22", "shapely>=2.0.7,<3", "bbox>=0.9.4,<0.10",
+    "terminaltables>=3.1.10,<4", "open3d>=0.19", "addict>=2.4.0,<3",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true  # nothing to package: the editable install only puts ../SpatialLM on sys.path
+
+[tool.hatch.build]
+dev-mode-dirs = ["../SpatialLM"]

@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from scaenographia.reconstruction import vggt_recon
+from scaenographia.reconstruction import spatiallm_layout, vggt_recon
 from scaenographia.scene import Scene
 from scaenographia.storage import find_input, project_dir
 from scaenographia.worker.models import models
@@ -156,5 +156,46 @@ def reconstruct(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-_stub("layout", heavy=True)
+@stage("layout", heavy=True)
+def layout(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
+    """recon/points.ply + poses.json -> layout/points_z_up.ply (gravity-aligned, metres) and
+    layout/layout.json (walls, doors, windows, boxes) with SpatialLM.
+    Params: camera_height (m, default 1.5) or metres_per_unit, detect_type (all|arch|object),
+    categories, seed (default 0)."""
+    root = project_dir(project_id)
+    ply, poses = root / "recon" / "points.ply", root / "recon" / "poses.json"
+    if not (ply.exists() and poses.exists()):
+        raise FileNotFoundError(
+            f"no reconstruction for project {project_id}: run reconstruct first"
+        )
+    report(0.0, "gravity alignment")
+    xyz, rgb = spatiallm_layout.read_ply(ply)
+    centres, up = spatiallm_layout.camera_centres_and_up(json.loads(poses.read_text()))
+    m = spatiallm_layout.align(
+        xyz, centres, up,
+        camera_height=float(params.get("camera_height", 1.5)),
+        metres_per_unit=params.get("metres_per_unit"),
+        normals_fn=lambda p: spatiallm_layout.open3d_normals(p, float(np.ptp(p, axis=0).max()) / 200),
+    )  # fmt: skip
+    aligned = xyz @ m[:3, :3].T + m[:3, 3]
+    out = root / "layout"
+    out.mkdir(exist_ok=True)
+    vggt_recon.write_ply(out / "points_z_up.ply", aligned, rgb)
+
+    report(0.2, "SpatialLM")
+    tokenizer, model = models.get("spatiallm", spatiallm_layout.load_model)
+    detect_type = params.get("detect_type", "all")
+    seed = int(params.get("seed", 0))
+    result, text, n_points = spatiallm_layout.detect(
+        tokenizer, model, aligned, rgb, detect_type, params.get("categories"), seed
+    )
+    entities = spatiallm_layout.layout_to_json(result)
+    spatiallm_layout.write_layout(
+        out / "layout.json", entities, m,
+        {"model": spatiallm_layout.CHECKPOINT, "detect_type": detect_type, "seed": seed,
+         "points_in": n_points, "raw": text},
+    )  # fmt: skip
+    return {k: len(v) for k, v in entities.items()} | {"layout": "layout/layout.json"}
+
+
 _stub("register")
