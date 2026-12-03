@@ -1,0 +1,219 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #e6e6e6;
+  background: #1a1c21;
+  --accent: #f0a030;
+  --line: #3a3d45;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: #8ab4f8;
+}
+button,
+.button,
+input {
+  font: inherit;
+  color: inherit;
+  background: #2a2d35;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 10px;
+  text-decoration: none;
+}
+button:hover:not(:disabled) {
+  border-color: #666;
+}
+button.active,
+button.primary {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+button:disabled {
+  opacity: 0.4;
+}
+code {
+  font-size: 0.8em;
+  opacity: 0.6;
+}
+.error {
+  color: #ff7b72;
+  white-space: pre-wrap;
+}
+.hint {
+  opacity: 0.6;
+  font-size: 0.85em;
+}
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+table.jobs {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+.jobs td,
+.jobs th {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.jobs pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 0.8em;
+}
+.jobs tr.failed td {
+  color: #ff7b72;
+}
+.toolbar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+/* Split editor */
+.editor {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.split {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 0;
+}
+.plan,
+.viewer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+}
+.plan svg {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  background: #f4f2ee;
+  touch-action: none;
+  user-select: none;
+}
+.plan svg.tool-wall,
+.plan svg.tool-door,
+.plan svg.tool-window,
+.plan svg.tool-reference {
+  cursor: crosshair;
+}
+.viewer canvas {
+  flex: 1;
+}
+.room polygon {
+  fill: #d8c9a8;
+  fill-opacity: 0.35;
+  stroke: none;
+}
+.room text {
+  fill: #6b5a3a;
+  pointer-events: none;
+}
+.wall line {
+  stroke: #333;
+}
+.wall.selected line:not(.hit) {
+  stroke: var(--accent);
+}
+.wall .hit {
+  stroke: transparent;
+  cursor: move;
+}
+.opening {
+  cursor: ew-resize;
+}
+.opening.door {
+  stroke: #d9822b;
+}
+.opening.window {
+  stroke: #3b82c4;
+}
+.opening.selected {
+  stroke: #ffd400;
+}
+.opening.ghost {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.handle {
+  fill: #fff;
+  stroke: var(--accent);
+  cursor: grab;
+}
+.trajectory {
+  fill: none;
+  stroke: #e0457b;
+  pointer-events: none;
+}
+.draft-wall line {
+  stroke: #333;
+  opacity: 0.5;
+}
+.draft-ref line {
+  stroke: #e0457b;
+  stroke-dasharray: 0.1 0.05;
+}
+.draft-wall text,
+.draft-ref text {
+  fill: #222;
+}
+.coords,
+.inspector {
+  position: absolute;
+  font-size: 0.8em;
+  background: rgba(26, 28, 33, 0.85);
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+.coords {
+  bottom: 8px;
+  left: 8px;
+  pointer-events: none;
+}
+.inspector {
+  top: 52px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.inspector label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.inspector input {
+  width: 80px;
+}
+.toolbar .reference {
+  margin: 0;
+}
+.toolbar .reference input {
+  width: 90px;
+}

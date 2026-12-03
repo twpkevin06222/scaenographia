@@ -1,0 +1,70 @@
+import { useEffect, useState } from "react";
+import { artifactUrl, getScene, putScene } from "../api";
+import { PlanEditor } from "../components/PlanEditor";
+import { Viewer3D } from "../components/Viewer3D";
+import { loadMeta, saveMeta } from "../meta";
+import { useStore } from "../store";
+
+/** Split view: 2D plan editor left, 3D viewer right, both rendering the zustand store's scene. */
+export function EditorPage({ projectId }: { projectId: string }) {
+  const { scene, metresPerPx, dirty, past, future, load, undo, redo, markSaved } = useStore();
+  const [meta] = useState(() => loadMeta(projectId));
+  const [loaded, setLoaded] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    getScene(projectId)
+      .then((s) => (load(s, meta.metresPerPx), setLoaded(true)))
+      .catch((e) => setStatus(String(e)));
+  }, [projectId, load, meta.metresPerPx]);
+
+  // The image scale is undoable editor state; persist whatever the store holds now.
+  useEffect(() => {
+    if (loaded) saveMeta(projectId, { metresPerPx });
+  }, [loaded, projectId, metresPerPx]);
+
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => dirty && e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  async function save() {
+    setStatus("saving…");
+    try {
+      await putScene(projectId, scene);
+      markSaved();
+      setStatus("saved");
+    } catch (e) {
+      setStatus(String(e));
+    }
+  }
+
+  return (
+    <div className="editor">
+      <header className="toolbar">
+        <a href={`#/p/${projectId}`}>← project</a>
+        <button onClick={undo} disabled={past.length === 0} title="Ctrl+Z">
+          Undo
+        </button>
+        <button onClick={redo} disabled={future.length === 0} title="Ctrl+Shift+Z">
+          Redo
+        </button>
+        <button onClick={save} disabled={!loaded} className={dirty ? "primary" : ""}>
+          Save{dirty ? " *" : ""}
+        </button>
+        {status && (
+          <span className={status.startsWith("saving") || status === "saved" ? "hint" : "error"}>{status}</span>
+        )}
+      </header>
+      {loaded ? (
+        <div className="split">
+          <PlanEditor imageUrl={meta.floorplan ? artifactUrl(projectId, meta.floorplan) : null} />
+          <Viewer3D projectId={projectId} />
+        </div>
+      ) : (
+        <p className="page">Loading scene…</p>
+      )}
+    </div>
+  );
+}

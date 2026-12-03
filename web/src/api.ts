@@ -1,0 +1,79 @@
+import type { Project, Scene } from "./types/scene";
+
+export const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+
+export type JobStatus = {
+  id: string;
+  stage: string | null;
+  project_id: string | null;
+  status: string | null;
+  progress: number | null;
+  message: string | null;
+  peak_vram_mb: number | null;
+  result: unknown;
+  error: string | null;
+};
+
+export const STAGES = ["vectorize_floorplan", "extract_frames", "reconstruct", "layout", "register"] as const;
+
+async function json<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    const body = await res.text();
+    let detail = body;
+    try {
+      const parsed = JSON.parse(body).detail;
+      detail = typeof parsed === "string" ? parsed : JSON.stringify(parsed, null, 1);
+    } catch {
+      // not JSON: keep the raw text
+    }
+    throw new Error(`${res.status} ${res.statusText}: ${detail}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const artifactUrl = (projectId: string, path: string) => `${API}/projects/${projectId}/artifacts/${path}`;
+
+export const createProject = (name: string) =>
+  fetch(`${API}/projects`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name }),
+  }).then(json<Project>);
+
+export function uploadFloorplan(projectId: string, file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return fetch(`${API}/projects/${projectId}/floorplan`, { method: "POST", body: form }).then(
+    json<{ path: string; bytes: number }>,
+  );
+}
+
+/** Raw-body upload (the API streams it to disk); XHR because fetch has no upload progress. */
+export function uploadVideo(projectId: string, file: File, onProgress: (fraction: number) => void) {
+  return new Promise<{ path: string; bytes: number }>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API}/projects/${projectId}/video?filename=${encodeURIComponent(file.name)}`);
+    xhr.setRequestHeader("content-type", "application/octet-stream");
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.onload = () =>
+      xhr.status < 300
+        ? resolve(JSON.parse(xhr.responseText))
+        : reject(new Error(`${xhr.status}: ${xhr.responseText}`));
+    xhr.onerror = () => reject(new Error("network error during upload"));
+    xhr.send(file);
+  });
+}
+
+export const startJob = (projectId: string, stage: string) =>
+  fetch(`${API}/projects/${projectId}/jobs/${stage}`, { method: "POST" }).then(json<{ job_id: string }>);
+
+export const getJob = (jobId: string) => fetch(`${API}/jobs/${jobId}`).then(json<JobStatus>);
+
+export const getScene = (projectId: string) => fetch(`${API}/projects/${projectId}/scene`).then(json<Scene>);
+
+export const putScene = (projectId: string, scene: Scene) =>
+  fetch(`${API}/projects/${projectId}/scene`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(scene),
+  }).then(json<Scene>);

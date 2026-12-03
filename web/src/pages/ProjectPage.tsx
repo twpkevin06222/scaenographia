@@ -1,0 +1,174 @@
+import { useEffect, useState } from "react";
+import { createProject, getJob, startJob, STAGES, uploadFloorplan, uploadVideo, type JobStatus } from "../api";
+import { loadMeta, recentProjects, saveMeta } from "../meta";
+
+const DONE = new Set(["finished", "failed", "stopped", "canceled"]);
+
+export function HomePage() {
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  async function create() {
+    try {
+      const p = await createProject(name.trim() || "untitled");
+      saveMeta(p.id, { name: p.name });
+      location.hash = `#/p/${p.id}`;
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+  return (
+    <main className="page">
+      <h1>scaenographia</h1>
+      <form onSubmit={(e) => (e.preventDefault(), create())} className="row">
+        <input placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} />
+        <button type="submit">Create project</button>
+      </form>
+      {error && <p className="error">{error}</p>}
+      <h2>Recent</h2>
+      <ul>
+        {recentProjects().map((id) => (
+          <li key={id}>
+            <a href={`#/p/${id}`}>{loadMeta(id).name ?? id}</a> <code>{id}</code>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+
+export function ProjectPage({ projectId }: { projectId: string }) {
+  const [meta, setMeta] = useState(() => loadMeta(projectId));
+  const [jobs, setJobs] = useState<Record<string, JobStatus>>({});
+  const [videoProgress, setVideoProgress] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const update = (patch: Parameters<typeof saveMeta>[1]) => setMeta(saveMeta(projectId, patch));
+
+  // Poll every job that is not finished yet; stop when all are done.
+  const active = meta.jobs.filter((id) => !DONE.has(jobs[id]?.status ?? ""));
+  const activeKey = active.join(",");
+  useEffect(() => {
+    if (!activeKey) return;
+    let stop = false;
+    const poll = async () => {
+      const results = await Promise.allSettled(activeKey.split(",").map(getJob));
+      if (stop) return;
+      setJobs((prev) => {
+        const next = { ...prev };
+        results.forEach((r) => r.status === "fulfilled" && (next[r.value.id] = r.value));
+        return next;
+      });
+    };
+    poll();
+    const timer = setInterval(poll, 1000);
+    return () => {
+      stop = true;
+      clearInterval(timer);
+    };
+  }, [activeKey]);
+
+  async function run<T>(action: () => Promise<T>) {
+    setError(null);
+    try {
+      return await action();
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  return (
+    <main className="page">
+      <p>
+        <a href="#/">← projects</a>
+      </p>
+      <h1>
+        {meta.name ?? "Project"} <code>{projectId}</code>
+      </h1>
+      <p>
+        <a className="button" href={`#/p/${projectId}/edit`}>
+          Open plan editor + 3D view →
+        </a>
+      </p>
+      {error && <pre className="error">{error}</pre>}
+
+      <section>
+        <h2>Inputs</h2>
+        <label className="row">
+          Floor plan image
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) run(async () => update({ floorplan: (await uploadFloorplan(projectId, f)).path }));
+            }}
+          />
+          {meta.floorplan && <code>{meta.floorplan}</code>}
+        </label>
+        <label className="row">
+          Walkthrough video
+          <input
+            type="file"
+            accept="video/*"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              run(async () => {
+                setVideoProgress(0);
+                update({ video: (await uploadVideo(projectId, f, setVideoProgress)).path });
+              }).finally(() => setVideoProgress(null));
+            }}
+          />
+          {videoProgress !== null && <progress value={videoProgress} />}
+          {meta.video && videoProgress === null && <code>{meta.video}</code>}
+        </label>
+      </section>
+
+      <section>
+        <h2>Stages</h2>
+        <div className="row">
+          {STAGES.map((stage) => (
+            <button
+              key={stage}
+              onClick={() =>
+                run(async () => update({ jobs: [(await startJob(projectId, stage)).job_id, ...meta.jobs] }))
+              }
+            >
+              Run {stage}
+            </button>
+          ))}
+        </div>
+        <table className="jobs">
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>Status</th>
+              <th>Progress</th>
+              <th>Peak VRAM</th>
+              <th>Result / error</th>
+            </tr>
+          </thead>
+          <tbody>
+            {meta.jobs.map((id) => {
+              const j = jobs[id];
+              return (
+                <tr key={id} className={j?.status ?? ""}>
+                  <td title={id}>{j?.stage ?? "…"}</td>
+                  <td>{j?.status ?? "…"}</td>
+                  <td>
+                    <progress value={j?.progress ?? 0} /> {j?.message}
+                  </td>
+                  <td>{j?.peak_vram_mb != null ? `${j.peak_vram_mb} MB` : ""}</td>
+                  <td>
+                    <pre>
+                      {j?.error ? j.error.trim().split("\n").at(-1) : j?.result ? JSON.stringify(j.result) : ""}
+                    </pre>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+    </main>
+  );
+}
