@@ -35,3 +35,15 @@ recon = [
     "torch>=2.14.1",
     "torchvision>=0.29.1",
 ]
+
+[tool.pytest.ini_options]
+# ROS Jazzy on PYTHONPATH registers pytest plugins that fail to import in this env; skip them.
+addopts = [
+    "-p", "no:launch_testing",
+    "-p", "no:launch_ros",
+    "-p", "no:ament_copyright",
+    "-p", "no:ament_flake8",
+    "-p", "no:ament_lint",
+    "-p", "no:ament_pep257",
+    "-p", "no:ament_xmllint",
+]
