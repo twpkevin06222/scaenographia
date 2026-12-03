@@ -1,0 +1,12 @@
+services:
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes"]  # queued/finished jobs survive restarts
+    ports:
+      - "127.0.0.1:6379:6379"  # local only
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+volumes:
+  redis-data:

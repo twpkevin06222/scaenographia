@@ -6,7 +6,10 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "ezdxf>=1.4.5",
     "fastapi>=0.165.0",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
     "pydantic>=2.14.4",
+    "python-multipart>=0.0.34",
     "redis>=8.2.0",
     "rq>=3.0.1",
     "shapely>=2.2.0",
@@ -16,6 +19,10 @@ dependencies = [
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]
 build-backend = "uv_build"
+
+[tool.uv]
+# Plain `uv sync`/`uv add`/`uv remove` would otherwise uninstall torch (recon group) each time.
+default-groups = "all"
 
 [[tool.uv.index]]
 name = "pytorch-cu130"
@@ -28,6 +35,8 @@ torchvision = { index = "pytorch-cu130" }
 
 [dependency-groups]
 dev = [
+    "fakeredis>=2.41.0",
+    "httpx2>=2.17.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]

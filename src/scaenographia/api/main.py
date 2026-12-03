@@ -1,0 +1,178 @@
+"""HTTP API: projects, uploads, stage jobs on the RQ "gpu" queue, scene, artifacts."""
+
+import os
+import shutil
+import uuid
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from redis import Redis
+from rq import Queue
+from rq.exceptions import NoSuchJobError
+from rq.job import Job
+
+from scaenographia.scene import Project, Scene
+from scaenographia.storage import SUBDIRS, project_dir
+from scaenographia.worker.stages import STAGES
+from scaenographia.worker.tasks import run_stage
+
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
+VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi"}
+CHUNK = 8 * 2**20
+JOB_TIMEOUT = 12 * 3600  # long videos through reconstruction can take hours
+KEEP_JOBS = (
+    7 * 24 * 3600
+)  # RQ's default 500 s would make finished jobs vanish from /jobs
+
+app = FastAPI(title="scaenographia")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],  # Vite dev server
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def get_redis() -> Redis:
+    return Redis.from_url(os.environ.get("REDIS_URL", "redis://localhost:6379/0"))
+
+
+RedisDep = Annotated[Redis, Depends(get_redis)]
+
+
+def existing_project(project_id: str) -> Path:
+    try:
+        root = project_dir(project_id)
+    except ValueError:
+        raise HTTPException(404, "project not found") from None
+    if not (root / "project.json").is_file():
+        raise HTTPException(404, "project not found")
+    return root
+
+
+ProjectDir = Annotated[Path, Depends(existing_project)]
+
+
+def _replace_input(
+    root: Path, stem: str, filename: str | None, allowed: set[str]
+) -> Path:
+    """inputs/<stem><ext> for an upload, after removing any earlier upload of that stem."""
+    ext = Path(filename or "").suffix.lower()
+    if ext not in allowed:
+        raise HTTPException(
+            415,
+            f"unsupported file type {ext or '(none)'}; use one of {sorted(allowed)}",
+        )
+    for old in (root / "inputs").glob(f"{stem}.*"):
+        old.unlink()
+    return root / "inputs" / f"{stem}{ext}"
+
+
+class CreateProject(BaseModel):
+    name: str
+
+
+@app.post("/projects", status_code=201)
+def create_project(body: CreateProject) -> Project:
+    project = Project(id=uuid.uuid4().hex, name=body.name)
+    root = project_dir(project.id)
+    for sub in SUBDIRS:
+        (root / sub).mkdir(parents=True)
+    (root / "project.json").write_text(project.model_dump_json(exclude={"scene"}))
+    return project
+
+
+@app.post("/projects/{project_id}/floorplan", status_code=201)
+def upload_floorplan(root: ProjectDir, file: UploadFile) -> dict[str, Any]:
+    dest = _replace_input(root, "floorplan", file.filename, IMAGE_EXTS)
+    with dest.open("wb") as out:
+        shutil.copyfileobj(file.file, out, CHUNK)
+    return {"path": str(dest.relative_to(root)), "bytes": dest.stat().st_size}
+
+
+@app.post("/projects/{project_id}/video", status_code=201)
+async def upload_video(
+    root: ProjectDir, request: Request, filename: Annotated[str, Query()]
+) -> dict[str, Any]:
+    """Raw request body streamed straight to disk (no multipart, no temp copy), so
+    multi-GB videos never sit in memory: POST the file bytes with ?filename=walk.mp4."""
+    dest = _replace_input(root, "video", filename, VIDEO_EXTS)
+    part = dest.with_suffix(dest.suffix + ".part")
+    try:
+        with part.open("wb") as out:
+            async for chunk in request.stream():
+                out.write(chunk)
+        if part.stat().st_size == 0:
+            raise HTTPException(400, "empty upload")
+        part.rename(dest)  # only a complete upload becomes visible to stages
+    finally:
+        part.unlink(missing_ok=True)
+    return {"path": str(dest.relative_to(root)), "bytes": dest.stat().st_size}
+
+
+@app.post("/projects/{project_id}/jobs/{stage}", status_code=202)
+def enqueue_stage(
+    root: ProjectDir,
+    stage: str,
+    redis: RedisDep,
+    params: Annotated[dict[str, Any] | None, Body()] = None,
+) -> dict[str, str]:
+    if stage not in STAGES:
+        raise HTTPException(404, f"unknown stage {stage!r}; known: {sorted(STAGES)}")
+    job = Queue("gpu", connection=redis).enqueue_call(
+        run_stage,
+        args=(stage, root.name, params or {}),
+        timeout=JOB_TIMEOUT,
+        result_ttl=KEEP_JOBS,
+        failure_ttl=KEEP_JOBS,
+        meta={"stage": stage, "project_id": root.name, "progress": 0.0},
+    )
+    return {"job_id": job.id}
+
+
+@app.get("/jobs/{job_id}")
+def job_status(job_id: str, redis: RedisDep) -> dict[str, Any]:
+    try:
+        job = Job.fetch(job_id, connection=redis)
+    except NoSuchJobError:
+        raise HTTPException(404, "job not found") from None
+    status = job.get_status()
+    latest = job.latest_result()
+    return {
+        "id": job.id,
+        "stage": job.meta.get("stage"),
+        "project_id": job.meta.get("project_id"),
+        "status": status.value if status else None,
+        "progress": job.meta.get("progress"),
+        "message": job.meta.get("message"),
+        "peak_vram_mb": job.meta.get("peak_vram_mb"),
+        "result": job.return_value(),
+        "error": latest.exc_string if latest and latest.exc_string else None,
+    }
+
+
+@app.get("/projects/{project_id}/scene")
+def get_scene(root: ProjectDir) -> Scene:
+    path = root / "scene" / "scene.json"
+    return Scene.model_validate_json(path.read_text()) if path.is_file() else Scene()
+
+
+@app.put("/projects/{project_id}/scene")
+def put_scene(root: ProjectDir, scene: Scene) -> Scene:
+    path = root / "scene" / "scene.json"
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(scene.model_dump_json(indent=2))
+    tmp.replace(path)  # atomic: a crash never leaves a half-written scene
+    return scene
+
+
+@app.get("/projects/{project_id}/artifacts/{path:path}")
+def get_artifact(root: ProjectDir, path: str) -> FileResponse:
+    target = (root / path).resolve()
+    if not target.is_relative_to(root.resolve()) or not target.is_file():
+        raise HTTPException(404, "artifact not found")
+    return FileResponse(target)
