@@ -52,12 +52,16 @@ torch = { index = "pytorch-cu130" }
 torchvision = { index = "pytorch-cu130" }
 vggt = { path = "third_party/vggt", editable = true }
 spatiallm = { path = "third_party/spatiallm-shim", editable = true }
+cubicasa5k = { path = "third_party/cubicasa5k-shim", editable = true }
 
 [dependency-groups]
 dev = [
     "fakeredis>=2.41.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+]
+floorplan = [
+    "cubicasa5k",
 ]
 layout = [
     "spatiallm",

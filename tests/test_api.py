@@ -110,8 +110,15 @@ def test_artifacts_served_and_confined(client, project, tmp_path):
         )
 
 
-def test_vectorize_job_writes_fixture_scene(client, project, redis):
-    client.post(f"/projects/{project}/floorplan", files={"file": ("plan.png", b"img")})
+def test_vectorize_job_writes_scene_draft(client, project, redis, monkeypatch):
+    from test_segmenter import TRUTH, cubicasa_output
+
+    from scaenographia.ichnographia import segmenter
+
+    monkeypatch.setattr(segmenter, "load_model", lambda: "model")
+    monkeypatch.setattr(segmenter, "predict", lambda model, rgb: cubicasa_output(TRUTH))
+    plan = (FIXTURE.parent / "simple_apartment.png").read_bytes()
+    client.post(f"/projects/{project}/floorplan", files={"file": ("plan.png", plan)})
     job_id = client.post(f"/projects/{project}/jobs/vectorize_floorplan").json()[
         "job_id"
     ]
@@ -125,8 +132,11 @@ def test_vectorize_job_writes_fixture_scene(client, project, redis):
         "vectorize_floorplan",
         None,
     )
-    assert client.get(f"/projects/{project}/scene").json() == json.loads(
-        FIXTURE.read_text()
+    scene = client.get(f"/projects/{project}/scene").json()
+    assert (len(scene["walls"]), len(scene["openings"]), len(scene["rooms"])) == (
+        7,
+        4,
+        2,
     )
 
 

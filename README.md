@@ -31,11 +31,16 @@ cd web && pnpm install  # frontend
 
 The local LLM for the prompt editor is a separate uv project: see [infra/llm/README.md](infra/llm/README.md).
 
-Model weights are never downloaded during a job. Reconstruction (VGGT) and layout (SpatialLM) need:
+Model weights are never downloaded during a job. Floor plan vectorization (CubiCasa5k), reconstruction
+(VGGT) and layout (SpatialLM) need:
 
 ```bash
 uv run hf download facebook/VGGT-1B model.safetensors config.json   # ~4.7 GB, non-commercial (CC-BY-NC-4.0)
 uv run hf download manycore-research/SpatialLM1.1-Qwen-0.5B                     # ~2.3 GB, non-commercial (CC-BY-NC-4.0)
+# CubiCasa5k: ~209 MB from Google Drive, non-commercial (CC-BY-NC-4.0)
+mkdir -p checkpoints/cubicasa5k && curl -L -o checkpoints/cubicasa5k/model_best_val_loss_var.pkl \
+  "https://drive.usercontent.google.com/download?id=1gRB7ez1e4H7a9Y09lLqRuna0luZO5VRK&export=download&confirm=t"
+echo "dd20b4e1bf1d670f2125107b079df06958b1ccd36e49a464ab739aeb00b8e7a2  checkpoints/cubicasa5k/model_best_val_loss_var.pkl" | sha256sum -c
 ```
 
 For commercial use, get access to `facebook/VGGT-1B-Commercial` on Hugging Face, download it the same

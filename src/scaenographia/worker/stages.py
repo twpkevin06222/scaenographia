@@ -13,8 +13,8 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
+from scaenographia.ichnographia import segmenter
 from scaenographia.reconstruction import spatiallm_layout, vggt_recon
-from scaenographia.scene import Scene
 from scaenographia.storage import find_input, project_dir
 from scaenographia.worker.models import models
 from scaenographia.worker.progress import report
@@ -22,11 +22,6 @@ from scaenographia.worker.progress import report
 Stage = Callable[[str, dict[str, Any]], Any]
 STAGES: dict[str, Stage] = {}
 HEAVY_STAGES: set[str] = set()  # big GPU models: the vLLM server sleeps while these run
-
-# shortcut: stub reads the test fixture, replace when real vectorization lands.
-FIXTURE = (
-    Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "simple_apartment.json"
-)
 
 
 def stage(name: str, heavy: bool = False) -> Callable[[Stage], Stage]:
@@ -48,11 +43,29 @@ def _require_input(project_id: str, stem: str) -> Path:
 
 @stage("vectorize_floorplan")
 def vectorize_floorplan(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
-    _require_input(project_id, "floorplan")
-    scene = Scene.model_validate_json(FIXTURE.read_text())
+    """inputs/floorplan.* -> scene/scene.json draft (walls, openings, rooms) with CubiCasa5k.
+    Params: metres_per_px (default 0.01, the editor's scale before calibration), wall_height (2.6)."""
+    path = _require_input(project_id, "floorplan")
+    try:
+        rgb = np.asarray(Image.open(path).convert("RGB"))
+    except OSError as e:
+        raise ValueError(f"{path.name} is not a readable image: {e}") from e
+    report(0.1, "segmenting")
+    model = models.get("cubicasa5k", segmenter.load_model)
+    work, factor = segmenter.normalise_scale(
+        rgb
+    )  # coordinates scale back via metres_per_px
+    scene = segmenter.to_scene(
+        *segmenter.predict(model, work),
+        metres_per_px=float(params.get("metres_per_px", 0.01)) * factor,
+        wall_height=float(params.get("wall_height", 2.6)),
+    )
     out = project_dir(project_id) / "scene" / "scene.json"
     out.write_text(scene.model_dump_json(indent=2))
-    return {"stub": True, "scene": str(out.relative_to(project_dir(project_id)))}
+    return {
+        "walls": len(scene.walls), "openings": len(scene.openings), "rooms": len(scene.rooms),
+        "scene": str(out.relative_to(project_dir(project_id))),
+    }  # fmt: skip
 
 
 def sharpness(path: Path) -> float:
