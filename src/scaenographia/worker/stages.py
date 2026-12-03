@@ -205,6 +205,9 @@ def layout(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     return {k: len(v) for k, v in entities.items()} | {"layout": "layout/layout.json"}
 
 
+PREVIEW_POINTS = 200_000
+
+
 @stage("register")
 def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     """Register the video to the floor plan: scene/scene.json gains capture (T_video_to_plan,
@@ -237,6 +240,13 @@ def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
         min_inliers=float(params.get("min_inliers", 0.5)),
     )  # fmt: skip
     scene = Scene.model_validate(scene.model_dump())  # model_copy skips validation
+    cloud = root / "recon" / "points.ply"
+    if cloud.exists():  # light copy for the viewer, still in the recon frame: it applies T_video_to_plan
+        xyz, rgb = spatiallm_layout.read_ply(cloud)
+        keep = np.random.default_rng(0).permutation(len(xyz))[:PREVIEW_POINTS]
+        vggt_recon.write_ply(
+            root / "scene" / "points_preview.ply", xyz[keep], rgb[keep]
+        )
     scene_path.write_text(scene.model_dump_json(indent=2))
     (root / "scene" / "registration.json").write_text(json.dumps(metrics, indent=2))
     return metrics | {"objects": sum(o.source == "video" for o in scene.objects)}

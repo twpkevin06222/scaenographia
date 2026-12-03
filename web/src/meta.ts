@@ -8,12 +8,18 @@ export type ProjectMeta = {
   jobs: string[];
 };
 
+export const DEFAULT_SCALE = 0.01; // 1 px = 1 cm until the reference line is drawn
+
+// shortcut: "calibrated" means the scale moved off the default, so a plan really drawn at exactly
+// 1 px = 1 cm counts as uncalibrated; store an explicit flag if that ever matters.
+export const isCalibrated = (meta: ProjectMeta) => meta.metresPerPx !== DEFAULT_SCALE;
+
 const key = (id: string) => `scaenographia:project:${id}`;
 const RECENT = "scaenographia:recent";
 
 export function loadMeta(id: string): ProjectMeta {
   const stored = JSON.parse(localStorage.getItem(key(id)) ?? "{}") as Partial<ProjectMeta>;
-  return { metresPerPx: 0.01, jobs: [], ...stored };
+  return { metresPerPx: DEFAULT_SCALE, jobs: [], ...stored };
 }
 
 export function saveMeta(id: string, patch: Partial<ProjectMeta>): ProjectMeta {

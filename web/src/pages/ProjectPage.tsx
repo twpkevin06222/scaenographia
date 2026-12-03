@@ -1,8 +1,17 @@
 import { useEffect, useState } from "react";
-import { createProject, getJob, startJob, STAGES, uploadFloorplan, uploadVideo, type JobStatus } from "../api";
-import { loadMeta, recentProjects, saveMeta } from "../meta";
+import {
+  createProject,
+  getJob,
+  startJob,
+  STAGES,
+  uploadFloorplan,
+  uploadVideo,
+  VIDEO_PIPELINE,
+  type JobStatus,
+} from "../api";
+import { isCalibrated, loadMeta, recentProjects, saveMeta } from "../meta";
 
-const DONE = new Set(["finished", "failed", "stopped", "canceled"]);
+const DONE = new Set(["finished", "failed", "stopped", "canceled", "blocked"]);
 
 export function HomePage() {
   const [name, setName] = useState("");
@@ -66,6 +75,17 @@ export function ProjectPage({ projectId }: { projectId: string }) {
     };
   }, [activeKey]);
 
+  const calibrated = isCalibrated(meta);
+  // The plan's own scale, so re-vectorizing a calibrated plan keeps its metres.
+  const paramsFor = (stage: string) => (stage === "vectorize_floorplan" ? { metres_per_px: meta.metresPerPx } : {});
+
+  /** Queue `stages` as a chain: each waits for the one before and is blocked if it fails. */
+  async function queue(stages: readonly string[]) {
+    const ids: string[] = [];
+    for (const stage of stages) ids.push((await startJob(projectId, stage, paramsFor(stage), ids.at(-1))).job_id);
+    update({ jobs: [...ids.reverse(), ...meta.jobs] });
+  }
+
   async function run<T>(action: () => Promise<T>) {
     setError(null);
     try {
@@ -126,12 +146,26 @@ export function ProjectPage({ projectId }: { projectId: string }) {
       <section>
         <h2>Stages</h2>
         <div className="row">
+          <button
+            className="primary"
+            disabled={!meta.video}
+            onClick={() => run(() => queue(calibrated ? VIDEO_PIPELINE : VIDEO_PIPELINE.slice(0, -1)))}
+          >
+            Run video pipeline ({(calibrated ? VIDEO_PIPELINE : VIDEO_PIPELINE.slice(0, -1)).join(" → ")})
+          </button>
+        </div>
+        {!calibrated && (
+          <p className="hint">
+            Register is off until the plan is calibrated: in the plan editor, draw the reference line over a known
+            length, then save. Registering an uncalibrated plan gives a wrong scale.
+          </p>
+        )}
+        <div className="row">
           {STAGES.map((stage) => (
             <button
               key={stage}
-              onClick={() =>
-                run(async () => update({ jobs: [(await startJob(projectId, stage)).job_id, ...meta.jobs] }))
-              }
+              disabled={stage === "register" && !calibrated}
+              onClick={() => run(() => queue([stage]))}
             >
               Run {stage}
             </button>

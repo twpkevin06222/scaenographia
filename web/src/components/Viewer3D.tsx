@@ -1,8 +1,9 @@
 import { Line, OrbitControls, PointerLockControls, useGLTF } from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
-import { assetUrl } from "../api";
+import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader.js";
+import { artifactUrl, assetUrl } from "../api";
 import { wallElevation, wallLength } from "../lib/geometry";
 import { useStore } from "../store";
 import type { Opening, Room, SceneObject, Wall } from "../types/scene";
@@ -111,8 +112,26 @@ function ObjectModel({ object, projectId }: { object: SceneObject; projectId: st
   );
 }
 
-/** WASD on the floor plane at eye height while the pointer is locked. */
-/** Starts level at `start`, facing `toward`. */
+/** The registered video point cloud (written by the register stage, in the recon frame), moved
+ * onto the plan by capture.T_video_to_plan: misplaced walls show registration errors at a glance. */
+function PointCloud({ url, toPlan }: { url: string; toPlan: number[][] }) {
+  const source = useLoader(PLYLoader, url);
+  const geometry = useMemo(() => {
+    // plan (x, y, z up) -> three.js (x, z, y), after recon -> plan
+    const planToWorld = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1);
+    const reconToPlan = new THREE.Matrix4().fromArray(toPlan.flat()).transpose(); // fromArray is column-major
+    return source.clone().applyMatrix4(planToWorld.multiply(reconToPlan));
+  }, [source, toPlan]);
+  useDispose(geometry);
+  return (
+    <points geometry={geometry}>
+      <pointsMaterial size={0.02} vertexColors />
+    </points>
+  );
+}
+
+/** WASD on the floor plane at eye height while the pointer is locked. Starts level at `start`,
+ * facing `toward`. */
 function WalkMovement({ start, toward }: { start: THREE.Vector3; toward: THREE.Vector3 }) {
   const get = useThree((s) => s.get);
   const keys = useRef(new Set<string>());
@@ -146,6 +165,7 @@ function WalkMovement({ start, toward }: { start: THREE.Vector3; toward: THREE.V
 export function Viewer3D({ projectId }: { projectId: string }) {
   const { scene, selection } = useStore();
   const [walk, setWalk] = useState(false);
+  const [showPoints, setShowPoints] = useState(true);
 
   // Frame the plan once, from the scene at mount time.
   const [center, radius] = useMemo(() => {
@@ -181,6 +201,11 @@ export function Viewer3D({ projectId }: { projectId: string }) {
         <button className={walk ? "active" : ""} onClick={() => setWalk(true)}>
           Walk
         </button>
+        {scene.capture && (
+          <button className={showPoints ? "active" : ""} onClick={() => setShowPoints((v) => !v)}>
+            Video points
+          </button>
+        )}
         {walk && (
           <button id="walk-start" title="Esc releases the mouse">
             Click to look around · WASD to move
@@ -206,6 +231,17 @@ export function Viewer3D({ projectId }: { projectId: string }) {
         {scene.objects.map((o) => (
           <ObjectModel key={o.id} object={o} projectId={projectId} />
         ))}
+        {scene.capture && showPoints && (
+          <Fallback fallback={null}>
+            <Suspense fallback={null}>
+              <PointCloud
+                // the query changes when registration reruns, so a stale cached cloud is not reused
+                url={`${artifactUrl(projectId, "scene/points_preview.ply")}?v=${scene.capture.T_video_to_plan.flat().join(",")}`}
+                toPlan={scene.capture.T_video_to_plan}
+              />
+            </Suspense>
+          </Fallback>
+        )}
         {trajectory.length > 1 && (
           <Line points={trajectory.map(([x, y]) => world(x, y, 0.02))} color="#e0457b" lineWidth={3} />
         )}

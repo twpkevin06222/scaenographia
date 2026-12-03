@@ -140,6 +140,18 @@ def test_vectorize_job_writes_scene_draft(client, project, redis, monkeypatch):
     )
 
 
+def test_chained_job_waits_and_is_blocked_by_a_failure(client, project, redis):
+    post = lambda stage, after=None: client.post(
+        f"/projects/{project}/jobs/{stage}", params={"after": after} if after else {}
+    ).json()["job_id"]
+    first = post("vectorize_floorplan")  # fails: no floorplan uploaded
+    second = post("register", after=first)
+    assert client.get(f"/jobs/{second}").json()["status"] == "deferred"
+    run_jobs(redis)
+    assert client.get(f"/jobs/{first}").json()["status"] == "failed"
+    assert client.get(f"/jobs/{second}").json()["status"] == "blocked"
+
+
 def test_failed_job_reports_error(client, project, redis):
     job_id = client.post(f"/projects/{project}/jobs/vectorize_floorplan").json()[
         "job_id"

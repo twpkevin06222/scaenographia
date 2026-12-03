@@ -65,8 +65,16 @@ export function uploadVideo(projectId: string, file: File, onProgress: (fraction
   });
 }
 
-export const startJob = (projectId: string, stage: string) =>
-  fetch(`${API}/projects/${projectId}/jobs/${stage}`, { method: "POST" }).then(json<{ job_id: string }>);
+/** Queue a stage; with `after` (a job id) it waits for that job and is blocked if it fails. */
+export const startJob = (projectId: string, stage: string, params: object = {}, after?: string) =>
+  fetch(`${API}/projects/${projectId}/jobs/${stage}${after ? `?after=${after}` : ""}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(params),
+  }).then(json<{ job_id: string }>);
+
+/** Stages that turn the uploaded video into a registered capture, in order. */
+export const VIDEO_PIPELINE = ["extract_frames", "reconstruct", "layout", "register"] as const;
 
 export const getJob = (jobId: string) => fetch(`${API}/jobs/${jobId}`).then(json<JobStatus>);
 

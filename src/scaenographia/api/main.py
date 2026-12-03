@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from redis import Redis
 from rq import Queue
 from rq.exceptions import NoSuchJobError
-from rq.job import Job
+from rq.job import Job, JobStatus
 
 from scaenographia.placement.client import LLMError, plan_edits
 from scaenographia.placement.solver import PlacementError, apply_calls, load_catalog
@@ -126,7 +126,9 @@ def enqueue_stage(
     stage: str,
     redis: RedisDep,
     params: Annotated[dict[str, Any] | None, Body()] = None,
+    after: Annotated[str | None, Query()] = None,
 ) -> dict[str, str]:
+    """Queue a stage; with ?after=<job id> it waits for that job and is blocked if it fails."""
     if stage not in STAGES:
         raise HTTPException(404, f"unknown stage {stage!r}; known: {sorted(STAGES)}")
     job = Queue("gpu", connection=redis).enqueue_call(
@@ -136,6 +138,7 @@ def enqueue_stage(
         result_ttl=KEEP_JOBS,
         failure_ttl=KEEP_JOBS,
         meta={"stage": stage, "project_id": root.name, "progress": 0.0},
+        depends_on=after,
     )
     return {"job_id": job.id}
 
@@ -147,12 +150,20 @@ def job_status(job_id: str, redis: RedisDep) -> dict[str, Any]:
     except NoSuchJobError:
         raise HTTPException(404, "job not found") from None
     status = job.get_status()
+    status = status.value if status else None
+    # RQ leaves a job deferred forever when what it waits on fails; report that as final.
+    if status == "deferred" and any(
+        d is None
+        or d.get_status() in (JobStatus.FAILED, JobStatus.STOPPED, JobStatus.CANCELED)
+        for d in job.fetch_dependencies()
+    ):
+        status = "blocked"
     latest = job.latest_result()
     return {
         "id": job.id,
         "stage": job.meta.get("stage"),
         "project_id": job.meta.get("project_id"),
-        "status": status.value if status else None,
+        "status": status,
         "progress": job.meta.get("progress"),
         "message": job.meta.get("message"),
         "peak_vram_mb": job.meta.get("peak_vram_mb"),
