@@ -12,12 +12,15 @@ export HF_HUB_OFFLINE=1  # never download at startup; fetch the weights explicit
 
 # --served-model-name: clients ask for "scaenographia", so swapping checkpoints needs no client change.
 # --language-model-only: Qwen3.5 is multimodal; skip the vision tower to save VRAM.
+# --max-num-seqs 16: one local user. Qwen3.5's linear-attention layers need one state block per
+#   running sequence; vLLM's default 256 exceeds the ~126 that fit in the 0.35 budget and it refuses to start.
 # Parsers per the Qwen3.5 model card: qwen3_coder (tool calls), qwen3 (reasoning).
 exec uv run --frozen vllm serve "$MODEL" \
   --served-model-name scaenographia \
   --host 127.0.0.1 --port 8000 \
   --gpu-memory-utilization 0.35 \
   --max-model-len 16384 \
+  --max-num-seqs 16 \
   --enable-sleep-mode \
   --language-model-only \
   --enable-auto-tool-choice \

@@ -228,9 +228,14 @@ class Placer:
                 f"{what} in the {target} corner of {room.label}",
             )
 
-        other = next((o for o in self.scene.objects if o.id == target), None)
+        # An id, or a category: the newest object of it, so a request can refer to what it just added.
+        other = next((o for o in self.scene.objects if o.id == target), None) or next(
+            (o for o in reversed(self.scene.objects) if o.category == target), None
+        )
         if other is None:
-            raise PlacementError(f"unknown object {target!r}")
+            raise PlacementError(
+                f"no object or category {target!r} to place {label} {relation.replace('_', ' ')}"
+            )
         ox, oy = other.pos[0], other.pos[1]
         f = front(other.yaw_deg)
         what = f"{what} {relation.replace('_', ' ')} {target}"

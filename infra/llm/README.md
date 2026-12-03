@@ -39,6 +39,11 @@ LLM_MODEL_PATH=/path/to/other/checkpoint infra/llm/serve.sh   # try another chec
 ```
 
 - `--gpu-memory-utilization 0.35` caps vLLM at about 11 GB, leaving the rest for the GPU stages.
+  Measured on the RTX 5090: **11,140 MiB** in total (7.49 GiB weights, 3.11 GiB KV cache = 58,637
+  tokens or 3.6 full 16k requests, 0.14 GiB CUDA graphs). Asleep (level 1) it holds 980 MiB;
+  sleeping takes about 2.4 s and wake-up restores the full 11,140 MiB.
+- `--max-num-seqs 16`: Qwen3.5's linear-attention layers need one state block per running
+  sequence, and vLLM's default of 256 does not fit the budget (it refuses to start).
 - `--enable-sleep-mode` plus `VLLM_SERVER_DEV_MODE=1` expose `POST /sleep?level=1` and
   `POST /wake_up`. The worker calls them around heavy stages (reconstruct, layout). These
   endpoints have no auth, so the server binds **127.0.0.1 only**. Never change it to 0.0.0.0.

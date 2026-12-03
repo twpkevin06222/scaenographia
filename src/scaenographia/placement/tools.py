@@ -115,10 +115,11 @@ def build_tools(scene: Scene, categories: list[str]) -> list[dict[str, Any]]:
         "relation": _enum(list(Relation.__args__))
         | {
             "description": "against_wall: back to a wall (target n|s|e|w). center: room centre (target null). "
-            "facing: in front of an object, turned towards it (target object id). next_to: beside an "
-            "object (target object id). corner: in a room corner (target ne|nw|se|sw)."
+            "facing: in front of an object, turned towards it. next_to: beside an object. For both, target "
+            "is an object id, or a category meaning the most recently added object of that category (use "
+            "this for objects added earlier in the same request). corner: in a room corner (target ne|nw|se|sw)."
         },
-        "target": _enum([*WALLS, *CORNERS, *objects], nullable=True)
+        "target": _enum([*WALLS, *CORNERS, *objects, *categories], nullable=True)
         | {"description": "Argument of the relation; north is up on the plan."},
     }
     tools = [

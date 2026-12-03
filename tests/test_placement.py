@@ -192,6 +192,22 @@ def test_corner_center_facing_next_to(empty):
     assert_valid_layout(scene)
 
 
+def test_target_by_category_refers_to_the_newest_object_of_it(empty):
+    # The LLM cannot know "desk-1" before it exists, so it names the category within one request.
+    calls = [
+        add("desk", "bedroom", "against_wall", "s"),
+        add("office_chair", "bedroom", "facing", "desk"),
+    ]
+    scene, _ = apply_calls(empty, calls, CATALOG)
+    desk, chair = scene.objects
+    assert front(chair.yaw_deg) == pytest.approx(
+        (0, 1), abs=1e-9
+    )  # desk faces north, chair faces it (south)
+    assert chair.pos[0] == pytest.approx(desk.pos[0]) and chair.pos[1] < desk.pos[1]
+    with pytest.raises(PlacementError, match="no object or category 'sofa'"):
+        apply_call(empty, add("armchair", "living", "next_to", "sofa"), CATALOG)
+
+
 def test_move_rotate_delete(empty):
     scene, _ = apply_calls(empty, [add("desk", "living", "against_wall", "n")], CATALOG)
     scene, _ = apply_call(
@@ -244,6 +260,9 @@ def test_tools_are_openai_strict_with_scene_enums(empty):
         None in add_params["target"]["enum"]
         and "sofa-1" in add_params["target"]["enum"]
     )
+    assert (
+        "desk" in add_params["target"]["enum"]
+    )  # categories too, for objects added in the same request
     assert tools["delete_object"]["parameters"]["properties"]["object_id"]["enum"] == [
         "sofa-1"
     ]
