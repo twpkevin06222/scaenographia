@@ -140,13 +140,13 @@ def test_failed_job_reports_error(client, project, redis):
 
 
 def test_stub_stage_and_bad_requests(client, project, redis):
-    job_id = client.post(f"/projects/{project}/jobs/reconstruct", json={"k": 1}).json()[
+    job_id = client.post(f"/projects/{project}/jobs/register", json={"k": 1}).json()[
         "job_id"
     ]
     run_jobs(redis)
     assert client.get(f"/jobs/{job_id}").json()["result"] == {
         "stub": True,
-        "stage": "reconstruct",
+        "stage": "register",
     }
     assert client.post(f"/projects/{project}/jobs/teleport").status_code == 404
     assert client.get("/jobs/does-not-exist").status_code == 404

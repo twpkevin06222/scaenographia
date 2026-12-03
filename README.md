@@ -31,6 +31,16 @@ cd web && pnpm install  # frontend
 
 The local LLM for the prompt editor is a separate uv project: see [infra/llm/README.md](infra/llm/README.md).
 
+Model weights are never downloaded during a job. Reconstruction (VGGT) needs:
+
+```bash
+uv run hf download facebook/VGGT-1B model.safetensors config.json   # ~4.7 GB, non-commercial (CC-BY-NC-4.0)
+```
+
+For commercial use, get access to `facebook/VGGT-1B-Commercial` on Hugging Face, download it the same
+way and set `VGGT_CHECKPOINT=facebook/VGGT-1B-Commercial`. See [third_party/LICENSES.md](third_party/LICENSES.md).
+Clone with `git clone --recursive` (or run `git submodule update --init`) to get `third_party/`.
+
 ## Run
 
 ```bash

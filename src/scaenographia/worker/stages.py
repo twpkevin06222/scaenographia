@@ -13,8 +13,10 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
+from scaenographia.reconstruction import vggt_recon
 from scaenographia.scene import Scene
 from scaenographia.storage import find_input, project_dir
+from scaenographia.worker.models import models
 from scaenographia.worker.progress import report
 
 Stage = Callable[[str, dict[str, Any]], Any]
@@ -108,6 +110,51 @@ def _stub(name: str, heavy: bool = False) -> Stage:
     return stage(name, heavy)(run)
 
 
-_stub("reconstruct", heavy=True)
+@stage("reconstruct", heavy=True)
+def reconstruct(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
+    """Keyframes -> recon/poses.json (COLMAP-style) + recon/points.ply, with VGGT.
+    Params: chunk_size, overlap, conf_percentile (default 50), max_points (default 2,000,000)."""
+    root = project_dir(project_id)
+    index_path = root / "frames" / "index.json"
+    if not index_path.exists():
+        raise FileNotFoundError(
+            f"no keyframes for project {project_id}: run extract_frames first"
+        )
+    frames = json.loads(index_path.read_text())["frames"]
+    paths = [root / "frames" / f["file"] for f in frames]
+    if len(paths) < 2:
+        raise ValueError(f"VGGT needs at least 2 keyframes, got {len(paths)}")
+    chunk = int(params.get("chunk_size", vggt_recon.DEFAULT_CHUNK))
+    overlap = int(params.get("overlap", vggt_recon.DEFAULT_OVERLAP))
+
+    model = models.get("vggt", vggt_recon.load_model)
+    result = vggt_recon.reconstruct(
+        paths, lambda p: vggt_recon.run_chunk(model, p), chunk, overlap,
+        lambda p, m: report(0.9 * p, m),
+    )  # fmt: skip
+
+    report(0.9, "writing outputs")
+    out = root / "recon"
+    out.mkdir(exist_ok=True)
+    sizes = [Image.open(p).size for p in paths]
+    vggt_recon.write_poses(
+        out / "poses.json", [p.name for p in paths], sizes,
+        result["extrinsics"], result["intrinsics"],
+        {"model": vggt_recon.checkpoint(), "chunk_size": chunk, "overlap": overlap},
+    )  # fmt: skip
+    xyz, rgb = vggt_recon.select_points(
+        result,
+        float(params.get("conf_percentile", 50)),
+        int(params.get("max_points", 2_000_000)),
+    )
+    vggt_recon.write_ply(out / "points.ply", xyz, rgb)
+    return {
+        "frames": len(paths),
+        "points": len(xyz),
+        "poses": "recon/poses.json",
+        "cloud": "recon/points.ply",
+    }
+
+
 _stub("layout", heavy=True)
 _stub("register")

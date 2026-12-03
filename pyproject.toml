@@ -3,11 +3,13 @@ name = "scaenographia"
 version = "0.1.0"
 description = "Reconstruct a house in 3D from a floor plan and a walkthrough video, then furnish it by prompting."
 requires-python = ">=3.12,<3.13"
+# numpy is held below 2 because the research models pin 1.x (VGGT <2, SpatialLM ^1.26,
+# MASt3R-SLAM ==1.26.4). Costs: opencv-python stays at 4.x, scipy at 1.17. Move up when they do.
 dependencies = [
     "ezdxf>=1.4.5",
     "fastapi>=0.165.0",
     "httpx2>=2.17.0",
-    "numpy>=2.5.5",
+    "numpy>=1.26,<2",
     "openai>=3.63.0",
     "pillow>=13.0.0",
     "pydantic>=2.14.4",
@@ -34,6 +36,7 @@ explicit = true
 [tool.uv.sources]
 torch = { index = "pytorch-cu130" }
 torchvision = { index = "pytorch-cu130" }
+vggt = { path = "third_party/vggt", editable = true }
 
 [dependency-groups]
 dev = [
@@ -44,6 +47,7 @@ dev = [
 recon = [
     "torch>=2.14.1",
     "torchvision>=0.29.1",
+    "vggt",
 ]
 
 [tool.pytest.ini_options]
