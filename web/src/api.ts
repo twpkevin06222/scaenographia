@@ -43,6 +43,8 @@ export type Fit = {
   inlier_ratio: number;
   median_residual_m: number;
   cameras_inside: number;
+  /** Missing in reports written before walls outside the plan were left out of the score. */
+  outside_ratio?: number;
   video_walls: [number, number, number, number][];
   cameras: [number, number][];
 };

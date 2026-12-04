@@ -42,6 +42,20 @@ def test_register_recovers_a_partial_noisy_view(true):
     assert r["inlier_ratio"] > 0.8 and r["median_residual_m"] < 0.05
 
 
+def test_walls_outside_the_plan_are_not_scored():
+    seen = [w for w in PLAN.walls if w.id in {"w1", "w5", "w6", "w7"}]
+    pts = rg.sample_segments([(np.array(w.a), np.array(w.b)) for w in seen])
+    porch = rg.sample_segments(
+        [(np.array([0.0, -2.0]), np.array([5.0, -2.0]))]
+    )  # seen through glass
+    true = (1.0, np.radians(90), np.array([1.0, 2.0]))
+    r = rg.register(to_layout(true, np.concatenate([pts, porch])), plan_points())
+    assert r["inlier_ratio"] > 0.95  # 78% if the porch were scored
+    assert r["outside_ratio"] == pytest.approx(
+        len(porch) / (len(pts) + len(porch)), abs=0.02
+    )
+
+
 def test_register_refuses_without_walls():
     with pytest.raises(ValueError, match="not enough wall geometry"):
         rg.register(np.zeros((5, 2)), plan_points())

@@ -14,6 +14,7 @@ starts from a range around 1 (the layout's metric scale is a camera-height estim
 from pathlib import Path
 
 import numpy as np
+import shapely
 from scipy.spatial import cKDTree
 
 FLIP = np.diag([1.0, -1.0])
@@ -82,6 +83,9 @@ def _icp(tree, plan, q, params, trims=(0.5, 0.3, 0.15), iters=15):
 # true fit lands near 1; ICP drifting outside the searched range means it locked onto the wrong walls.
 SCALE_RANGE = (0.7, 1.4)
 CAMERA_MARGIN = 1.0  # metres around the plan's walls that still count as inside
+# Video walls beyond the plan's outline (porches, gardens, neighbours seen through glass) are not
+# scored: the plan cannot contain them. The margin keeps the plan's own outer walls in.
+OUTLINE_MARGIN = 0.3
 
 
 def register(
@@ -131,10 +135,16 @@ def register(
         if best is None or cost < best[0]:
             best = (cost, params)
     cost, (s, theta, t) = best
-    d, _ = tree.query(apply((s, theta, t), video_pts))
+    moved = apply((s, theta, t), video_pts)
+    # shortcut: convex hull, so a courtyard or the inside of an L counts as on the plan; use the
+    # rooms' union if that lets outdoor walls through.
+    outline = shapely.MultiPoint(plan_pts).convex_hull.buffer(OUTLINE_MARGIN)
+    inside = shapely.contains_xy(outline, moved[:, 0], moved[:, 1])
+    d, _ = tree.query(moved[inside]) if inside.any() else (np.full(1, np.inf), None)
     return {
         "scale": s, "yaw_deg": float(np.degrees(theta)), "translation": np.asarray(t).tolist(),
         "chamfer_m": cost, "inlier_ratio": float((d < inlier).mean()), "median_residual_m": float(np.median(d)),
+        "outside_ratio": float(1 - inside.mean()),
     }  # fmt: skip
 
 
@@ -156,7 +166,7 @@ class RegistrationRejected(ValueError):
 
 
 def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], times: dict[str, float],
-                   min_inliers: float = 0.5, min_cameras_inside: float = 0.8):  # fmt: skip
+                   min_inliers: float = 0.5, min_cameras_inside: float = 0.8, max_outside: float = 0.5):  # fmt: skip
     """Register the video to `scene`'s walls; return (scene with capture + video objects, fit):
     fit is the metrics plus the video's walls and camera path on the plan. An unreliable fit raises
     RegistrationRejected, which carries the same fit.
@@ -205,8 +215,14 @@ def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], t
     if metrics["inlier_ratio"] < min_inliers:
         raise RegistrationRejected(
             f"registration is unreliable: only {metrics['inlier_ratio']:.0%} of the video's wall points lie "
-            f"within 15 cm of a plan wall (median residual {metrics['median_residual_m']:.2f} m). Check the "
+            f"within 15 cm of a plan wall, ignoring walls outside the plan (median residual {metrics['median_residual_m']:.2f} m). Check the "
             "plan's calibration and walls, whether the plan is mirrored, or pass min_inliers to accept it.",
+            fit,
+        )
+    if metrics["outside_ratio"] > max_outside:
+        raise RegistrationRejected(
+            f"registration is unreliable: {metrics['outside_ratio']:.0%} of the video's walls land outside "
+            "the plan. Check whether the plan is mirrored, trim outdoor footage, or pass max_outside to accept it.",
             fit,
         )
     if not SCALE_RANGE[0] <= s <= SCALE_RANGE[1]:

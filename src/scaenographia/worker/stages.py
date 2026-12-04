@@ -238,7 +238,8 @@ PREVIEW_POINTS = 200_000
 def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     """Register the video to the floor plan: scene/scene.json gains capture (T_video_to_plan,
     camera trajectory) and SpatialLM's boxes as "video" objects; metrics go to
-    scene/registration.json. Params: min_inliers (default 0.5), min_cameras_inside (default 0.8)."""
+    scene/registration.json. Params: min_inliers (default 0.5, of video walls inside the plan's outline),
+    min_cameras_inside (default 0.8), max_outside (default 0.5, share of video walls outside the plan)."""
     root = project_dir(project_id)
     scene_path, layout_path = (
         root / "scene" / "scene.json",
@@ -267,6 +268,7 @@ def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
             centres, [i["name"] for i in poses["images"]], times,
             min_inliers=float(params.get("min_inliers", 0.5)),
             min_cameras_inside=float(params.get("min_cameras_inside", 0.8)),
+            max_outside=float(params.get("max_outside", 0.5)),
         )  # fmt: skip
     except RegistrationRejected as e:
         report.write_text(json.dumps(e.fit | {"accepted": False, "reason": str(e)}))

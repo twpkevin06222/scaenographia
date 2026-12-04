@@ -464,6 +464,7 @@ function FitSummary({ fit }: { fit: Fit }) {
       <div>
         {pct(fit.inlier_ratio)} of video walls within 15 cm of a plan wall · median gap{" "}
         {fit.median_residual_m.toFixed(2)} m
+        {fit.outside_ratio !== undefined && ` · ${pct(fit.outside_ratio)} outside the plan, not scored`}
       </div>
       <div>
         scale {fit.scale.toFixed(2)} · rotation {fit.yaw_deg.toFixed(0)}° · {pct(fit.cameras_inside)} of camera path on
