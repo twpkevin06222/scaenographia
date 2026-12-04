@@ -135,13 +135,46 @@ def _ssim(a, b):
     ).mean()
 
 
+DEPTH_CELL = (
+    8  # px: depth targets are per cell, so gaps in the cloud do not show what is behind
+)
+
+
+def depth_targets(
+    viewmats: np.ndarray, ks: np.ndarray, sizes: list[tuple[int, int]], xyz: np.ndarray
+) -> list[np.ndarray]:
+    """Per camera, the depth of the nearest cloud point in each DEPTH_CELL x DEPTH_CELL cell of an
+    (h, w) image; 0 where no point lands."""
+    out = []
+    for vm, k, (h, w) in zip(viewmats, ks, sizes, strict=True):
+        cam = xyz @ vm[:3, :3].T + vm[:3, 3]
+        z = cam[:, 2]
+        front = z > 1e-6
+        uv = cam[front, :2] / z[front, None] * [k[0, 0], k[1, 1]] + [k[0, 2], k[1, 2]]
+        gh, gw = h // DEPTH_CELL, w // DEPTH_CELL
+        cx, cy = (
+            (uv[:, 0] // DEPTH_CELL).astype(int),
+            (uv[:, 1] // DEPTH_CELL).astype(int),
+        )
+        ok = (cx >= 0) & (cx < gw) & (cy >= 0) & (cy < gh)
+        d = np.full(gh * gw, np.inf)
+        np.minimum.at(d, cy[ok] * gw + cx[ok], z[front][ok])
+        out.append(np.where(np.isfinite(d), d, 0).reshape(gh, gw))
+    return out
+
+
 def train(
     images: list[np.ndarray], viewmats: np.ndarray, ks: np.ndarray, xyz: np.ndarray, rgb: np.ndarray,
     iterations: int = 7000, progress: Callable[[float, str], None] = lambda p, m: None, seed: int = 0,
+    depths: list[np.ndarray] | None = None, depth_weight: float = 0.1,
 ) -> dict[str, np.ndarray]:  # fmt: skip
     """Fit Gaussians to `images` (H x W x 3 uint8) seen by cameras viewmats (N, 4, 4, world ->
     camera, OpenCV) with intrinsics ks (N, 3, 3), starting from points xyz/rgb. Returns the splat
-    in the same frame as the cameras, as write_splat fields."""
+    in the same frame as the cameras, as write_splat fields.
+
+    depths (from depth_targets) also pull each cell's rendered depth towards the cloud's, by
+    relative error with depth_weight: geometry the colours alone leave loose (blank walls, views
+    from off the filmed path) stays on the reconstructed surfaces."""
     os.environ.setdefault(
         "TORCH_CUDA_ARCH_LIST", "12.0"
     )  # gsplat compiles its kernels on first use
@@ -152,6 +185,11 @@ def train(
 
     torch.manual_seed(seed)
     dev = "cuda"
+    dt = (
+        [torch.tensor(d, dtype=torch.float32, device="cuda") for d in depths]
+        if depths
+        else None
+    )
     gt = [
         torch.from_numpy(im).to(dev) for im in images
     ]  # uint8 on the GPU: ~170 MB for 60 HD frames
@@ -199,11 +237,22 @@ def train(
             params["means"], params["quats"], torch.exp(params["scales"]), torch.sigmoid(params["opacities"]),
             params["sh0"], vm[i : i + 1], kk[i : i + 1], w, h, sh_degree=0,
             packed=False,  # the densification strategy reads per-camera radii
+            render_mode="RGB+ED" if dt else "RGB",
         )  # fmt: skip
         strategy.step_pre_backward(params, optimizers, state, step, info)
-        pred = render[0].clamp(0, 1).permute(2, 0, 1)[None]
+        pred = render[0, ..., :3].clamp(0, 1).permute(2, 0, 1)[None]
         target = gt[i].permute(2, 0, 1)[None].float() / 255
         loss = 0.8 * (pred - target).abs().mean() + 0.2 * (1 - _ssim(pred, target))
+        if dt:
+            cells = torch.nn.functional.avg_pool2d(render[..., 3][None], DEPTH_CELL)[
+                0, 0
+            ]
+            d = dt[i][: cells.shape[0], : cells.shape[1]]
+            known = d > 0
+            loss = (
+                loss
+                + depth_weight * ((cells[known] - d[known]).abs() / d[known]).mean()
+            )
         loss.backward()
         strategy.step_post_backward(params, optimizers, state, step, info, packed=False)
         for opt in optimizers.values():

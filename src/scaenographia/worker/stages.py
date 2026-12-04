@@ -266,7 +266,8 @@ def splat(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     """Keyframes + recon/poses.json + recon/points.ply -> recon/splat.ply, a Gaussian splat for the
     photoreal view (fitted with gsplat, no pretrained weights), and scene/splat.ply placed on the
     plan if register has run. Params: iterations (default 7000), max_side (training image size,
-    default 1280 px), init_points (default 300,000), seed (0)."""
+    default 1280 px), init_points (default 300,000), seed (0), depth_weight (default 0.1: how hard
+    the splat's depth is held to the point cloud's; 0 turns it off)."""
     root = project_dir(project_id)
     if not (
         (root / "recon" / "poses.json").exists()
@@ -282,9 +283,12 @@ def splat(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     keep = np.random.default_rng(seed).permutation(len(xyz))[
         : int(params.get("init_points", 300_000))
     ]
+    report(0.03, "depth targets")
+    depths = splatting.depth_targets(viewmats, ks, [im.shape[:2] for im in images], xyz)
     s = splatting.train(
         images, viewmats, ks, xyz[keep], rgb[keep], int(params.get("iterations", 7000)),
         lambda p, m: report(0.05 + 0.9 * p, m), seed,
+        depths=depths, depth_weight=float(params.get("depth_weight", 0.1)),
     )  # fmt: skip
     splatting.write_splat(root / "recon" / "splat.ply", s)
     capture = scene_store.load_scene(project_id).capture

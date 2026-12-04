@@ -53,6 +53,20 @@ def test_splat_ply_round_trips(tmp_path):
     assert all(np.allclose(back[f], s[f], atol=1e-5) for f in sp.FIELDS)
 
 
+def test_depth_targets_keep_the_nearest_point_per_cell():
+    k = np.array(
+        [[[10.0, 0, 8], [0, 10.0, 8], [0, 0, 1]]]
+    )  # 16 x 16 image, two 8 px cells a side
+    pts = np.array([
+        [-0.4, -0.4, 2.0], [-0.4, -0.4, 5.0],  # top-left cell: a near wall in front of a far one
+        [0.4, 0.4, 3.0],  # bottom-right cell
+        [0.0, 0.0, -1.0],  # behind the camera
+        [5.0, 0.0, 1.0],  # off to the side
+    ])  # fmt: skip
+    (d,) = sp.depth_targets(np.eye(4)[None], k, [(16, 16)], pts)
+    assert d.tolist() == [[2.0, 0.0], [0.0, 3.0]]  # 0: nothing seen there
+
+
 def test_splat_stage_places_the_splat_and_register_keeps_it_placed(
     tmp_path, monkeypatch
 ):
@@ -85,7 +99,11 @@ def test_splat_stage_places_the_splat_and_register_keeps_it_placed(
     monkeypatch.setattr(
         sp,
         "load_views",
-        lambda root, max_side: ([np.zeros((4, 4, 3), np.uint8)], None, None),
+        lambda root, max_side: (
+            [np.zeros((16, 16, 3), np.uint8)],
+            np.eye(4)[None],
+            np.eye(3)[None],
+        ),
     )
     monkeypatch.setattr(sp, "train", lambda *a, **k: fitted)
 
@@ -104,4 +122,6 @@ def test_splat_stage_places_the_splat_and_register_keeps_it_placed(
     eye = json.loads((root / "scene" / "splat.json").read_text())["camera_height"]
     assert eye == pytest.approx(1.5, abs=0.05)  # write_project films at 1.5 m
     start = json.loads((root / "scene" / "splat.json").read_text())["start"]
-    assert start == pytest.approx([2.0, 1.5, 2.0], abs=0.05)  # the middle keyframe, plan (2, 2) at 1.5 m
+    assert start == pytest.approx(
+        [2.0, 1.5, 2.0], abs=0.05
+    )  # the middle keyframe, plan (2, 2) at 1.5 m
