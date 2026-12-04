@@ -4,7 +4,7 @@ SpatialLM expects a metric, gravity-aligned cloud: z up, metres, walls roughly a
 cloud is none of these (OpenCV axes, arbitrary scale), so `align` first finds a similarity transform
 from the recon frame to a layout frame:
 - up: mean camera up vector (handheld video is held roughly upright), refined by a plane fit to
-  the floor;
+  the floor (found under the camera path, see `floor_height`);
 - yaw: the dominant wall direction (histogram of horizontal normals, folded mod 90 degrees);
 - scale: the median camera height above the floor is taken as `camera_height` (default 1.5 m).
   Rough (~10%); the register stage fixes metric scale against the floor plan.
@@ -40,10 +40,18 @@ def _rot_z(theta: float) -> np.ndarray:
     return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
 
 
-def floor_height(z: np.ndarray, bin_size: float) -> float:
-    """Densest horizontal slab in the lowest quarter of the cloud."""
-    lo, hi = np.percentile(z, [0.5, 99.5])
-    low = z[(z >= lo) & (z <= lo + 0.25 * (hi - lo))]
+def floor_height(p: np.ndarray, centres: np.ndarray, bin_size: float) -> float:
+    """Densest horizontal slab under the camera path and below camera height: the ground the
+    camera was carried over. The lowest points of the cloud are often not floor (ground outside
+    seen through glass, reflections in a shiny floor). With too few points there (e.g. cameras
+    below the floor), the densest slab in the lowest quarter of the cloud."""
+    from scipy.spatial import cKDTree
+
+    d, _ = cKDTree(centres[:, :2]).query(p[:, :2])
+    low = p[(d < 10 * bin_size) & (p[:, 2] < np.median(centres[:, 2])), 2]
+    if len(low) < 100:
+        lo, hi = np.percentile(p[:, 2], [0.5, 99.5])
+        low = p[(p[:, 2] >= lo) & (p[:, 2] <= lo + 0.25 * (hi - lo)), 2]
     hist, edges = np.histogram(
         low, bins=max(int((low.max() - low.min()) / bin_size), 1)
     )
@@ -88,7 +96,7 @@ def align(
     r = _rotation_between(cam_up, np.array([0.0, 0.0, 1.0]))
     p = xyz @ r.T
     extent = float(np.ptp(p[:, 2]))
-    floor = floor_height(p[:, 2], extent / 200)
+    floor = floor_height(p, centres @ r.T, extent / 200)
     slab = p[np.abs(p[:, 2] - floor) < extent / 100]
     if len(slab) > 100:  # refine "up" with the floor plane's normal
         normal = np.linalg.svd(slab - slab.mean(0), full_matrices=False)[2][2]
@@ -96,7 +104,7 @@ def align(
         if normal[2] > np.cos(np.radians(15)):
             r = _rotation_between(normal, np.array([0.0, 0.0, 1.0])) @ r
             p = xyz @ r.T
-            floor = floor_height(p[:, 2], extent / 200)
+            floor = floor_height(p, centres @ r.T, extent / 200)
     if normals_fn is not None:
         r = _rot_z(-manhattan_yaw(normals_fn(p))) @ r
     c = centres @ r.T
@@ -163,16 +171,20 @@ def load_model() -> tuple[Any, Any]:
 
 # Encoder peak VRAM on the RTX 5090: 100k points 9.6 GiB, 200k 14.1, 300k 18.0, 400k 21.1, 600k OOM.
 MAX_POINTS = 300_000
+# Points this far below the floor are not in the room (reflections in a shiny floor, lower ground
+# outside); left in, SpatialLM floats its walls above the ceiling and finds no furniture.
+BELOW_FLOOR = 0.1
 
 
 def detect(
     tokenizer, model, xyz: np.ndarray, rgb: np.ndarray, detect_type: str = "all",
     categories: list[str] | None = None, seed: int = 0, max_new_tokens: int = 4096,
-    max_points: int = MAX_POINTS,
+    max_points: int = MAX_POINTS, attempts: int = 3,
 ):  # fmt: skip
     """Run SpatialLM on a layout-frame cloud (metres, z up), as upstream inference.py does.
-    Past max_points (after the 2.5 cm voxel grid) the cloud is thinned at random, since the
-    encoder's memory grows with the point count."""
+    Points more than BELOW_FLOOR under z = 0 are dropped. Past max_points (after the 2.5 cm voxel
+    grid) the cloud is thinned at random, since the encoder's memory grows with the point count.
+    Returns (layout, raw text, points in, the seed whose output was used)."""
     import open3d as o3d
     import torch
     from spatiallm import Layout
@@ -181,6 +193,8 @@ def detect(
 
     num_bins = model.config.point_config["num_bins"]
     grid = Layout.get_grid_size(num_bins)
+    keep = xyz[:, 2] > -BELOW_FLOOR
+    xyz, rgb = xyz[keep], rgb[keep]
     pcd = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(xyz.astype(np.float64)))
     pcd.colors = o3d.utility.Vector3dVector(rgb.astype(np.float64) / 255)
     points, colors = get_points_and_colors(cleanup_pcd(pcd, voxel_size=grid))
@@ -212,20 +226,23 @@ def detect(
     input_ids = tokenizer.apply_chat_template(
         conversation, add_generation_prompt=True, return_tensors="pt"
     ).to(model.device)
-    set_seed(
-        seed
-    )  # upstream samples (temperature 0.6); a fixed seed makes reruns repeatable
-    with torch.no_grad():
-        out = model.generate(
-            input_ids=input_ids, point_clouds=torch.as_tensor(cloud[None]),
-            max_new_tokens=max_new_tokens, do_sample=True, use_cache=True,
-            temperature=0.6, top_p=0.95, top_k=10, num_beams=1,
-        )  # fmt: skip
+    # Upstream samples (temperature 0.6); a fixed seed makes reruns repeatable. Some seeds loop
+    # (the same walls over and over) until max_new_tokens: then the next seed is tried.
+    for used in range(seed, seed + attempts):
+        set_seed(used)
+        with torch.no_grad():
+            out = model.generate(
+                input_ids=input_ids, point_clouds=torch.as_tensor(cloud[None]),
+                max_new_tokens=max_new_tokens, do_sample=True, use_cache=True,
+                temperature=0.6, top_p=0.95, top_k=10, num_beams=1,
+            )  # fmt: skip
+        if out.shape[1] - input_ids.shape[1] < max_new_tokens:
+            break
     text = tokenizer.decode(out[0, input_ids.shape[1] :], skip_special_tokens=True)
     layout = Layout(text)
     layout.undiscretize_and_unnormalize(num_bins=num_bins)
     layout.translate(min_extent)
-    return layout, text, len(points)
+    return layout, text, len(points), used
 
 
 def spatiallm_root() -> Path:

@@ -212,7 +212,7 @@ def layout(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     tokenizer, model = models.get("spatiallm", spatiallm_layout.load_model)
     detect_type = params.get("detect_type", "all")
     seed = int(params.get("seed", 0))
-    result, text, n_points = spatiallm_layout.detect(
+    result, text, n_points, used_seed = spatiallm_layout.detect(
         tokenizer,
         model,
         aligned,
@@ -225,7 +225,7 @@ def layout(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     entities = spatiallm_layout.layout_to_json(result)
     spatiallm_layout.write_layout(
         out / "layout.json", entities, m,
-        {"model": spatiallm_layout.CHECKPOINT, "detect_type": detect_type, "seed": seed,
+        {"model": spatiallm_layout.CHECKPOINT, "detect_type": detect_type, "seed": used_seed,
          "points_in": n_points, "raw": text},
     )  # fmt: skip
     return {k: len(v) for k, v in entities.items()} | {"layout": "layout/layout.json"}

@@ -65,6 +65,24 @@ def test_align_recovers_z_up_metres_and_wall_axes():
     assert spans == pytest.approx(sorted(ROOM[:2]), abs=0.08)
 
 
+def test_floor_is_under_the_cameras_not_the_lowest_ground():
+    rng = np.random.default_rng(2)
+    room = room_cloud(rng, 30_000)
+    # dense ground 0.7 m lower outside the front wall (a porch seen through glass)
+    porch = np.column_stack(
+        [
+            rng.uniform(0, 4, 20_000),
+            rng.uniform(-3, -0.5, 20_000),
+            np.full(20_000, -0.7),
+        ]
+    )
+    centres = np.column_stack(
+        [np.linspace(1, 3, 20), np.full(20, 1.5), np.full(20, 1.5)]
+    )
+    floor = sl.floor_height(np.concatenate([room, porch]), centres, 0.02)
+    assert floor == pytest.approx(0, abs=0.03)
+
+
 def test_align_refuses_cameras_below_the_floor():
     rng = np.random.default_rng(1)
     xyz = room_cloud(rng, 20_000)
@@ -122,7 +140,7 @@ def test_layout_stage_writes_aligned_cloud_and_layout(tmp_path, monkeypatch):
     ):
         seen["z"] = np.percentile(aligned[:, 2], [1, 99])
         seen["max_points"] = max_points
-        return fake_layout(), "wall_0=Wall(...)", len(aligned)
+        return fake_layout(), "wall_0=Wall(...)", len(aligned), seed
 
     monkeypatch.setattr(sl, "load_model", lambda: ("tok", "model"))
     monkeypatch.setattr(sl, "detect", fake_detect)
