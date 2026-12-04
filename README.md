@@ -60,6 +60,24 @@ uv run uvicorn scaenographia.api.main:app --port 8080 --reload  # API (8000 is v
 cd web && pnpm dev                                            # http://localhost:5173
 ```
 
+### Scene store
+
+Every save of a scene (editor, prompt, `vectorize_floorplan`, `register`) is kept as a new
+version: `GET /projects/<id>/scene/versions` lists them, `.../versions/<n>` returns one.
+`scene/scene.json` is still written as an export of the latest version.
+
+By default the versions live in a DuckDB file, `data/scaenographia.duckdb`; nothing to run. To
+use PostgreSQL instead, start it and point the API and the worker at it:
+
+```bash
+POSTGRES_PASSWORD=... docker compose -f infra/docker-compose.yml --profile postgres up -d postgres
+export SCAENOGRAPHIA_DB=postgresql://scaenographia:$POSTGRES_PASSWORD@127.0.0.1:5432/scaenographia
+```
+
+A project saved before the store existed is imported from its `scene.json` the first time it
+is opened. Switching backends does not copy history across. Postgres tests run when
+`SCAENOGRAPHIA_TEST_PG` names a disposable database.
+
 ## Status
 
 All pipeline stages run on local models: `vectorize_floorplan` (CubiCasa5k), `extract_frames`

@@ -140,7 +140,7 @@ def test_vectorize_stage_writes_a_valid_draft(tmp_path, monkeypatch):
         "walls": 7,
         "openings": 4,
         "rooms": 2,
-        "scene": "scene/scene.json",
+        "scene_version": 1,
     }
     Scene.model_validate(
         json.loads((project_dir(pid) / "scene" / "scene.json").read_text())

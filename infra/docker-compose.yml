@@ -8,5 +8,21 @@ services:
       - redis-data:/data
     restart: unless-stopped
 
+  # Optional scene store (default is a DuckDB file): docker compose --profile postgres up -d, then
+  # SCAENOGRAPHIA_DB=postgresql://scaenographia:<POSTGRES_PASSWORD>@127.0.0.1:5432/scaenographia
+  postgres:
+    image: postgres:18-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: scaenographia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: scaenographia
+    ports:
+      - "127.0.0.1:5432:5432"  # local only
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    restart: unless-stopped
+
 volumes:
   redis-data:
+  postgres-data:

@@ -16,6 +16,7 @@ from rq import Queue
 from rq.exceptions import NoSuchJobError
 from rq.job import Job, JobStatus
 
+from scaenographia import scene_store
 from scaenographia.placement.client import LLMError, plan_edits
 from scaenographia.placement.solver import PlacementError, apply_calls, load_catalog
 from scaenographia.scene import Project, Scene
@@ -174,16 +175,26 @@ def job_status(job_id: str, redis: RedisDep) -> dict[str, Any]:
 
 @app.get("/projects/{project_id}/scene")
 def get_scene(root: ProjectDir) -> Scene:
-    path = root / "scene" / "scene.json"
-    return Scene.model_validate_json(path.read_text()) if path.is_file() else Scene()
+    return scene_store.load_scene(root.name)
 
 
 @app.put("/projects/{project_id}/scene")
 def put_scene(root: ProjectDir, scene: Scene) -> Scene:
-    path = root / "scene" / "scene.json"
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(scene.model_dump_json(indent=2))
-    tmp.replace(path)  # atomic: a crash never leaves a half-written scene
+    scene_store.save_scene(root.name, scene, "editor")
+    return scene
+
+
+@app.get("/projects/{project_id}/scene/versions")
+def scene_history(root: ProjectDir) -> list[dict[str, Any]]:
+    """Every saved version (editor saves, prompts, pipeline stages), oldest first."""
+    return scene_store.history(root.name)
+
+
+@app.get("/projects/{project_id}/scene/versions/{version}")
+def scene_version(root: ProjectDir, version: int) -> Scene:
+    scene = scene_store.scene_at(root.name, version)
+    if scene is None:
+        raise HTTPException(404, "no such scene version")
     return scene
 
 
@@ -211,7 +222,8 @@ def prompt_scene(root: ProjectDir, body: PromptRequest) -> PromptResult:
         scene, applied = apply_calls(scene, calls, catalog)
     except PlacementError as e:
         raise HTTPException(422, str(e)) from None
-    return PromptResult(scene=put_scene(root, scene), applied=applied)
+    scene_store.save_scene(root.name, scene, "prompt", body.prompt)
+    return PromptResult(scene=scene, applied=applied)
 
 
 @app.get("/projects/{project_id}/artifacts/{path:path}")

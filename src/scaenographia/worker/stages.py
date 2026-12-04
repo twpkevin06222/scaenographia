@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
+from scaenographia import scene_store
 from scaenographia.ichnographia import segmenter
 from scaenographia.reconstruction import spatiallm_layout, vggt_recon
 from scaenographia.reconstruction.register import RegistrationRejected, register_scene
@@ -45,7 +46,7 @@ def _require_input(project_id: str, stem: str) -> Path:
 
 @stage("vectorize_floorplan")
 def vectorize_floorplan(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
-    """inputs/floorplan.* -> scene/scene.json draft (walls, openings, rooms) with CubiCasa5k.
+    """inputs/floorplan.* -> a new scene version (walls, openings, rooms) with CubiCasa5k.
     Params: metres_per_px (default 0.01, the editor's scale before calibration), wall_height (2.6)."""
     path = _require_input(project_id, "floorplan")
     try:
@@ -68,11 +69,10 @@ def vectorize_floorplan(project_id: str, params: dict[str, Any]) -> dict[str, An
         metres_per_px=float(params.get("metres_per_px", 0.01)) * factor,
         wall_height=float(params.get("wall_height", 2.6)),
     )
-    out = project_dir(project_id) / "scene" / "scene.json"
-    out.write_text(scene.model_dump_json(indent=2))
+    version = scene_store.save_scene(project_id, scene, "vectorize_floorplan")
     return {
         "walls": len(scene.walls), "openings": len(scene.openings), "rooms": len(scene.rooms),
-        "scene": str(out.relative_to(project_dir(project_id))),
+        "scene_version": version,
     }  # fmt: skip
 
 
@@ -236,34 +236,32 @@ PREVIEW_POINTS = 200_000
 
 @stage("register")
 def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
-    """Register the video to the floor plan: scene/scene.json gains capture (T_video_to_plan,
+    """Register the video to the floor plan: a new scene version gains capture (T_video_to_plan,
     camera trajectory) and SpatialLM's boxes as "video" objects; metrics go to
     scene/registration.json. Params: min_inliers (default 0.5, of video walls inside the plan's outline),
     min_cameras_inside (default 0.8), max_outside (default 0.5, share of video walls outside the plan)."""
     root = project_dir(project_id)
-    scene_path, layout_path = (
-        root / "scene" / "scene.json",
-        root / "layout" / "layout.json",
-    )
+    layout_path = root / "layout" / "layout.json"
     poses_path, index_path = (
         root / "recon" / "poses.json",
         root / "frames" / "index.json",
     )
-    for path, stage_name in [
-        (scene_path, "vectorize_floorplan"),
-        (layout_path, "layout"),
-    ]:
-        if not path.exists():
-            raise FileNotFoundError(
-                f"no {path.relative_to(root)} for project {project_id}: run {stage_name} first"
-            )
+    plan = scene_store.load_scene(project_id)
+    if not plan.walls:
+        raise FileNotFoundError(
+            f"no plan walls for project {project_id}: run vectorize_floorplan first"
+        )
+    if not layout_path.exists():
+        raise FileNotFoundError(
+            f"no layout/layout.json for project {project_id}: run layout first"
+        )
     poses = json.loads(poses_path.read_text())
     times = {f["file"]: f["t"] for f in json.loads(index_path.read_text())["frames"]}
     centres, _ = spatiallm_layout.camera_centres_and_up(poses)
     report = root / "scene" / "registration.json"  # the editor's fit check reads this
     try:
         scene, fit = register_scene(
-            Scene.model_validate_json(scene_path.read_text()),
+            plan,
             json.loads(layout_path.read_text()),
             centres, [i["name"] for i in poses["images"]], times,
             min_inliers=float(params.get("min_inliers", 0.5)),
@@ -281,7 +279,7 @@ def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
         vggt_recon.write_ply(
             root / "scene" / "points_preview.ply", xyz[keep], rgb[keep]
         )
-    scene_path.write_text(scene.model_dump_json(indent=2))
+    scene_store.save_scene(project_id, scene, "register")
     report.write_text(json.dumps(fit | {"accepted": True, "reason": None}))
     metrics = {k: v for k, v in fit.items() if k not in ("video_walls", "cameras")}
     return metrics | {"objects": sum(o.source == "video" for o in scene.objects)}
