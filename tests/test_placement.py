@@ -3,6 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import httpx2
+import numpy as np
 import pytest
 from pydantic import ValidationError
 from shapely.geometry import Polygon
@@ -153,12 +154,21 @@ def test_object_that_does_not_fit_gives_a_clear_error(empty):
 def test_apply_calls_is_all_or_nothing(empty):
     calls = [
         add("sofa", "living", "against_wall", "n"),
-        add("wardrobe", "bedroom", "center"),
-        add("wardrobe", "bedroom", "center"),
+        add("bed_double", "bedroom", "center"),
+        add("bed_double", "bedroom", "center"),  # 2 x 2.0 m deep: no room in 4 m
     ]
-    with pytest.raises(PlacementError, match="overlap wardrobe-1"):
+    with pytest.raises(PlacementError, match="overlap bed_double-1"):
         apply_calls(empty, calls, CATALOG)
     assert empty.objects == []  # input scene untouched
+
+
+def test_a_second_centre_piece_slides_along_the_room(empty):
+    scene, _ = apply_calls(empty, [add("wardrobe", "bedroom", "center")] * 2, CATALOG)
+    (x1, y1), (x2, y2) = [o.pos[:2] for o in scene.objects]
+    assert (x1, y1) == pytest.approx((6.5, 2.0))  # the bedroom's centre
+    assert (
+        x2 == pytest.approx(x1) and abs(y2 - y1) >= 0.6
+    )  # moved along y, the long axis
 
 
 def test_corner_center_facing_next_to(empty):
@@ -507,10 +517,10 @@ def test_prompt_endpoint(monkeypatch, tmp_path):
     ] == ["sofa-1"]  # saved
 
     monkeypatch.setattr(
-        main, "plan_edits", lambda *a: [add("wardrobe", "bedroom", "center")] * 2
+        main, "plan_edits", lambda *a: [add("bed_double", "bedroom", "center")] * 2
     )
-    r = client.post(f"/projects/{pid}/prompt", json={"prompt": "two wardrobes"})
-    assert r.status_code == 422 and "overlap wardrobe-1" in r.json()["detail"]
+    r = client.post(f"/projects/{pid}/prompt", json={"prompt": "two beds"})
+    assert r.status_code == 422 and "overlap bed_double-1" in r.json()["detail"]
     assert [
         o["id"] for o in client.get(f"/projects/{pid}/scene").json()["objects"]
     ] == ["sofa-1"]  # unchanged
@@ -533,3 +543,24 @@ def test_every_catalogue_item_has_its_model():
         k for k, item in load_catalog().items() if not (root / item.glb).is_file()
     ]
     assert not missing, f"no GLB for {missing}: run scripts/build_assets.py"
+
+
+def test_chairs_around_a_table_face_it_on_both_long_sides(empty):
+    scene, _ = apply_calls(
+        empty,
+        [add("dining_table", "living", "center")]
+        + [add("dining_chair", "living", "around", "dining_table")] * 6,
+        CATALOG,
+    )
+    table, *chairs = scene.objects
+    t, f = np.array(table.pos[:2]), np.array(front(table.yaw_deg))
+    for c in chairs:
+        to_table = t - c.pos[:2]
+        facing = np.array(front(c.yaw_deg))
+        assert np.dot(facing, to_table) > 0  # towards the table, square to its edge
+        assert (
+            abs(np.dot(facing, f)) == pytest.approx(1) or abs(np.dot(facing, f)) < 1e-9
+        )
+    offsets = [np.dot(np.array(c.pos[:2]) - t, f) for c in chairs]
+    assert sorted(np.sign(offsets[:4])) == [-1, -1, 1, 1]  # two on each long side
+    assert all(abs(o) < 0.01 for o in offsets[4:])  # then one at each end

@@ -205,8 +205,21 @@ class Placer:
                 if floor.contains(floor.centroid)
                 else floor.representative_point()
             )
+            # Taken (e.g. an open-plan room with a second centre piece): slide along the room's
+            # long axis, nearest first, as against_wall slides along its wall.
+            x0, y0, x1, y1 = floor.bounds
+            axis, half = (
+                ((1, 0), (x1 - x0) / 2)
+                if x1 - x0 >= y1 - y0
+                else ((0, 1), (y1 - y0) / 2)
+            )
+            offsets = [0.0] + [
+                sg * k * SLIDE_STEP
+                for k in range(1, int(half / SLIDE_STEP) + 1)
+                for sg in (1, -1)
+            ]
             return self.first_fit(
-                [(c.x, c.y, yaw_now)],
+                [(c.x + axis[0] * o, c.y + axis[1] * o, yaw_now) for o in offsets],
                 floor,
                 size,
                 skip,
@@ -271,6 +284,31 @@ class Placer:
                             other.yaw_deg,
                         )
                     )
+            return self.first_fit(candidates, floor, size, skip, what)
+
+        if relation == "around":
+            # Places along the target's long sides (alternating), then its ends; each faces the target.
+            r = (
+                math.cos(math.radians(other.yaw_deg)),
+                math.sin(math.radians(other.yaw_deg)),
+            )
+            sides = [
+                (f, r, other.bbox[1], other.bbox[0]),
+                (r, f, other.bbox[0], other.bbox[1]),
+            ]
+            if other.bbox[1] > other.bbox[0]:
+                sides.reverse()  # long side first
+            candidates = []
+            for out, along, depth, length in sides:
+                n = max(int(length / (dx + 0.1)), 1)
+                for i in range(n):
+                    a = (i - (n - 1) / 2) * length / n
+                    for sg in (1, -1):
+                        d = sg * (depth / 2 + 0.05 + dy / 2)
+                        candidates.append((
+                            ox + out[0] * d + along[0] * a, oy + out[1] * d + along[1] * a,
+                            yaw_towards((-sg * out[0], -sg * out[1])),
+                        ))  # fmt: skip
             return self.first_fit(candidates, floor, size, skip, what)
 
         raise PlacementError(f"unknown relation {relation!r}")

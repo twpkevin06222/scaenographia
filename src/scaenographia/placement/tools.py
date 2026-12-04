@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from scaenographia.scene import Scene
 
-Relation = Literal["against_wall", "center", "facing", "next_to", "corner"]
+Relation = Literal["against_wall", "center", "facing", "next_to", "around", "corner"]
 WALLS = ("n", "s", "e", "w")
 CORNERS = ("ne", "nw", "se", "sw")
 
@@ -35,7 +35,7 @@ class _Placed(_Args):
             raise ValueError(
                 f"relation {self.relation} needs target in {list(need)}, got {self.target!r}"
             )
-        if self.relation in ("facing", "next_to") and not self.target:
+        if self.relation in ("facing", "next_to", "around") and not self.target:
             raise ValueError(f"relation {self.relation} needs an object id as target")
         if self.relation == "center" and self.target is not None:
             raise ValueError("relation center takes target null")
@@ -115,7 +115,8 @@ def build_tools(scene: Scene, categories: list[str]) -> list[dict[str, Any]]:
         "relation": _enum(list(Relation.__args__))
         | {
             "description": "against_wall: back to a wall (target n|s|e|w). center: room centre (target null). "
-            "facing: in front of an object, turned towards it. next_to: beside an object. For both, target "
+            "facing: in front of an object, turned towards it. next_to: beside an object. around: a seat at a "
+            "free place around a table, facing it (use it for each chair of a dining set). For these, target "
             "is an object id, or a category meaning the most recently added object of that category (use "
             "this for objects added earlier in the same request). corner: in a room corner (target ne|nw|se|sw)."
         },
