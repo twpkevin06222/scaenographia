@@ -1,4 +1,4 @@
-import { Line, OrbitControls, PointerLockControls, useGLTF } from "@react-three/drei";
+import { GizmoHelper, GizmoViewport, Line, OrbitControls, PointerLockControls, useGLTF } from "@react-three/drei";
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -336,7 +336,17 @@ export function Viewer3D({ projectId }: { projectId: string }) {
             )}
           </>
         ) : (
-          <OrbitControls makeDefault target={center} />
+          <>
+            <OrbitControls makeDefault target={center} />
+            {/* world x, y, z are plan x, height, plan y; click an axis to look along it */}
+            <GizmoHelper alignment="bottom-right" margin={[70, 70]}>
+              <GizmoViewport
+                labels={["x", "up", "y"]}
+                axisColors={["#e5484d", "#46a758", "#3e63dd"]}
+                labelColor="white"
+              />
+            </GizmoHelper>
+          </>
         )}
       </Canvas>
     </div>
