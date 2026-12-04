@@ -18,6 +18,23 @@ from scipy.spatial import cKDTree
 
 FLIP = np.diag([1.0, -1.0])
 
+# SpatialLM box category (third_party/SpatialLM/inference.py) -> catalogue model. The viewer
+# stretches a model to its box, so one closed-cabinet model serves every cabinet type.
+# Unlisted categories (curtain, carpet, tv, painting, appliances, ...) stay boxes.
+SPATIALLM_TO_CATALOG = {
+    "sofa": "sofa", "combination_sofa": "sofa",
+    "chair": "dining_chair", "dining_chair": "dining_chair", "bar_chair": "dining_chair",
+    "bed": "bed_double", "multifunctional_combination_bed": "bed_double",
+    "nightstand": "nightstand", "side_table": "nightstand",
+    "wardrobe": "wardrobe", "sideboard": "wardrobe", "cupboard": "wardrobe", "shoe_cabinet": "wardrobe",
+    "entrance_cabinet": "wardrobe", "decorative_cabinet": "wardrobe", "wine_cabinet": "wardrobe",
+    "bathroom_cabinet": "wardrobe", "wall_cabinet": "wardrobe",
+    "tv_cabinet": "tv_stand", "coffee_table": "coffee_table",
+    "dining_table": "dining_table", "dining_table_combination": "dining_table",
+    "desk": "desk", "dressing_table": "desk", "bookcase": "bookshelf",
+    "floor-standing_lamp": "floor_lamp", "plants": "plant", "potted_bonsai": "plant",
+}  # fmt: skip
+
 
 def sample_segments(
     segments: list[tuple[np.ndarray, np.ndarray]], step: float = 0.05
@@ -130,10 +147,11 @@ def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], t
 
     capture.T_video_to_plan maps the recon (VGGT) frame to the plan; the trajectory is the camera
     centres on the plan with their keyframe time; frame_index is the keyframe number (from
-    frames/NNNNNN.jpg). SpatialLM boxes become objects with source "video", replacing earlier ones.
+    frames/NNNNNN.jpg). SpatialLM boxes become objects with source "video" (with a catalogue model where one fits), replacing earlier ones.
     """
     from shapely.geometry import Point, Polygon
 
+    from scaenographia.placement.solver import load_catalog
     from scaenographia.scene import Capture, SceneObject
 
     if not scene.walls:
@@ -168,6 +186,7 @@ def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], t
         frame_index=[int(Path(n).stem) for n in names],
     )
 
+    catalog = load_catalog()
     rooms = [(r.id, Polygon(r.polygon)) for r in scene.rooms]
     objects = [o for o in scene.objects if o.source != "video"]
     taken = {o.id for o in objects}
@@ -184,6 +203,7 @@ def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], t
         room = next((rid for rid, poly in rooms if poly.contains(Point(x, y))), None)
         objects.append(SceneObject(
             id=oid, category=b["category"], room_id=room, source="video",
+            asset=(item.glb if (item := catalog.get(SPATIALLM_TO_CATALOG.get(b["category"], ""))) else None),
             pos=(float(x), float(y), max(0.0, s * (c[2] - b["size"][2] / 2))),
             yaw_deg=float(np.degrees(theta - b["yaw"]) % 360), bbox=tuple(float(v) for v in size),
         ))  # fmt: skip

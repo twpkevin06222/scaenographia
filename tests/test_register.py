@@ -145,6 +145,7 @@ def test_register_stage_writes_capture_and_video_objects(tmp_path, monkeypatch):
     assert video[0].pos == pytest.approx((2.5, 3.4, 0.0), abs=0.05)
     assert video[0].bbox == pytest.approx((2.0, 0.9, 0.8), rel=0.03)
     assert video[0].yaw_deg == pytest.approx(180, abs=1)
+    assert video[0].asset == "assets/models/sofa.glb"
     kept = {o.id for o in PLAN.objects if o.source != "video"} | {"p1"}
     assert {
         o.id for o in scene.objects if o.source != "video"
@@ -175,3 +176,15 @@ def test_register_stage_refuses_a_bad_fit(tmp_path, monkeypatch):
     (project_dir(pid) / "layout" / "layout.json").write_text(json.dumps(layout))
     with pytest.raises(ValueError, match="registration is unreliable"):
         STAGES["register"](pid, {})
+
+
+def test_spatiallm_categories_map_to_real_catalogue_items():
+    from scaenographia.placement.solver import load_catalog
+
+    assert set(rg.SPATIALLM_TO_CATALOG.values()) <= set(load_catalog())
+    spatiallm = (
+        Path(__file__).parents[1] / "third_party/SpatialLM/inference.py"
+    ).read_text()
+    assert all(f'"{c}"' in spatiallm for c in rg.SPATIALLM_TO_CATALOG), (
+        "not a SpatialLM category"
+    )
