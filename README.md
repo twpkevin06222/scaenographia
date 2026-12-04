@@ -1,4 +1,4 @@
-# scaenographia
+![scaenographia: a 2D floor plan and a walkthrough video, turned into a 3D home you can furnish by prompt.](docs/figures/scaenographia_banner.png)
 
 Reconstruct a house in 3D from a 2D floor plan image and a first-person walkthrough
 video, then add furniture by typing prompts. Everything runs locally on one GPU; no
