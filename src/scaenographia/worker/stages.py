@@ -49,7 +49,13 @@ def vectorize_floorplan(project_id: str, params: dict[str, Any]) -> dict[str, An
     Params: metres_per_px (default 0.01, the editor's scale before calibration), wall_height (2.6)."""
     path = _require_input(project_id, "floorplan")
     try:
-        rgb = np.asarray(Image.open(path).convert("RGB"))
+        img = Image.open(path).convert("RGBA")
+        # Flatten onto white: a transparent background would otherwise turn black.
+        rgb = np.asarray(
+            Image.alpha_composite(Image.new("RGBA", img.size, "white"), img).convert(
+                "RGB"
+            )
+        )
     except OSError as e:
         raise ValueError(f"{path.name} is not a readable image: {e}") from e
     report(0.1, "segmenting")

@@ -147,6 +147,29 @@ def test_vectorize_stage_writes_a_valid_draft(tmp_path, monkeypatch):
     )
 
 
+def test_vectorize_stage_reads_a_transparent_png_as_white_paper(tmp_path, monkeypatch):
+    monkeypatch.setenv("SCAENOGRAPHIA_DATA", str(tmp_path))
+    pid = "0" * 32
+    (project_dir(pid) / "inputs").mkdir(parents=True)
+    (project_dir(pid) / "scene").mkdir()
+    grey = np.asarray(Image.open(FIXTURES / "simple_apartment.png").convert("L"))
+    rgba = np.zeros((*grey.shape, 4), np.uint8)
+    rgba[grey < 128, 3] = 255  # opaque black walls on a fully transparent background
+    Image.fromarray(rgba, "RGBA").save(project_dir(pid) / "inputs" / "floorplan.png")
+    seen = {}
+    monkeypatch.setattr(sg, "load_model", lambda: "model")
+    monkeypatch.setattr(
+        sg,
+        "predict",
+        lambda model, rgb: (seen.setdefault("rgb", rgb), cubicasa_output(TRUTH))[1],
+    )
+    STAGES["vectorize_floorplan"](pid, {})
+    dark = (seen["rgb"].mean(axis=2) < 128).mean()
+    assert dark == pytest.approx(
+        (grey < 128).mean(), abs=0.01
+    )  # walls only, not the background
+
+
 def test_vectorize_stage_rejects_a_non_image(tmp_path, monkeypatch):
     monkeypatch.setenv("SCAENOGRAPHIA_DATA", str(tmp_path))
     pid = "0" * 32
