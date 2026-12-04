@@ -90,7 +90,8 @@ export function EditorPage({ projectId }: { projectId: string }) {
       {loaded ? (
         <div className="split">
           <PlanEditor imageUrl={meta.floorplan ? artifactUrl(projectId, meta.floorplan) : null} />
-          <Viewer3D projectId={projectId} />
+          {/* remount on calibration: the viewer frames the plan once, and the plan just changed size */}
+          <Viewer3D key={metresPerPx} projectId={projectId} />
         </div>
       ) : (
         <p className="page">Loading scene…</p>
