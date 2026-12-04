@@ -197,6 +197,16 @@ def test_extract_frames_drops_blurry(client, project, redis, tmp_path):
         f["file"] for f in index["frames"]
     ]
 
+    # start/end keep part of the video; times stay in the source video's clock
+    job_id = client.post(
+        f"/projects/{project}/jobs/extract_frames", json={"start": 1, "end": 3}
+    ).json()["job_id"]
+    run_jobs(redis)
+    job = client.get(f"/jobs/{job_id}").json()
+    assert job["result"] == {"kept": 2, "dropped": 2}, job["error"]
+    index = json.loads((frames / "index.json").read_text())
+    assert [f["t"] for f in index["frames"]] == [1.0, 1.5]
+
 
 def test_model_manager_keeps_one_model():
     mm, loads = ModelManager(), []

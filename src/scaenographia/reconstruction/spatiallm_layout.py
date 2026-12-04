@@ -161,11 +161,18 @@ def load_model() -> tuple[Any, Any]:
     return tokenizer, model.eval()
 
 
+# Encoder peak VRAM on the RTX 5090: 100k points 9.6 GiB, 200k 14.1, 300k 18.0, 400k 21.1, 600k OOM.
+MAX_POINTS = 300_000
+
+
 def detect(
     tokenizer, model, xyz: np.ndarray, rgb: np.ndarray, detect_type: str = "all",
     categories: list[str] | None = None, seed: int = 0, max_new_tokens: int = 4096,
+    max_points: int = MAX_POINTS,
 ):  # fmt: skip
-    """Run SpatialLM on a layout-frame cloud (metres, z up), as upstream inference.py does."""
+    """Run SpatialLM on a layout-frame cloud (metres, z up), as upstream inference.py does.
+    Past max_points (after the 2.5 cm voxel grid) the cloud is thinned at random, since the
+    encoder's memory grows with the point count."""
     import open3d as o3d
     import torch
     from spatiallm import Layout
@@ -177,6 +184,11 @@ def detect(
     pcd = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(xyz.astype(np.float64)))
     pcd.colors = o3d.utility.Vector3dVector(rgb.astype(np.float64) / 255)
     points, colors = get_points_and_colors(cleanup_pcd(pcd, voxel_size=grid))
+    if len(points) > max_points:
+        keep = np.random.default_rng(seed).choice(
+            len(points), max_points, replace=False
+        )
+        points, colors = points[keep], colors[keep]
     min_extent = points.min(0)
     sample = Compose([
         {"type": "PositiveShift"},

@@ -117,13 +117,17 @@ def test_layout_stage_writes_aligned_cloud_and_layout(tmp_path, monkeypatch):
     (recon / "poses.json").write_text(json.dumps({"images": images}))
     seen = {}
 
-    def fake_detect(tok, model, aligned, rgb, detect_type, categories, seed):
+    def fake_detect(
+        tok, model, aligned, rgb, detect_type, categories, seed, max_points
+    ):
         seen["z"] = np.percentile(aligned[:, 2], [1, 99])
+        seen["max_points"] = max_points
         return fake_layout(), "wall_0=Wall(...)", len(aligned)
 
     monkeypatch.setattr(sl, "load_model", lambda: ("tok", "model"))
     monkeypatch.setattr(sl, "detect", fake_detect)
-    result = STAGES["layout"](pid, {})
+    result = STAGES["layout"](pid, {"max_points": 1234})
+    assert seen["max_points"] == 1234
     assert result == {
         "walls": 1,
         "doors": 1,

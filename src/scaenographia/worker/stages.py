@@ -86,9 +86,14 @@ def sharpness(path: Path) -> float:
 @stage("extract_frames")
 def extract_frames(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     """Sample the video at `fps` (default 2), then drop frames whose sharpness is below
-    `min_sharpness_ratio` (default 0.5) of the median: relative, so it works at any resolution."""
+    `min_sharpness_ratio` (default 0.5) of the median: relative, so it works at any resolution.
+    `start` / `end` (seconds) keep only part of the video, e.g. to cut street or garden footage."""
     video = _require_input(project_id, "video")
     fps = float(params.get("fps", 2))
+    start = float(params.get("start", 0))
+    window = ["-ss", str(start)] + (
+        ["-to", str(float(params["end"]))] if "end" in params else []
+    )
     ratio = float(params.get("min_sharpness_ratio", 0.5))
     frames_dir = project_dir(project_id) / "frames"
     shutil.rmtree(frames_dir, ignore_errors=True)  # rerunning replaces earlier frames
@@ -96,13 +101,15 @@ def extract_frames(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
 
     report(0.0, "ffmpeg")
     subprocess.run(
-        ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(video),
+        ["ffmpeg", "-nostdin", "-loglevel", "error", *window, "-i", str(video),
          "-vf", f"fps={fps}", "-q:v", "2", str(frames_dir / "%06d.jpg")],
         check=True,
     )  # fmt: skip
     paths = sorted(frames_dir.glob("*.jpg"))
     if not paths:
-        raise RuntimeError(f"ffmpeg produced no frames from {video.name}")
+        raise RuntimeError(
+            f"ffmpeg produced no frames from {video.name} (check start/end)"
+        )
 
     scores = []
     for i, p in enumerate(paths):
@@ -112,13 +119,19 @@ def extract_frames(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
 
     kept, dropped = [], []
     for i, (p, s) in enumerate(zip(paths, scores, strict=True)):
-        entry = {"file": p.name, "t": i / fps, "sharpness": s}
+        entry = {"file": p.name, "t": start + i / fps, "sharpness": s}
         if s >= threshold:
             kept.append(entry)
         else:
             dropped.append(entry)
             p.unlink()
-    index = {"fps": fps, "threshold": threshold, "frames": kept, "dropped": dropped}
+    index = {
+        "fps": fps,
+        "start": start,
+        "threshold": threshold,
+        "frames": kept,
+        "dropped": dropped,
+    }
     (frames_dir / "index.json").write_text(json.dumps(index, indent=2))
     return {"kept": len(kept), "dropped": len(dropped)}
 
@@ -174,7 +187,7 @@ def layout(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     """recon/points.ply + poses.json -> layout/points_z_up.ply (gravity-aligned, metres) and
     layout/layout.json (walls, doors, windows, boxes) with SpatialLM.
     Params: camera_height (m, default 1.5) or metres_per_unit, detect_type (all|arch|object),
-    categories, seed (default 0)."""
+    categories, seed (default 0), max_points (default 300,000; SpatialLM's VRAM grows with it)."""
     root = project_dir(project_id)
     ply, poses = root / "recon" / "points.ply", root / "recon" / "poses.json"
     if not (ply.exists() and poses.exists()):
@@ -200,7 +213,14 @@ def layout(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     detect_type = params.get("detect_type", "all")
     seed = int(params.get("seed", 0))
     result, text, n_points = spatiallm_layout.detect(
-        tokenizer, model, aligned, rgb, detect_type, params.get("categories"), seed
+        tokenizer,
+        model,
+        aligned,
+        rgb,
+        detect_type,
+        params.get("categories"),
+        seed,
+        max_points=int(params.get("max_points", spatiallm_layout.MAX_POINTS)),
     )
     entities = spatiallm_layout.layout_to_json(result)
     spatiallm_layout.write_layout(
