@@ -263,7 +263,9 @@ def prompt_scene(root: ProjectDir, body: PromptRequest) -> PromptResult:
     return PromptResult(scene=scene, applied=applied)
 
 
-@app.get("/projects/{project_id}/artifacts/{path:path}")
+@app.api_route(
+    "/projects/{project_id}/artifacts/{path:path}", methods=["GET", "HEAD"]
+)  # HEAD: "is it there?"
 def get_artifact(root: ProjectDir, path: str) -> FileResponse:
     target = (root / path).resolve()
     if not target.is_relative_to(root.resolve()) or not target.is_file():

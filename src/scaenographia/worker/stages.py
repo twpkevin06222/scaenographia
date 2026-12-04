@@ -16,6 +16,7 @@ from PIL import Image
 from scaenographia import scene_store
 from scaenographia.ichnographia import segmenter
 from scaenographia.reconstruction import spatiallm_layout, vggt_recon
+from scaenographia.reconstruction import splat as splatting
 from scaenographia.reconstruction.register import RegistrationRejected, register_scene
 from scaenographia.scene import Scene
 from scaenographia.storage import find_input, project_dir
@@ -234,6 +235,66 @@ def layout(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
 PREVIEW_POINTS = 200_000
 
 
+def _bake_splat(root: Path, t_video_to_plan) -> bool:
+    """scene/splat.ply: the recon-frame splat moved to where the viewer draws the registered capture."""
+    raw = root / "recon" / "splat.ply"
+    if not raw.exists():
+        return False
+    m = splatting.viewer_matrix(t_video_to_plan)
+    splatting.write_splat(
+        root / "scene" / "splat.ply", splatting.bake(splatting.read_splat(raw), m)
+    )
+    # The splat is sharp only near the cameras that made it, so the viewer walks at the filmed
+    # height and starts from the middle keyframe, facing the way it filmed.
+    images = json.loads((root / "recon" / "poses.json").read_text())["images"]
+    q = np.array([im["qvec"] for im in images])
+    r = splatting._quat_to_mat(q)  # world -> camera
+    centres = -np.einsum("nji,nj->ni", r, np.array([im["tvec"] for im in images]))
+    forward = r[:, 2, :]  # camera +z (OpenCV) in the recon frame
+    i = len(images) // 2
+    start = m[:3, :3] @ centres[i] + m[:3, 3]
+    toward = start + m[:3, :3] @ forward[i]
+    eye = float(np.median(centres @ m[:3, :3].T + m[:3, 3], axis=0)[1])
+    (root / "scene" / "splat.json").write_text(json.dumps(
+        {"camera_height": eye, "start": start.tolist(), "toward": toward.tolist()}
+    ))  # fmt: skip
+    return True
+
+
+@stage("splat", heavy=True)
+def splat(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
+    """Keyframes + recon/poses.json + recon/points.ply -> recon/splat.ply, a Gaussian splat for the
+    photoreal view (fitted with gsplat, no pretrained weights), and scene/splat.ply placed on the
+    plan if register has run. Params: iterations (default 7000), max_side (training image size,
+    default 1280 px), init_points (default 300,000), seed (0)."""
+    root = project_dir(project_id)
+    if not (
+        (root / "recon" / "poses.json").exists()
+        and (root / "recon" / "points.ply").exists()
+    ):
+        raise FileNotFoundError(
+            f"no reconstruction for project {project_id}: run reconstruct first"
+        )
+    report(0.0, "loading keyframes")
+    images, viewmats, ks = splatting.load_views(root, int(params.get("max_side", 1280)))
+    xyz, rgb = spatiallm_layout.read_ply(root / "recon" / "points.ply")
+    seed = int(params.get("seed", 0))
+    keep = np.random.default_rng(seed).permutation(len(xyz))[
+        : int(params.get("init_points", 300_000))
+    ]
+    s = splatting.train(
+        images, viewmats, ks, xyz[keep], rgb[keep], int(params.get("iterations", 7000)),
+        lambda p, m: report(0.05 + 0.9 * p, m), seed,
+    )  # fmt: skip
+    splatting.write_splat(root / "recon" / "splat.ply", s)
+    capture = scene_store.load_scene(project_id).capture
+    placed = capture is not None and _bake_splat(root, capture.T_video_to_plan)
+    return {
+        "gaussians": len(s["x"]), "frames": len(images),
+        "splat": "scene/splat.ply" if placed else "recon/splat.ply (run register to place it)",
+    }  # fmt: skip
+
+
 @stage("register")
 def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     """Register the video to the floor plan: a new scene version gains capture (T_video_to_plan,
@@ -280,6 +341,9 @@ def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
             root / "scene" / "points_preview.ply", xyz[keep], rgb[keep]
         )
     scene_store.save_scene(project_id, scene, "register")
+    _bake_splat(
+        root, scene.capture.T_video_to_plan
+    )  # keep a fitted splat on the new registration
     report.write_text(json.dumps(fit | {"accepted": True, "reason": None}))
     metrics = {
         k: v

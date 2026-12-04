@@ -15,7 +15,7 @@ export type JobStatus = {
   error: string | null;
 };
 
-export const STAGES = ["vectorize_floorplan", "extract_frames", "reconstruct", "layout", "register"] as const;
+export const STAGES = ["vectorize_floorplan", "extract_frames", "reconstruct", "layout", "register", "splat"] as const;
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {

@@ -13,7 +13,7 @@ The name comes from Vitruvius' three drawings: *ichnographia* (ground plan),
 2. Walkthrough video → keyframes → camera poses and point cloud.
 3. Point cloud → room layout and object boxes.
 4. Video reconstruction registered to the floor plan.
-5. Scene graph → three.js viewer.
+5. Scene graph → three.js viewer; optional photoreal view from a Gaussian splat fitted to the keyframes.
 6. Prompt → local LLM picks placement tools → solver places furniture in the scene.
 
 ## Requirements
@@ -81,9 +81,9 @@ is opened. Switching backends does not copy history across. Postgres tests run w
 ## Status
 
 All pipeline stages run on local models: `vectorize_floorplan` (CubiCasa5k), `extract_frames`
-(ffmpeg), `reconstruct` (VGGT), `layout` (SpatialLM) and `register` (chamfer search + ICP), plus
+(ffmpeg), `reconstruct` (VGGT), `layout` (SpatialLM) and `register` (chamfer search + ICP), `splat` (gsplat, no pretrained weights; ~1.5 min for 60 keyframes), plus
 prompt-driven furnishing through the local LLM. Tested on rendered plans and the VGGT example
-videos so far, not yet on real walkthroughs of a real home.
+videos and one real walkthrough of an empty house.
 
 ## License
 

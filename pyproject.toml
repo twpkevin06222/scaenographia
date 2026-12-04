@@ -40,9 +40,11 @@ requires-dist = []
 
 [tool.uv.extra-build-dependencies]
 torch-scatter = [{ requirement = "torch", match-runtime = true }]
+gsplat = [{ requirement = "torch", match-runtime = true }, "ninja"]
 
 [tool.uv.extra-build-variables]
 torch-scatter = { TORCH_CUDA_ARCH_LIST = "12.0", FORCE_CUDA = "1" }
+gsplat = { TORCH_CUDA_ARCH_LIST = "12.0", CUDA_HOME = "/usr/local/cuda-13.0", MAX_JOBS = "8" }
 
 [[tool.uv.index]]
 name = "pytorch-cu130"
@@ -75,6 +77,10 @@ recon = [
     "torch>=2.14.1",
     "torchvision>=0.29.1",
     "vggt",
+]
+splat = [
+    "gsplat>=1.5.3",
+    "ninja>=1.13.2",
 ]
 
 [tool.pytest.ini_options]

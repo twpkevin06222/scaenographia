@@ -103,6 +103,10 @@ def test_artifacts_served_and_confined(client, project, tmp_path):
     assert (
         client.get(f"/projects/{project}/artifacts/recon/points.ply").content == b"ply"
     )
+    head = client.head(f"/projects/{project}/artifacts/recon/points.ply")
+    assert (
+        head.status_code == 200 and head.headers["etag"] and not head.content
+    )  # cheap existence check
     (tmp_path / "secret.txt").write_text("nope")
     for path in ["../secret.txt", "..%2Fsecret.txt", "recon/missing.ply", "recon"]:
         assert client.get(f"/projects/{project}/artifacts/{path}").status_code == 404, (

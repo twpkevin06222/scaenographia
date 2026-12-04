@@ -1,4 +1,5 @@
 import { Line, OrbitControls, PointerLockControls, useGLTF } from "@react-three/drei";
+import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
@@ -144,9 +145,54 @@ function PointCloud({ url, toPlan }: { url: string; toPlan: number[][] }) {
   );
 }
 
+/** The photoreal Gaussian splat (the splat stage's scene/splat.ply, already in world coordinates). */
+function Splat({ url, onError }: { url: string; onError: (e: unknown) => void }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    const spark = new SparkRenderer({ renderer: gl });
+    const mesh = new SplatMesh({ url });
+    mesh.initialized.catch(onError);
+    scene.add(spark, mesh);
+    return () => {
+      scene.remove(mesh, spark);
+      mesh.dispose();
+    };
+  }, [gl, scene, url, onError]);
+  return null;
+}
+
+/** Where to look from: the splat is sharp only near the cameras that made it. */
+type PlacedSplat = { url: string; cameraHeight: number; start: THREE.Vector3; toward: THREE.Vector3 };
+
+/** The project's placed splat: its URL, versioned by ETag so a refit is not served from cache,
+ * and the height it was filmed from. null while there is none. */
+function usePlacedSplat(projectId: string, capture: unknown): PlacedSplat | null {
+  const [splat, setSplat] = useState<PlacedSplat | null>(null);
+  useEffect(() => {
+    const base = artifactUrl(projectId, "scene/splat.ply");
+    Promise.all([
+      fetch(base, { method: "HEAD", cache: "no-store" }),
+      fetch(artifactUrl(projectId, "scene/splat.json"), { cache: "no-store" }),
+    ])
+      .then(async ([ply, info]) => {
+        if (!ply.ok || !info.ok) return setSplat(null);
+        const { camera_height, start, toward } = await info.json();
+        setSplat({
+          url: `${base}?v=${encodeURIComponent(ply.headers.get("etag") ?? "")}`,
+          cameraHeight: camera_height,
+          start: new THREE.Vector3(...(start as [number, number, number])),
+          toward: new THREE.Vector3(...(toward as [number, number, number])),
+        });
+      })
+      .catch(() => setSplat(null));
+  }, [projectId, capture]); // register re-places the splat
+  return splat;
+}
+
 /** WASD on the floor plane at eye height while the pointer is locked. Starts level at `start`,
  * facing `toward`. */
-function WalkMovement({ start, toward }: { start: THREE.Vector3; toward: THREE.Vector3 }) {
+function WalkMovement({ start, toward, eye }: { start: THREE.Vector3; toward: THREE.Vector3; eye: number }) {
   const get = useThree((s) => s.get);
   const keys = useRef(new Set<string>());
   useEffect(() => {
@@ -155,13 +201,13 @@ function WalkMovement({ start, toward }: { start: THREE.Vector3; toward: THREE.V
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     const { camera } = get();
-    camera.position.set(start.x, EYE_HEIGHT, start.z);
-    camera.lookAt(toward.x, EYE_HEIGHT, toward.z);
+    camera.position.set(start.x, eye, start.z);
+    camera.lookAt(toward.x, eye, toward.z);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
-  }, [get, start, toward]);
+  }, [get, start, toward, eye]);
   useFrame(({ camera }, dt) => {
     const k = keys.current;
     const fwd = Number(k.has("KeyW") || k.has("ArrowUp")) - Number(k.has("KeyS") || k.has("ArrowDown"));
@@ -171,7 +217,7 @@ function WalkMovement({ start, toward }: { start: THREE.Vector3; toward: THREE.V
     const right = new THREE.Vector3().crossVectors(dir, camera.up).normalize();
     const speed = WALK_SPEED * (k.has("ShiftLeft") || k.has("ShiftRight") ? 2 : 1) * Math.min(dt, 0.1);
     camera.position.addScaledVector(dir, fwd * speed).addScaledVector(right, side * speed);
-    camera.position.y = EYE_HEIGHT;
+    camera.position.y = eye;
   });
   return null;
 }
@@ -180,6 +226,10 @@ export function Viewer3D({ projectId }: { projectId: string }) {
   const { scene, selection } = useStore();
   const [walk, setWalk] = useState(false);
   const [showPoints, setShowPoints] = useState(true);
+  const splat = usePlacedSplat(projectId, scene.capture);
+  const [photoreal, setPhotoreal] = useState(false);
+  const [splatError, setSplatError] = useState<string | null>(null);
+  const onSplatError = useMemo(() => (e: unknown) => (setSplatError(String(e)), setPhotoreal(false)), []);
 
   // Frame the plan once, from the scene at mount time.
   const [center, radius] = useMemo(() => {
@@ -220,6 +270,16 @@ export function Viewer3D({ projectId }: { projectId: string }) {
             Video points
           </button>
         )}
+        {splat && (
+          <button
+            className={photoreal ? "active" : ""}
+            title="The house as filmed (Gaussian splat), with your furniture in it. Walk goes at the filmed height, where it is sharpest."
+            onClick={() => (setSplatError(null), setPhotoreal((v) => !v))}
+          >
+            Photoreal
+          </button>
+        )}
+        {splatError && <span className="error">photoreal view failed: {splatError}</span>}
         {walk && (
           <button id="walk-start" title="Esc releases the mouse">
             Click to look around · WASD to move
@@ -230,22 +290,29 @@ export function Viewer3D({ projectId }: { projectId: string }) {
         <color attach="background" args={["#20232a"]} />
         <ambientLight intensity={0.6} />
         <directionalLight position={[center.x + 5, 12, center.z + 8]} intensity={1.6} castShadow />
-        <gridHelper args={[60, 60, "#555", "#333"]} position={[center.x, -0.001, center.z]} />
-        {scene.rooms.map((r) => (
-          <Floor key={r.id} room={r} />
-        ))}
-        {scene.walls.map((w) => (
-          <WallMesh
-            key={w.id}
-            wall={w}
-            openings={byWall.get(w.id) ?? []}
-            selected={selection?.kind === "wall" && selection.id === w.id}
-          />
-        ))}
+        {photoreal && splat ? (
+          <Splat url={splat.url} onError={onSplatError} />
+        ) : (
+          <>
+            {/* the plan's model; the splat already shows the real walls and floor */}
+            <gridHelper args={[60, 60, "#555", "#333"]} position={[center.x, -0.001, center.z]} />
+            {scene.rooms.map((r) => (
+              <Floor key={r.id} room={r} />
+            ))}
+            {scene.walls.map((w) => (
+              <WallMesh
+                key={w.id}
+                wall={w}
+                openings={byWall.get(w.id) ?? []}
+                selected={selection?.kind === "wall" && selection.id === w.id}
+              />
+            ))}
+          </>
+        )}
         {scene.objects.map((o) => (
           <ObjectModel key={o.id} object={o} projectId={projectId} />
         ))}
-        {scene.capture && showPoints && (
+        {scene.capture && showPoints && !photoreal && (
           <Fallback fallback={null}>
             <Suspense fallback={null}>
               <PointCloud
@@ -256,13 +323,17 @@ export function Viewer3D({ projectId }: { projectId: string }) {
             </Suspense>
           </Fallback>
         )}
-        {trajectory.length > 1 && (
+        {trajectory.length > 1 && !photoreal && (
           <Line points={trajectory.map(([x, y]) => world(x, y, 0.02))} color="#e0457b" lineWidth={3} />
         )}
         {walk ? (
           <>
             <PointerLockControls selector="#walk-start" />
-            <WalkMovement start={walkStart} toward={walkToward} />
+            {photoreal && splat ? (
+              <WalkMovement start={splat.start} toward={splat.toward} eye={splat.cameraHeight} />
+            ) : (
+              <WalkMovement start={walkStart} toward={walkToward} eye={EYE_HEIGHT} />
+            )}
           </>
         ) : (
           <OrbitControls makeDefault target={center} />

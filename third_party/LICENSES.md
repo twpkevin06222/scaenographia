@@ -12,6 +12,13 @@
 | `third_party/SpatialLM` @ 8913c44 (installed via `third_party/spatiallm-shim`) | layout stage: point cloud -> walls, doors, windows, boxes | Llama 3.2 Community License (whole repo) | Allowed under its terms: "Built with Llama" attribution, and a separate licence from Meta above 700M monthly active users | https://github.com/manycore-research/SpatialLM/blob/main/LICENSE.txt |
 | `third_party/CubiCasa5k` @ c344402 (installed via `third_party/cubicasa5k-shim`) | vectorize_floorplan stage: plan image -> walls, openings, rooms | **⚠ NON-COMMERCIAL: CC-BY-NC-4.0** (code, model and dataset) | No | https://github.com/CubiCasa/CubiCasa5k/blob/master/LICENSE |
 
+## Libraries with their own role in a stage
+
+| Package | Used for | Licence | Commercial use | Source |
+|---|---|---|---|---|
+| `gsplat` 1.5.3 (PyPI, `splat` group; CUDA kernels JIT-built) | splat stage: fits a Gaussian splat to the keyframes, no pretrained weights | Apache-2.0 | Allowed | https://github.com/nerfstudio-project/gsplat |
+| `@sparkjsdev/spark` 2.4.0 (npm) | Photoreal view: renders the splat in three.js | MIT | Allowed | https://github.com/sparkjsdev/spark |
+
 ## Model weights
 
 | Weights | Used for | Licence | Source |
