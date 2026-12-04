@@ -1,5 +1,5 @@
 {
-  "_comment": "category -> glb path (relative to the repo) and size in metres: width (local x), depth (local y; the front faces local +y), height. GLB files are not committed yet; the viewer shows boxes until they exist.",
+  "_comment": "category -> glb path (relative to the repo) and size in metres: width (local x), depth (local y; the front faces local +y), height. GLBs are built by scripts/build_assets.py from Kenney's Furniture Pack (CC0); the viewer stretches each to its object's bbox.",
   "sofa": {"glb": "assets/models/sofa.glb", "size": [2.0, 0.9, 0.85]},
   "armchair": {"glb": "assets/models/armchair.glb", "size": [0.85, 0.85, 0.9]},
   "coffee_table": {"glb": "assets/models/coffee_table.glb", "size": [1.1, 0.6, 0.45]},

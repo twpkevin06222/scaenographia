@@ -45,6 +45,9 @@ echo "dd20b4e1bf1d670f2125107b079df06958b1ccd36e49a464ab739aeb00b8e7a2  checkpoi
 
 For commercial use, get access to `facebook/VGGT-1B-Commercial` on Hugging Face, download it the same
 way and set `VGGT_CHECKPOINT=facebook/VGGT-1B-Commercial`. See [third_party/LICENSES.md](third_party/LICENSES.md).
+Furniture models (`assets/models/*.glb`) are committed. They come from Kenney's Furniture Pack (CC0) and
+are rebuilt with `uv run scripts/build_assets.py kenney_furniturePack.zip` (see the script for the URL).
+
 Clone with `git clone --recursive` (or run `git submodule update --init`) to get `third_party/`.
 
 ## Run

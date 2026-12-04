@@ -525,3 +525,11 @@ def test_prompt_endpoint(monkeypatch, tmp_path):
     assert (
         client.post(f"/projects/{pid}/prompt", json={"prompt": ""}).status_code == 422
     )
+
+
+def test_every_catalogue_item_has_its_model():
+    root = Path(__file__).resolve().parents[1]
+    missing = [
+        k for k, item in load_catalog().items() if not (root / item.glb).is_file()
+    ]
+    assert not missing, f"no GLB for {missing}: run scripts/build_assets.py"

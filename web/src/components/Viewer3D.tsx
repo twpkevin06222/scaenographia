@@ -84,10 +84,24 @@ function BoxPlaceholder({ object }: { object: SceneObject }) {
 
 function Glb({ object, url }: { object: SceneObject; url: string }) {
   const { scene } = useGLTF(url, false); // no Draco decoder: it would be fetched from a CDN
-  const clone = useMemo(() => scene.clone(), [scene]);
-  // shortcut: assumes the asset is authored in metres with its origin at the bottom centre;
-  // scale to the bbox once assets come from the placement solver.
-  return <primitive object={clone} {...objectTransform(object)} />;
+  const [dx, dy, dz] = object.bbox;
+  // Stretch the model to the object's bbox (plan width, depth, height -> three x, z, y) with its
+  // bottom centre at the origin, so it shows the footprint the placement solver checked.
+  const fitted = useMemo(() => {
+    const model = scene.clone();
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const fit = (want: number, have: number) => (have > 1e-6 ? want / have : 1);
+    model.scale.set(fit(dx, size.x), fit(dz, size.y), fit(dy, size.z));
+    const centre = box.getCenter(new THREE.Vector3());
+    model.position.set(-centre.x * model.scale.x, -box.min.y * model.scale.y, -centre.z * model.scale.z);
+    return model;
+  }, [scene, dx, dy, dz]);
+  return (
+    <group {...objectTransform(object)}>
+      <primitive object={fitted} />
+    </group>
+  );
 }
 
 class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {

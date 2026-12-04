@@ -22,3 +22,9 @@
 | `manycore-research/SpatialLM1.1-Qwen-0.5B` (Qwen2.5-0.5B-Instruct + Sonata point encoder) | layout stage | **⚠ NON-COMMERCIAL: CC-BY-NC-4.0** | https://huggingface.co/manycore-research/SpatialLM1.1-Qwen-0.5B |
 | `manycore-research/SpatialLM1.1-Llama-1B` (not downloaded) | commercial alternative for the layout stage | Llama 3.2 Community License (commercial use allowed under its terms) | https://huggingface.co/manycore-research/SpatialLM1.1-Llama-1B |
 | CubiCasa5k `model_best_val_loss_var.pkl` (the only published checkpoint; Google Drive, sha256 `dd20b4e1bf1d670f2125107b079df06958b1ccd36e49a464ab739aeb00b8e7a2`) | vectorize_floorplan stage | **⚠ NON-COMMERCIAL: CC-BY-NC-4.0** | https://drive.google.com/file/d/1gRB7ez1e4H7a9Y09lLqRuna0luZO5VRK |
+
+## 3D assets
+
+| Assets | Used for | Licence | Source |
+|---|---|---|---|
+| Kenney Furniture Pack 1.0 (15 models -> `assets/models/*.glb` via `scripts/build_assets.py`; zip sha256 `68afa4e6dc8a53942379fb47f1e84ec735d46b77bb1c1ceb968e245693dde067`) | Furniture in the 3D viewer, one model per catalogue category | CC0 1.0 (public domain; credit "Kenney" welcome, not required). Licence text in `assets/models/LICENSE-Kenney.txt` | https://kenney.nl/assets/furniture-kit, mirrored at https://opengameart.org/content/furniture-kit |
