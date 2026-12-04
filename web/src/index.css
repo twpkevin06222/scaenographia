@@ -96,6 +96,7 @@ table.jobs {
   flex-direction: column;
 }
 .split {
+  position: relative; /* anchors the history panel */
   flex: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -133,7 +134,25 @@ table.jobs {
 }
 .room text {
   fill: #6b5a3a;
-  pointer-events: none;
+  cursor: pointer;
+}
+.room text.selected {
+  fill: #b8860b;
+  font-weight: bold;
+}
+.object rect {
+  fill: #c98a5a;
+  fill-opacity: 0.55;
+  stroke: #7a4a28;
+}
+.object line {
+  stroke: #7a4a28;
+}
+.object {
+  cursor: move;
+}
+.object.selected rect {
+  stroke: #ffd400;
 }
 .wall line {
   stroke: #333;
@@ -185,6 +204,57 @@ table.jobs {
 .fit polyline {
   stroke: #7b4fd6;
   stroke-dasharray: 0.15 0.1;
+}
+/* after .fit line: these take clicks (add to the plan) */
+.fit line.video-opening {
+  pointer-events: stroke;
+  cursor: copy;
+  stroke-dasharray: 0.12 0.08;
+  opacity: 0.85;
+}
+.fit line.video-opening.door {
+  stroke: #d9822b;
+}
+.fit line.video-opening.window {
+  stroke: #3b82c4;
+}
+.fit line.video-opening:hover {
+  opacity: 1;
+  stroke-dasharray: none;
+}
+.history {
+  position: absolute;
+  top: 100px; /* below the plan's toolbar and hint line */
+  left: 8px;
+  z-index: 2;
+  width: 44ch;
+  max-height: 70vh;
+  overflow-y: auto;
+  font-size: 0.8em;
+  background: rgba(26, 28, 33, 0.92);
+  padding: 6px 8px;
+  border-radius: 4px;
+}
+.history ol {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.history li {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 3px 0;
+  border-top: 1px solid #333;
+}
+.history li .what {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.history li.current .what {
+  color: #9fd89f;
 }
 .fit-summary {
   position: absolute;

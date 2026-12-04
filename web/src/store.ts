@@ -3,7 +3,7 @@ import { mirror, normalize, rescale } from "./lib/geometry";
 import type { Scene } from "./types/scene";
 
 export type Tool = "select" | "wall" | "door" | "window" | "reference";
-export type Selection = { kind: "wall" | "opening"; id: string } | null;
+export type Selection = { kind: "wall" | "opening" | "room" | "object"; id: string } | null;
 /** One undo step. Image scale and mirroring are included so undoing them restores the image too. */
 type Snapshot = { scene: Scene; metresPerPx: number; mirrored: boolean };
 

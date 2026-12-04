@@ -93,11 +93,21 @@ def write_project(root: Path, true, cams_plan, sofa_plan_xy, sofa_yaw_plan_deg):
     seen = [w for w in PLAN.walls if w.id in {"w1", "w5", "w6", "w7"}]
     walls = [
         {
+            "id": i,
             "a": [*to_layout(true, np.array([w.a]))[0], 0],
             "b": [*to_layout(true, np.array([w.b]))[0], 0],
         }
-        for w in seen
+        for i, w in enumerate(seen)
     ]
+    door_xy = to_layout(true, np.array([[2.0, 0.0]]))[
+        0
+    ]  # 0.9 m door in w1, centred at x = 2
+    door = {
+        "wall_id": 0,
+        "center": [*door_xy, 1.05 / s],
+        "width": 0.9 / s,
+        "height": 2.1 / s,
+    }
     sofa_xy = to_layout(true, np.array([sofa_plan_xy]))[0]
     # plan yaw = theta - layout yaw (the mirror reverses the sense of rotation)
     box = {"category": "sofa", "center": [*sofa_xy, 0.4 / s], "size": [2 / s, 0.9 / s, 0.8 / s],
@@ -109,7 +119,14 @@ def write_project(root: Path, true, cams_plan, sofa_plan_xy, sofa_yaw_plan_deg):
     r2l = np.eye(4)
     r2l[:2, :2], r2l[2, 2], r2l[:3, 3] = k * rz, k, [1.0, 2.0, -0.3]
     (root / "layout" / "layout.json").write_text(
-        json.dumps({"walls": walls, "boxes": [box], "recon_to_layout": r2l.tolist()})
+        json.dumps(
+            {
+                "walls": walls,
+                "doors": [door],
+                "boxes": [box],
+                "recon_to_layout": r2l.tolist(),
+            }
+        )
     )
     cams_layout = np.c_[
         to_layout(true, np.array(cams_plan)),
@@ -174,6 +191,15 @@ def test_register_stage_writes_capture_and_video_objects(tmp_path, monkeypatch):
             for w in living.values()
         )
     assert np.allclose(fit["cameras"], cams, atol=0.05)
+    (door,) = fit["video_openings"]  # SpatialLM's door, on the plan
+    x0, y0, x1, y1 = door["segment"]
+    assert sorted([x0, x1]) == pytest.approx([1.55, 2.45], abs=0.05) and [
+        y0,
+        y1,
+    ] == pytest.approx([0, 0], abs=0.05)
+    assert (door["type"], door["width"], door["height"], door["sill"]) == pytest.approx(
+        ("door", 0.9, 2.1, 0), abs=0.05
+    )
 
 
 def test_register_stage_refuses_a_bad_fit(tmp_path, monkeypatch):

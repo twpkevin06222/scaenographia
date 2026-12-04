@@ -157,6 +157,31 @@ def layout_to_plan_matrix(s: float, theta: float, t) -> np.ndarray:
     return m
 
 
+def _video_openings(layout: dict, params) -> list[dict]:
+    """SpatialLM's doors and windows on the plan: a segment along their wall, plus metric size."""
+    s = params[0]
+    walls = {w.get("id"): w for w in layout["walls"]}
+    out = []
+    for kind in ("door", "window"):
+        for o in layout.get(f"{kind}s", []):
+            w = walls.get(o["wall_id"])
+            if w is None:
+                continue
+            a, b = np.array(w["a"][:2]), np.array(w["b"][:2])
+            if np.linalg.norm(b - a) < 1e-6:
+                continue
+            u = (b - a) / np.linalg.norm(b - a)
+            c = np.array(o["center"][:2])
+            p0, p1 = apply(
+                params, np.array([c - u * o["width"] / 2, c + u * o["width"] / 2])
+            )
+            out.append({
+                "type": kind, "segment": [*map(float, p0), *map(float, p1)], "width": float(s * o["width"]),
+                "height": float(s * o["height"]), "sill": float(max(0.0, s * (o["center"][2] - o["height"] / 2))),
+            })  # fmt: skip
+    return out
+
+
 class RegistrationRejected(ValueError):
     """A fit that failed a reliability check; `fit` still holds it, for the editor to show."""
 
@@ -209,6 +234,7 @@ def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], t
         metrics
         | {  # what the editor draws over the plan, accepted or not
             "video_walls": [[*map(float, a), *map(float, b)] for a, b in ends],
+            "video_openings": _video_openings(layout, (s, theta, t)),
             "cameras": cams[:, :2].round(3).tolist(),
         }
     )

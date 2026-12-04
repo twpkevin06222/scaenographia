@@ -46,7 +46,17 @@ export type Fit = {
   /** Missing in reports written before walls outside the plan were left out of the score. */
   outside_ratio?: number;
   video_walls: [number, number, number, number][];
+  /** SpatialLM's doors and windows on the plan; missing in reports from before they were added. */
+  video_openings?: VideoOpening[];
   cameras: [number, number][];
+};
+
+export type VideoOpening = {
+  type: "door" | "window";
+  segment: [number, number, number, number];
+  width: number;
+  height: number;
+  sill: number;
 };
 
 /** null until register has run (or the report predates fit checks, which lack video_walls). */
@@ -112,6 +122,16 @@ export const promptScene = (projectId: string, prompt: string, scene: Scene) =>
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ prompt, scene }),
   }).then(json<{ scene: Scene; applied: string[] }>);
+
+export type SceneVersion = { version: number; created_at: string; source: string; note: string | null };
+
+/** Every saved version of the scene, oldest first. */
+export const getHistory = (projectId: string) =>
+  fetch(`${API}/projects/${projectId}/scene/versions`, { cache: "no-store" }).then(json<SceneVersion[]>);
+
+/** Make an earlier version the latest again (saved as a new version); returns that scene. */
+export const restoreVersion = (projectId: string, version: number) =>
+  fetch(`${API}/projects/${projectId}/scene/versions/${version}/restore`, { method: "POST" }).then(json<Scene>);
 
 export const putScene = (projectId: string, scene: Scene) =>
   fetch(`${API}/projects/${projectId}/scene`, {

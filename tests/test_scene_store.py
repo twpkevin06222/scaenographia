@@ -95,3 +95,13 @@ def test_api_keeps_the_edit_history(backend, monkeypatch):
         o["id"] for o in client.get(f"/projects/{pid}/scene").json()["objects"]
     ] == ["sofa-1"]
     assert client.get(f"/projects/{pid}/scene/versions/9").status_code == 404
+
+    restored = client.post(f"/projects/{pid}/scene/versions/1/restore").json()
+    assert (
+        restored["objects"] == []
+        and client.get(f"/projects/{pid}/scene").json() == restored
+    )
+    assert client.get(f"/projects/{pid}/scene/versions").json()[-1] | {"created_at": None} == {
+        "version": 3, "source": "restore", "note": "version 1", "created_at": None,
+    }  # fmt: skip
+    assert client.post(f"/projects/{pid}/scene/versions/9/restore").status_code == 404

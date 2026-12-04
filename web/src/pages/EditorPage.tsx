@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { artifactUrl, getFit, getScene, promptScene, putScene, type Fit } from "../api";
+import { HistoryPanel } from "../components/HistoryPanel";
 import { PlanEditor } from "../components/PlanEditor";
 import { Viewer3D } from "../components/Viewer3D";
 import { loadMeta, saveMeta } from "../meta";
@@ -12,6 +13,8 @@ export function EditorPage({ projectId }: { projectId: string }) {
   const [loaded, setLoaded] = useState(false);
   const [fit, setFit] = useState<Fit | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const [saves, setSaves] = useState(0); // bumped after each save, so the history reloads
 
   useEffect(() => {
     getScene(projectId)
@@ -47,6 +50,7 @@ export function EditorPage({ projectId }: { projectId: string }) {
       const result = await promptScene(projectId, prompt, scene);
       commit(() => result.scene); // one undo step
       markSaved();
+      setSaves((n) => n + 1);
       setStatus(result.applied.join("; "));
       setPrompt("");
     } catch (e) {
@@ -61,6 +65,7 @@ export function EditorPage({ projectId }: { projectId: string }) {
     try {
       await putScene(projectId, scene);
       markSaved();
+      setSaves((n) => n + 1);
       setStatus("saved");
     } catch (e) {
       setStatus(String(e));
@@ -92,10 +97,25 @@ export function EditorPage({ projectId }: { projectId: string }) {
             {thinking ? "Thinking…" : "Apply"}
           </button>
         </form>
+        <button className={showHistory ? "active" : ""} onClick={() => setShowHistory((v) => !v)}>
+          History
+        </button>
         {status && <span className={/^\d{3} |Error|error/.test(status) ? "error" : "hint"}>{status}</span>}
       </header>
       {loaded ? (
         <div className="split">
+          {showHistory && (
+            <HistoryPanel
+              projectId={projectId}
+              refresh={saves}
+              onRestore={(restored, version) => {
+                commit(() => restored); // one undo step: Undo brings back what was on screen
+                markSaved();
+                setSaves((n) => n + 1);
+                setStatus(`restored version ${version}`);
+              }}
+            />
+          )}
           <PlanEditor imageUrl={meta.floorplan ? artifactUrl(projectId, meta.floorplan) : null} videoFit={fit} />
           {/* remount on calibration: the viewer frames the plan once, and the plan just changed size */}
           <Viewer3D key={metresPerPx} projectId={projectId} />

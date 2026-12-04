@@ -281,5 +281,9 @@ def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
         )
     scene_store.save_scene(project_id, scene, "register")
     report.write_text(json.dumps(fit | {"accepted": True, "reason": None}))
-    metrics = {k: v for k, v in fit.items() if k not in ("video_walls", "cameras")}
+    metrics = {
+        k: v
+        for k, v in fit.items()
+        if k not in ("video_walls", "video_openings", "cameras")
+    }
     return metrics | {"objects": sum(o.source == "video" for o in scene.objects)}

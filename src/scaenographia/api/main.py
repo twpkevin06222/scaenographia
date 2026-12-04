@@ -190,6 +190,16 @@ def scene_history(root: ProjectDir) -> list[dict[str, Any]]:
     return scene_store.history(root.name)
 
 
+@app.post("/projects/{project_id}/scene/versions/{version}/restore")
+def restore_scene_version(root: ProjectDir, version: int) -> Scene:
+    """Make an earlier version the latest again, as a new version (history is never rewritten)."""
+    scene = scene_store.scene_at(root.name, version)
+    if scene is None:
+        raise HTTPException(404, "no such scene version")
+    scene_store.save_scene(root.name, scene, "restore", f"version {version}")
+    return scene
+
+
 @app.get("/projects/{project_id}/scene/versions/{version}")
 def scene_version(root: ProjectDir, version: int) -> Scene:
     scene = scene_store.scene_at(root.name, version)

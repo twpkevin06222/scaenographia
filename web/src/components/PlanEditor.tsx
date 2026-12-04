@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { dist, newId, projectOnSegment, snapOpening, snapToEndpoint, type Vec2 } from "../lib/geometry";
 import { pointAlong } from "../lib/geometry";
-import type { Fit } from "../api";
+import type { Fit, VideoOpening } from "../api";
 import { useStore, type Tool } from "../store";
 import type { Opening, Wall } from "../types/scene";
 
@@ -10,9 +10,11 @@ type Drag =
   | { kind: "pan"; client: Vec2; view: View }
   | { kind: "wall"; id: string; grab: Vec2; a: Vec2; b: Vec2; started: boolean }
   | { kind: "end"; id: string; end: "a" | "b"; started: boolean }
-  | { kind: "opening"; id: string; started: boolean };
+  | { kind: "opening"; id: string; started: boolean }
+  | { kind: "object"; id: string; grab: Vec2; pos: Vec2; started: boolean };
 
 const SNAP_PX = 12;
+const VIDEO_OPENING_REACH = 0.5; // metres from a video door/window to the plan wall it goes in
 const DEFAULTS = {
   wall: { thickness: 0.15, height: 2.7 },
   door: { width: 0.9, height: 2.1, sill: 0 },
@@ -127,12 +129,14 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
       } else if (e.key === "Escape") {
         cancel();
         select(null);
-      } else if ((e.key === "Delete" || e.key === "Backspace") && selection) {
+      } else if ((e.key === "Delete" || e.key === "Backspace") && selection && selection.kind !== "room") {
         const { kind, id } = selection;
         commit((s) =>
           kind === "wall"
             ? { ...s, walls: s.walls.filter((w) => w.id !== id), openings: s.openings.filter((o) => o.wall_id !== id) }
-            : { ...s, openings: s.openings.filter((o) => o.id !== id) },
+            : kind === "object"
+              ? { ...s, objects: s.objects.filter((o) => o.id !== id) }
+              : { ...s, openings: s.openings.filter((o) => o.id !== id) },
         );
         select(null);
       } else if (!mod) {
@@ -194,6 +198,26 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
     }
   }
 
+  /** One click on a video door/window: the same opening on the nearest plan wall. */
+  function addVideoOpening(v: VideoOpening) {
+    const mid: Vec2 = [(v.segment[0] + v.segment[2]) / 2, (v.segment[1] + v.segment[3]) / 2];
+    const hit = snapOpening(mid, scene.walls, VIDEO_OPENING_REACH, v.width);
+    if (!hit) return;
+    // SpatialLM's height can exceed the plan wall; fall back to the editor's default then.
+    const size = v.sill + v.height <= hit.wall.height ? v : DEFAULTS[v.type];
+    const o: Opening = {
+      id: newId(v.type === "door" ? "d" : "win"),
+      wall_id: hit.wall.id,
+      type: v.type,
+      offset: hit.offset,
+      width: v.width,
+      height: size.height,
+      sill: size.sill,
+    };
+    commit((s) => ({ ...s, openings: [...s.openings, o] }));
+    select({ kind: "opening", id: o.id });
+  }
+
   function applyReference(real: number) {
     if (!refLine || !(real > 0)) return;
     const factor = real / dist(...refLine);
@@ -222,6 +246,14 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
     } else if (d.kind === "end") {
       const q = snapToEndpoint(p, scene.walls, tol, d.id);
       preview((s) => ({ ...s, walls: s.walls.map((w) => (w.id === d.id ? { ...w, [d.end]: q } : w)) }));
+    } else if (d.kind === "object") {
+      const [dx, dy] = [p[0] - d.grab[0], p[1] - d.grab[1]];
+      preview((s) => ({
+        ...s,
+        objects: s.objects.map((o) =>
+          o.id === d.id ? { ...o, pos: [d.pos[0] + dx, d.pos[1] + dy, o.pos[2]] as [number, number, number] } : o,
+        ),
+      }));
     } else if (d.kind === "opening") {
       preview((s) => ({
         ...s,
@@ -283,6 +315,17 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
   const isSel = (kind: string, id: string) => selection?.kind === kind && selection.id === id;
   const walls = new Map(scene.walls.map((w) => [w.id, w]));
 
+  /** A plan opening of the same type already covers this video opening's middle. */
+  const planHasOpening = (v: VideoOpening) => {
+    const mid: Vec2 = [(v.segment[0] + v.segment[2]) / 2, (v.segment[1] + v.segment[3]) / 2];
+    return scene.openings.some((o) => {
+      const w = walls.get(o.wall_id);
+      if (!w || o.type !== v.type) return false;
+      const c = pointAlong(w, o.offset + o.width / 2);
+      return dist(c, mid) < o.width / 2 + VIDEO_OPENING_REACH;
+    });
+  };
+
   return (
     <div className="plan">
       <div className="toolbar">
@@ -336,7 +379,8 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
           {tool === "wall" && "Click to chain walls; Esc or right-click ends."}
           {tool === "reference" && "Click both ends of a known length."}
           {(tool === "door" || tool === "window") && "Click near a wall."}
-          {tool === "select" && "Drag walls, ends and openings; Del deletes; drag empty space to pan."}
+          {tool === "select" &&
+            "Drag walls, ends, openings and furniture; click a room name to rename it; Del deletes; drag empty space to pan."}
         </span>
       </div>
       <svg
@@ -368,7 +412,18 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
           return (
             <g key={r.id} className="room">
               <polygon points={r.polygon.map((p) => p.join(",")).join(" ")} />
-              <text x={c[0]} y={c[1]} fontSize={14 * px} textAnchor="middle">
+              <text
+                x={c[0]}
+                y={c[1]}
+                fontSize={14 * px}
+                textAnchor="middle"
+                className={isSel("room", r.id) ? "selected" : ""}
+                onPointerDown={(e) => {
+                  if (tool !== "select" || e.button !== 0) return;
+                  e.stopPropagation();
+                  select({ kind: "room", id: r.id });
+                }}
+              >
                 {r.label}
               </text>
             </g>
@@ -420,6 +475,23 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
             />
           );
         })}
+        {scene.objects.map((o) => (
+          <g
+            key={o.id}
+            className={`object ${isSel("object", o.id) ? "selected" : ""}`}
+            transform={`translate(${o.pos[0]} ${o.pos[1]}) rotate(${o.yaw_deg})`}
+            onPointerDown={(e) => {
+              if (tool !== "select" || e.button !== 0) return;
+              select({ kind: "object", id: o.id });
+              startDrag(e, { kind: "object", id: o.id, grab: toPlan(e), pos: [o.pos[0], o.pos[1]], started: false });
+            }}
+          >
+            <title>{o.category}</title>
+            <rect x={-o.bbox[0] / 2} y={-o.bbox[1] / 2} width={o.bbox[0]} height={o.bbox[1]} strokeWidth={1.5 * px} />
+            {/* the front edge (the solver's front is local +y) */}
+            <line x1={-o.bbox[0] / 2} y1={o.bbox[1] / 2} x2={o.bbox[0] / 2} y2={o.bbox[1] / 2} strokeWidth={4 * px} />
+          </g>
+        ))}
         {selectedWall &&
           (["a", "b"] as const).map((end) => (
             <circle
@@ -440,6 +512,26 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
               <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={3 * px} />
             ))}
             <polyline points={videoFit.cameras.map((p) => p.join(",")).join(" ")} strokeWidth={2 * px} />
+            {(videoFit.video_openings ?? [])
+              .filter((v) => !planHasOpening(v))
+              .map((v, i) => (
+                <line
+                  key={`o${i}`}
+                  className={`video-opening ${v.type}`}
+                  x1={v.segment[0]}
+                  y1={v.segment[1]}
+                  x2={v.segment[2]}
+                  y2={v.segment[3]}
+                  strokeWidth={Math.max(6 * px, 0.15)}
+                  onPointerDown={(e) => {
+                    if (tool !== "select" || e.button !== 0) return;
+                    e.stopPropagation();
+                    addVideoOpening(v);
+                  }}
+                >
+                  <title>{`Video ${v.type}, ${v.width.toFixed(2)} m: click to add it to the plan`}</title>
+                </line>
+              ))}
           </g>
         )}
         {ghost}
@@ -476,12 +568,68 @@ function FitSummary({ fit }: { fit: Fit }) {
   );
 }
 
-/** Numeric properties of the selected wall or opening; each field commits on blur/Enter. */
+/** Properties of the selection: wall/opening sizes, a room's name, a piece of furniture's turn.
+ * Each field commits on blur/Enter. */
 function Inspector() {
   const { scene, selection, commit } = useStore();
   if (!selection) return null;
-  const wall = selection.kind === "wall" ? scene.walls.find((w) => w.id === selection.id) : undefined;
-  const opening = selection.kind === "opening" ? scene.openings.find((o) => o.id === selection.id) : undefined;
+  const { kind, id } = selection;
+  const enter = (e: React.KeyboardEvent<HTMLInputElement>) => e.key === "Enter" && e.currentTarget.blur();
+
+  if (kind === "room") {
+    const room = scene.rooms.find((r) => r.id === id);
+    if (!room) return null;
+    return (
+      <div className="inspector">
+        <strong>Room</strong> <code>{room.id}</code>
+        <label key={`${room.id}-${room.label}`}>
+          name
+          <input
+            defaultValue={room.label}
+            autoFocus
+            onKeyDown={enter}
+            onBlur={(e) => {
+              const label = e.currentTarget.value.trim();
+              if (label && label !== room.label)
+                commit((s) => ({ ...s, rooms: s.rooms.map((r) => (r.id === id ? { ...r, label } : r)) }));
+            }}
+          />
+        </label>
+      </div>
+    );
+  }
+
+  if (kind === "object") {
+    const obj = scene.objects.find((o) => o.id === id);
+    if (!obj) return null;
+    const turn = (yaw: number) =>
+      commit((s) => ({
+        ...s,
+        objects: s.objects.map((o) => (o.id === id ? { ...o, yaw_deg: ((yaw % 360) + 360) % 360 } : o)),
+      }));
+    return (
+      <div className="inspector">
+        <strong>{obj.category}</strong> <code>{obj.id}</code>
+        <label key={`${obj.id}-${obj.yaw_deg}`}>
+          turn (°)
+          <input
+            type="number"
+            step={15}
+            defaultValue={Math.round(obj.yaw_deg)}
+            onKeyDown={enter}
+            onBlur={(e) => {
+              const v = Number(e.currentTarget.value);
+              if (Number.isFinite(v) && v !== Math.round(obj.yaw_deg)) turn(v);
+            }}
+          />
+        </label>
+        <button onClick={() => turn(obj.yaw_deg + 90)}>Turn 90°</button>
+      </div>
+    );
+  }
+
+  const wall = kind === "wall" ? scene.walls.find((w) => w.id === id) : undefined;
+  const opening = kind === "opening" ? scene.openings.find((o) => o.id === id) : undefined;
   const item = wall ?? opening;
   if (!item) return null;
   const fields = wall ? (["thickness", "height"] as const) : (["width", "height", "sill"] as const);
@@ -504,7 +652,7 @@ function Inspector() {
               step={0.05}
               min={f === "sill" ? 0 : 0.01}
               defaultValue={value}
-              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+              onKeyDown={enter}
               onBlur={(e) => {
                 const v = Number(e.currentTarget.value);
                 if (Number.isFinite(v) && (f === "sill" ? v >= 0 : v > 0) && v !== value) set(f, v);
