@@ -34,6 +34,25 @@ async function json<T>(res: Response): Promise<T> {
 
 export const artifactUrl = (projectId: string, path: string) => `${API}/projects/${projectId}/artifacts/${path}`;
 
+/** scene/registration.json: the last register run's fit, accepted or refused, in plan metres. */
+export type Fit = {
+  accepted: boolean;
+  reason: string | null;
+  scale: number;
+  yaw_deg: number;
+  inlier_ratio: number;
+  median_residual_m: number;
+  cameras_inside: number;
+  video_walls: [number, number, number, number][];
+  cameras: [number, number][];
+};
+
+/** null until register has run (or the report predates fit checks, which lack video_walls). */
+export const getFit = (projectId: string) =>
+  fetch(artifactUrl(projectId, "scene/registration.json"), { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((f) => (f && "video_walls" in f ? (f as Fit) : null));
+
 export const createProject = (name: string) =>
   fetch(`${API}/projects`, {
     method: "POST",

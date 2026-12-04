@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { artifactUrl, getScene, promptScene, putScene } from "../api";
+import { artifactUrl, getFit, getScene, promptScene, putScene, type Fit } from "../api";
 import { PlanEditor } from "../components/PlanEditor";
 import { Viewer3D } from "../components/Viewer3D";
 import { loadMeta, saveMeta } from "../meta";
@@ -10,6 +10,7 @@ export function EditorPage({ projectId }: { projectId: string }) {
   const { scene, metresPerPx, mirrored, dirty, past, future, load, commit, undo, redo, markSaved } = useStore();
   const [meta] = useState(() => loadMeta(projectId));
   const [loaded, setLoaded] = useState(false);
+  const [fit, setFit] = useState<Fit | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
@@ -17,6 +18,12 @@ export function EditorPage({ projectId }: { projectId: string }) {
       .then((s) => (load(s, meta.metresPerPx, meta.mirrored ?? false), setLoaded(true)))
       .catch((e) => setStatus(String(e)));
   }, [projectId, load, meta.metresPerPx, meta.mirrored]);
+
+  useEffect(() => {
+    getFit(projectId)
+      .then(setFit)
+      .catch(() => setFit(null)); // no fit check is shown; the editor still works
+  }, [projectId]);
 
   // Image scale and mirroring are undoable editor state; persist whatever the store holds now.
   useEffect(() => {
@@ -89,7 +96,7 @@ export function EditorPage({ projectId }: { projectId: string }) {
       </header>
       {loaded ? (
         <div className="split">
-          <PlanEditor imageUrl={meta.floorplan ? artifactUrl(projectId, meta.floorplan) : null} />
+          <PlanEditor imageUrl={meta.floorplan ? artifactUrl(projectId, meta.floorplan) : null} videoFit={fit} />
           {/* remount on calibration: the viewer frames the plan once, and the plan just changed size */}
           <Viewer3D key={metresPerPx} projectId={projectId} />
         </div>

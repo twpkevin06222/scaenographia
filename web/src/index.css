@@ -171,6 +171,39 @@ table.jobs {
   stroke: #e0457b;
   pointer-events: none;
 }
+.fit line,
+.fit polyline {
+  fill: none;
+  pointer-events: none;
+}
+.fit.accepted line {
+  stroke: #2e9e5b;
+}
+.fit.refused line {
+  stroke: #d64545;
+}
+.fit polyline {
+  stroke: #7b4fd6;
+  stroke-dasharray: 0.15 0.1;
+}
+.fit-summary {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  max-width: 46ch;
+  font-size: 0.8em;
+  background: rgba(26, 28, 33, 0.85);
+  padding: 6px 8px;
+  border-radius: 4px;
+  border-left: 3px solid #2e9e5b;
+}
+.fit-summary.refused {
+  border-left-color: #d64545;
+}
+.fit-summary .reason {
+  color: #f0a0a0;
+  margin-top: 4px;
+}
 .draft-wall line {
   stroke: #333;
   opacity: 0.5;

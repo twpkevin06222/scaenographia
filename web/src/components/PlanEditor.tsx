@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { dist, newId, projectOnSegment, snapOpening, snapToEndpoint, type Vec2 } from "../lib/geometry";
 import { pointAlong } from "../lib/geometry";
+import type { Fit } from "../api";
 import { useStore, type Tool } from "../store";
 import type { Opening, Wall } from "../types/scene";
 
@@ -27,10 +28,11 @@ const TOOLS: [Tool, string][] = [
 
 type Props = {
   imageUrl: string | null;
+  videoFit: Fit | null;
 };
 
 /** SVG plan editor. Plan units are metres and SVG y points down, same as plan y. */
-export function PlanEditor({ imageUrl }: Props) {
+export function PlanEditor({ imageUrl, videoFit }: Props) {
   const { scene, metresPerPx, mirrored, selection, tool, select, setTool, commit, calibrate, mirrorPlan, beginDrag } =
     useStore();
   const { preview, undo, redo } = useStore();
@@ -41,6 +43,7 @@ export function PlanEditor({ imageUrl }: Props) {
   const [cursor, setCursor] = useState<Vec2 | null>(null);
   const [draft, setDraft] = useState<Vec2 | null>(null); // wall chain or reference line start
   const [refLine, setRefLine] = useState<[Vec2, Vec2] | null>(null); // awaiting its real length
+  const [showFit, setShowFit] = useState(true);
   const [loadedImg, setLoadedImg] = useState<{ url: string; w: number; h: number } | null>(null);
   const img = imageUrl && loadedImg?.url === imageUrl ? loadedImg : null;
   const px = view.w / size.width; // metres per screen pixel
@@ -292,6 +295,18 @@ export function PlanEditor({ imageUrl }: Props) {
           Fit
         </button>
         <button
+          className={videoFit && showFit ? "active" : ""}
+          disabled={!videoFit}
+          title={
+            videoFit
+              ? "Show the last register run: the video's walls and camera path on the plan"
+              : "Run register first"
+          }
+          onClick={() => setShowFit((v) => !v)}
+        >
+          Video fit
+        </button>
+        <button
           className={mirrored ? "active" : ""}
           disabled={!img}
           title="Flip plan and image left-right, for a home built as the plan's mirror image. Drops the video registration: rerun register."
@@ -419,14 +434,43 @@ export function PlanEditor({ imageUrl }: Props) {
               }
             />
           ))}
+        {videoFit && showFit && (
+          <g className={`fit ${videoFit.accepted ? "accepted" : "refused"}`}>
+            {videoFit.video_walls.map(([x1, y1, x2, y2], i) => (
+              <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={3 * px} />
+            ))}
+            <polyline points={videoFit.cameras.map((p) => p.join(",")).join(" ")} strokeWidth={2 * px} />
+          </g>
+        )}
         {ghost}
       </svg>
+      {videoFit && showFit && <FitSummary fit={videoFit} />}
       <Inspector />
       {cursor && (
         <div className="coords">
           x {cursor[0].toFixed(2)} m · y {cursor[1].toFixed(2)} m · 1 px = {(metresPerPx * 100).toFixed(2)} cm
         </div>
       )}
+    </div>
+  );
+}
+
+/** The fit's scores in words, so a person can judge it alongside the overlay. */
+function FitSummary({ fit }: { fit: Fit }) {
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  return (
+    <div className={`fit-summary ${fit.accepted ? "accepted" : "refused"}`}>
+      <strong>Video fit {fit.accepted ? "accepted" : "refused"}</strong> (last register run)
+      <div>
+        {pct(fit.inlier_ratio)} of video walls within 15 cm of a plan wall · median gap{" "}
+        {fit.median_residual_m.toFixed(2)} m
+      </div>
+      <div>
+        scale {fit.scale.toFixed(2)} · rotation {fit.yaw_deg.toFixed(0)}° · {pct(fit.cameras_inside)} of camera path on
+        the plan
+      </div>
+      {fit.reason && <div className="reason">{fit.reason}</div>}
+      <div className="hint">Green/red lines: the video's walls. A good fit lies on the plan's walls.</div>
     </div>
   );
 }

@@ -147,9 +147,19 @@ def layout_to_plan_matrix(s: float, theta: float, t) -> np.ndarray:
     return m
 
 
+class RegistrationRejected(ValueError):
+    """A fit that failed a reliability check; `fit` still holds it, for the editor to show."""
+
+    def __init__(self, message: str, fit: dict):
+        super().__init__(message)
+        self.fit = fit
+
+
 def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], times: dict[str, float],
                    min_inliers: float = 0.5, min_cameras_inside: float = 0.8):  # fmt: skip
-    """Register the video to `scene`'s walls; return (scene with capture + video objects, metrics).
+    """Register the video to `scene`'s walls; return (scene with capture + video objects, fit):
+    fit is the metrics plus the video's walls and camera path on the plan. An unreliable fit raises
+    RegistrationRejected, which carries the same fit.
 
     capture.T_video_to_plan maps the recon (VGGT) frame to the plan; the trajectory is the camera
     centres on the plan with their keyframe time; frame_index is the keyframe number (from
@@ -169,12 +179,6 @@ def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], t
     )
     plan = sample_segments([(np.array(w.a), np.array(w.b)) for w in scene.walls])
     metrics = register(video, plan)
-    if metrics["inlier_ratio"] < min_inliers:
-        raise ValueError(
-            f"registration is unreliable: only {metrics['inlier_ratio']:.0%} of the video's wall points lie "
-            f"within 15 cm of a plan wall (median residual {metrics['median_residual_m']:.2f} m). Check the "
-            "plan's calibration and walls, whether the plan is mirrored, or pass min_inliers to accept it."
-        )
     s, theta, t = (
         metrics["scale"],
         np.radians(metrics["yaw_deg"]),
@@ -187,16 +191,36 @@ def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], t
     metrics["cameras_inside"] = float(
         ((cams[:, :2] >= lo) & (cams[:, :2] <= hi)).all(1).mean()
     )
+    ends = [
+        apply((s, theta, t), np.array([w["a"][:2], w["b"][:2]]))
+        for w in layout["walls"]
+    ]
+    fit = (
+        metrics
+        | {  # what the editor draws over the plan, accepted or not
+            "video_walls": [[*map(float, a), *map(float, b)] for a, b in ends],
+            "cameras": cams[:, :2].round(3).tolist(),
+        }
+    )
+    if metrics["inlier_ratio"] < min_inliers:
+        raise RegistrationRejected(
+            f"registration is unreliable: only {metrics['inlier_ratio']:.0%} of the video's wall points lie "
+            f"within 15 cm of a plan wall (median residual {metrics['median_residual_m']:.2f} m). Check the "
+            "plan's calibration and walls, whether the plan is mirrored, or pass min_inliers to accept it.",
+            fit,
+        )
     if not SCALE_RANGE[0] <= s <= SCALE_RANGE[1]:
-        raise ValueError(
+        raise RegistrationRejected(
             f"registration is unreliable: it needs scale {s:.2f}, outside {SCALE_RANGE}. Check the plan's "
-            "calibration, the layout's camera_height, and whether the plan is mirrored."
+            "calibration, the layout's camera_height, and whether the plan is mirrored.",
+            fit,
         )
     if metrics["cameras_inside"] < min_cameras_inside:
-        raise ValueError(
+        raise RegistrationRejected(
             f"registration is unreliable: only {metrics['cameras_inside']:.0%} of the camera path lies on the "
             "plan. Trim outdoor footage (extract_frames start/end), check whether the plan is mirrored, or "
-            "pass min_cameras_inside to accept it."
+            "pass min_cameras_inside to accept it.",
+            fit,
         )
     capture = Capture(
         T_video_to_plan=t_video.tolist(),
@@ -228,4 +252,4 @@ def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], t
             pos=(float(x), float(y), max(0.0, s * (c[2] - b["size"][2] / 2))),
             yaw_deg=float(np.degrees(theta - b["yaw"]) % 360), bbox=tuple(float(v) for v in size),
         ))  # fmt: skip
-    return scene.model_copy(update={"capture": capture, "objects": objects}), metrics
+    return scene.model_copy(update={"capture": capture, "objects": objects}), fit

@@ -15,7 +15,7 @@ from PIL import Image
 
 from scaenographia.ichnographia import segmenter
 from scaenographia.reconstruction import spatiallm_layout, vggt_recon
-from scaenographia.reconstruction.register import register_scene
+from scaenographia.reconstruction.register import RegistrationRejected, register_scene
 from scaenographia.scene import Scene
 from scaenographia.storage import find_input, project_dir
 from scaenographia.worker.models import models
@@ -259,13 +259,18 @@ def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     poses = json.loads(poses_path.read_text())
     times = {f["file"]: f["t"] for f in json.loads(index_path.read_text())["frames"]}
     centres, _ = spatiallm_layout.camera_centres_and_up(poses)
-    scene, metrics = register_scene(
-        Scene.model_validate_json(scene_path.read_text()),
-        json.loads(layout_path.read_text()),
-        centres, [i["name"] for i in poses["images"]], times,
-        min_inliers=float(params.get("min_inliers", 0.5)),
-        min_cameras_inside=float(params.get("min_cameras_inside", 0.8)),
-    )  # fmt: skip
+    report = root / "scene" / "registration.json"  # the editor's fit check reads this
+    try:
+        scene, fit = register_scene(
+            Scene.model_validate_json(scene_path.read_text()),
+            json.loads(layout_path.read_text()),
+            centres, [i["name"] for i in poses["images"]], times,
+            min_inliers=float(params.get("min_inliers", 0.5)),
+            min_cameras_inside=float(params.get("min_cameras_inside", 0.8)),
+        )  # fmt: skip
+    except RegistrationRejected as e:
+        report.write_text(json.dumps(e.fit | {"accepted": False, "reason": str(e)}))
+        raise
     scene = Scene.model_validate(scene.model_dump())  # model_copy skips validation
     cloud = root / "recon" / "points.ply"
     if cloud.exists():  # light copy for the viewer, still in the recon frame: it applies T_video_to_plan
@@ -275,5 +280,6 @@ def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
             root / "scene" / "points_preview.ply", xyz[keep], rgb[keep]
         )
     scene_path.write_text(scene.model_dump_json(indent=2))
-    (root / "scene" / "registration.json").write_text(json.dumps(metrics, indent=2))
+    report.write_text(json.dumps(fit | {"accepted": True, "reason": None}))
+    metrics = {k: v for k, v in fit.items() if k not in ("video_walls", "cameras")}
     return metrics | {"objects": sum(o.source == "video" for o in scene.objects)}

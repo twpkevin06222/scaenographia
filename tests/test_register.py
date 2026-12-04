@@ -150,12 +150,16 @@ def test_register_stage_writes_capture_and_video_objects(tmp_path, monkeypatch):
     assert {
         o.id for o in scene.objects if o.source != "video"
     } == kept  # plan/prompt objects kept
-    assert (
-        json.loads((project_dir(pid) / "scene" / "registration.json").read_text())[
-            "inlier_ratio"
-        ]
-        > 0.9
-    )
+    fit = json.loads((project_dir(pid) / "scene" / "registration.json").read_text())
+    assert fit["accepted"] and fit["inlier_ratio"] > 0.9 and "video_walls" not in result
+    # the video's walls land on the plan's (the living room's four walls)
+    living = {w.id: w for w in PLAN.walls if w.id in {"w1", "w5", "w6", "w7"}}
+    for x0, y0, x1, y1 in fit["video_walls"]:
+        assert any(
+            np.allclose([x0, y0, x1, y1], [*w.a, *w.b], atol=0.1)
+            for w in living.values()
+        )
+    assert np.allclose(fit["cameras"], cams, atol=0.05)
 
 
 def test_register_stage_refuses_a_bad_fit(tmp_path, monkeypatch):
@@ -176,6 +180,11 @@ def test_register_stage_refuses_a_bad_fit(tmp_path, monkeypatch):
     (project_dir(pid) / "layout" / "layout.json").write_text(json.dumps(layout))
     with pytest.raises(ValueError, match="registration is unreliable"):
         STAGES["register"](pid, {})
+    fit = json.loads((project_dir(pid) / "scene" / "registration.json").read_text())
+    assert not fit["accepted"] and "unreliable" in fit["reason"]
+    assert (
+        len(fit["video_walls"]) == 6 and len(fit["cameras"]) == 1
+    )  # the refused fit, to inspect
 
 
 def test_spatiallm_categories_map_to_real_catalogue_items():
