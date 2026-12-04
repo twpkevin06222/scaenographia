@@ -188,3 +188,25 @@ def test_spatiallm_categories_map_to_real_catalogue_items():
     assert all(f'"{c}"' in spatiallm for c in rg.SPATIALLM_TO_CATALOG), (
         "not a SpatialLM category"
     )
+
+
+@pytest.mark.parametrize(
+    ("true", "cams", "match"),
+    [((2.0, 0.0, np.zeros(2)), [[1.0, 2.0]], r"outside \(0.7, 1.4\)"),  # plan off by 2x
+     ((1.0, 0.0, np.zeros(2)), [[1.0, 2.0], [30.0, 30.0], [31.0, 30.0]], "of the camera path")],
+)  # fmt: skip
+def test_register_stage_refuses_implausible_fits(
+    tmp_path, monkeypatch, true, cams, match
+):
+    from scaenographia.storage import project_dir
+    from scaenographia.worker.stages import STAGES
+
+    monkeypatch.setenv("SCAENOGRAPHIA_DATA", str(tmp_path))
+    pid = "0" * 32
+    write_project(project_dir(pid), true, cams, [2.5, 3.4], 0)
+    with pytest.raises(ValueError, match=match):
+        STAGES["register"](pid, {})
+    if "camera" in match:  # the override still works
+        assert (
+            STAGES["register"](pid, {"min_cameras_inside": 0})["cameras_inside"] < 0.5
+        )

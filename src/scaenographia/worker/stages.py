@@ -238,7 +238,7 @@ PREVIEW_POINTS = 200_000
 def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     """Register the video to the floor plan: scene/scene.json gains capture (T_video_to_plan,
     camera trajectory) and SpatialLM's boxes as "video" objects; metrics go to
-    scene/registration.json. Params: min_inliers (default 0.5)."""
+    scene/registration.json. Params: min_inliers (default 0.5), min_cameras_inside (default 0.8)."""
     root = project_dir(project_id)
     scene_path, layout_path = (
         root / "scene" / "scene.json",
@@ -264,6 +264,7 @@ def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
         json.loads(layout_path.read_text()),
         centres, [i["name"] for i in poses["images"]], times,
         min_inliers=float(params.get("min_inliers", 0.5)),
+        min_cameras_inside=float(params.get("min_cameras_inside", 0.8)),
     )  # fmt: skip
     scene = Scene.model_validate(scene.model_dump())  # model_copy skips validation
     cloud = root / "recon" / "points.ply"

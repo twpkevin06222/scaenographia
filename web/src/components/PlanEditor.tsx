@@ -31,8 +31,9 @@ type Props = {
 
 /** SVG plan editor. Plan units are metres and SVG y points down, same as plan y. */
 export function PlanEditor({ imageUrl }: Props) {
-  const { scene, metresPerPx, selection, tool, select, setTool, commit, calibrate, beginDrag, preview, undo, redo } =
+  const { scene, metresPerPx, mirrored, selection, tool, select, setTool, commit, calibrate, mirrorPlan, beginDrag } =
     useStore();
+  const { preview, undo, redo } = useStore();
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
   const [size, setSize] = useState({ width: 1, height: 1 });
@@ -290,6 +291,14 @@ export function PlanEditor({ imageUrl }: Props) {
         <button onClick={fit} title="Fit view">
           Fit
         </button>
+        <button
+          className={mirrored ? "active" : ""}
+          disabled={!img}
+          title="Flip plan and image left-right, for a home built as the plan's mirror image. Drops the video registration: rerun register."
+          onClick={() => img && mirrorPlan((img.w * metresPerPx) / 2)}
+        >
+          Mirror
+        </button>
         {refLine && (
           <form
             className="row reference"
@@ -326,7 +335,15 @@ export function PlanEditor({ imageUrl }: Props) {
         className={`tool-${tool}`}
       >
         {img && imageUrl && (
-          <image href={imageUrl} x={0} y={0} width={img.w * metresPerPx} height={img.h * metresPerPx} opacity={0.55} />
+          <image
+            href={imageUrl}
+            x={0}
+            y={0}
+            width={img.w * metresPerPx}
+            height={img.h * metresPerPx}
+            opacity={0.55}
+            transform={mirrored ? `translate(${img.w * metresPerPx} 0) scale(-1 1)` : undefined}
+          />
         )}
         {scene.rooms.map((r) => {
           const c = r.polygon.reduce(

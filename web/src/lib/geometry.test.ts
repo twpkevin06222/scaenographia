@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Scene, Wall } from "../types/scene.ts";
-import { normalize, rescale, snapOpening, snapToEndpoint, wallElevation } from "./geometry.ts";
+import { mirror, normalize, rescale, snapOpening, snapToEndpoint, wallElevation } from "./geometry.ts";
 
 const fixture: Scene = JSON.parse(
   readFileSync(new URL("../../../tests/fixtures/simple_apartment.json", import.meta.url), "utf8"),
@@ -75,4 +75,26 @@ test("rescale scales traced geometry, not physical sizes", () => {
     [0, 0, 1, 0],
     [0, 0, 0, 1],
   ]);
+});
+
+test("mirror flips the plan about x = axis and drops the stale registration", () => {
+  const scene = {
+    ...fixture,
+    objects: [...fixture.objects, { ...fixture.objects[0], id: "v", source: "video" as const }],
+  };
+  const m = mirror(scene, 3);
+  assert.deepEqual(m.walls[0].a, [6 - fixture.walls[0].a[0], fixture.walls[0].a[1]]);
+  assert.deepEqual(m.walls[0].b, [6 - fixture.walls[0].b[0], fixture.walls[0].b[1]]);
+  assert.deepEqual(m.openings, fixture.openings); // offsets are measured from wall.a, which stays a
+  assert.equal(m.capture, null);
+  const kept = fixture.objects.filter((o) => o.source !== "video");
+  assert.ok(kept.length > 0 && kept.length < fixture.objects.length);
+  assert.deepEqual(
+    m.objects.map((o) => o.id),
+    kept.map((o) => o.id),
+  );
+  const o = kept[0];
+  assert.deepEqual(m.objects[0].pos, [6 - o.pos[0], o.pos[1], o.pos[2]]);
+  assert.equal(m.objects[0].yaw_deg, (360 - o.yaw_deg) % 360);
+  assert.deepEqual(mirror(mirror(fixture, 3), 3).walls, fixture.walls); // its own inverse
 });

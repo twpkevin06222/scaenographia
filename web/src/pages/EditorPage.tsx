@@ -7,21 +7,21 @@ import { useStore } from "../store";
 
 /** Split view: 2D plan editor left, 3D viewer right, both rendering the zustand store's scene. */
 export function EditorPage({ projectId }: { projectId: string }) {
-  const { scene, metresPerPx, dirty, past, future, load, commit, undo, redo, markSaved } = useStore();
+  const { scene, metresPerPx, mirrored, dirty, past, future, load, commit, undo, redo, markSaved } = useStore();
   const [meta] = useState(() => loadMeta(projectId));
   const [loaded, setLoaded] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
     getScene(projectId)
-      .then((s) => (load(s, meta.metresPerPx), setLoaded(true)))
+      .then((s) => (load(s, meta.metresPerPx, meta.mirrored ?? false), setLoaded(true)))
       .catch((e) => setStatus(String(e)));
-  }, [projectId, load, meta.metresPerPx]);
+  }, [projectId, load, meta.metresPerPx, meta.mirrored]);
 
-  // The image scale is undoable editor state; persist whatever the store holds now.
+  // Image scale and mirroring are undoable editor state; persist whatever the store holds now.
   useEffect(() => {
-    if (loaded) saveMeta(projectId, { metresPerPx });
-  }, [loaded, projectId, metresPerPx]);
+    if (loaded) saveMeta(projectId, { metresPerPx, mirrored });
+  }, [loaded, projectId, metresPerPx, mirrored]);
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => dirty && e.preventDefault();

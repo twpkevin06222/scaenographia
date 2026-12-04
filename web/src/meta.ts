@@ -5,6 +5,7 @@ export type ProjectMeta = {
   floorplan?: string; // artifact path, e.g. inputs/floorplan.png
   video?: string;
   metresPerPx: number; // floor plan image scale, set by the reference-line calibration
+  mirrored?: boolean; // the home is the plan's mirror image: plan and image are shown flipped
   jobs: string[];
 };
 

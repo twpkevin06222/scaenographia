@@ -1,11 +1,11 @@
 import { create } from "zustand";
-import { normalize, rescale } from "./lib/geometry";
+import { mirror, normalize, rescale } from "./lib/geometry";
 import type { Scene } from "./types/scene";
 
 export type Tool = "select" | "wall" | "door" | "window" | "reference";
 export type Selection = { kind: "wall" | "opening"; id: string } | null;
-/** One undo step. The image scale is included so undoing a calibration restores both. */
-type Snapshot = { scene: Scene; metresPerPx: number };
+/** One undo step. Image scale and mirroring are included so undoing them restores the image too. */
+type Snapshot = { scene: Scene; metresPerPx: number; mirrored: boolean };
 
 const EMPTY: Scene = { units: "m", walls: [], openings: [], rooms: [], capture: null, objects: [], version: 1 };
 const HISTORY = 200;
@@ -16,11 +16,13 @@ type State = Snapshot & {
   dirty: boolean;
   selection: Selection;
   tool: Tool;
-  load: (scene: Scene, metresPerPx: number) => void;
+  load: (scene: Scene, metresPerPx: number, mirrored: boolean) => void;
   /** Apply an edit as one undo step. */
   commit: (edit: (s: Scene) => Scene) => void;
   /** Reference line: scale traced geometry and the floor plan image together, as one undo step. */
   calibrate: (factor: number) => void;
+  /** Flip the plan and its image left-right about x = axis (the image's centre line). */
+  mirrorPlan: (axis: number) => void;
   /** Start a drag: snapshot once, then `preview` each move without filling the history. */
   beginDrag: () => void;
   preview: (edit: (s: Scene) => Scene) => void;
@@ -31,22 +33,25 @@ type State = Snapshot & {
   setTool: (tool: Tool) => void;
 };
 
-const snap = (s: Snapshot): Snapshot => ({ scene: s.scene, metresPerPx: s.metresPerPx });
+const snap = (s: Snapshot): Snapshot => ({ scene: s.scene, metresPerPx: s.metresPerPx, mirrored: s.mirrored });
 const pushed = (s: State) => ({ past: [...s.past, snap(s)].slice(-HISTORY), future: [], dirty: true });
 
 /** The single scene both the 2D editor and the 3D viewer render; edits in either show in both. */
 export const useStore = create<State>((set, get) => ({
   scene: EMPTY,
   metresPerPx: 0.01,
+  mirrored: false,
   past: [],
   future: [],
   dirty: false,
   selection: null,
   tool: "select",
-  load: (scene, metresPerPx) => set({ scene, metresPerPx, past: [], future: [], dirty: false, selection: null }),
+  load: (scene, metresPerPx, mirrored) =>
+    set({ scene, metresPerPx, mirrored, past: [], future: [], dirty: false, selection: null }),
   commit: (edit) => set((s) => ({ ...pushed(s), scene: normalize(edit(s.scene)) })),
   calibrate: (factor) =>
     set((s) => ({ ...pushed(s), scene: rescale(s.scene, factor), metresPerPx: s.metresPerPx * factor })),
+  mirrorPlan: (axis) => set((s) => ({ ...pushed(s), scene: mirror(s.scene, axis), mirrored: !s.mirrored })),
   beginDrag: () => set(pushed),
   preview: (edit) => set((s) => ({ scene: normalize(edit(s.scene)) })),
   undo: () => {

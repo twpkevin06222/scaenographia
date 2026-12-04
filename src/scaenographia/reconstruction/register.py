@@ -78,6 +78,12 @@ def _icp(tree, plan, q, params, trims=(0.5, 0.3, 0.15), iters=15):
     return s, theta, t
 
 
+# Layout scale comes from an assumed camera height (~10% error) and the plan is calibrated, so a
+# true fit lands near 1; ICP drifting outside the searched range means it locked onto the wrong walls.
+SCALE_RANGE = (0.7, 1.4)
+CAMERA_MARGIN = 1.0  # metres around the plan's walls that still count as inside
+
+
 def register(
     video_pts: np.ndarray, plan_pts: np.ndarray, scales=None, grid: float = 0.4, cap: float = 0.5,
     inlier: float = 0.15,
@@ -87,7 +93,7 @@ def register(
         raise ValueError(
             "not enough wall geometry to register (need walls in both plan and video)"
         )
-    scales = np.geomspace(0.7, 1.4, 9) if scales is None else scales
+    scales = np.geomspace(*SCALE_RANGE, 9) if scales is None else scales
     tree = cKDTree(plan_pts)
     q_all = video_pts @ FLIP.T
     q = q_all[:: max(len(q_all) // 300, 1)]  # coarse search on <= ~300 points
@@ -142,7 +148,7 @@ def layout_to_plan_matrix(s: float, theta: float, t) -> np.ndarray:
 
 
 def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], times: dict[str, float],
-                   min_inliers: float = 0.5):  # fmt: skip
+                   min_inliers: float = 0.5, min_cameras_inside: float = 0.8):  # fmt: skip
     """Register the video to `scene`'s walls; return (scene with capture + video objects, metrics).
 
     capture.T_video_to_plan maps the recon (VGGT) frame to the plan; the trajectory is the camera
@@ -167,7 +173,7 @@ def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], t
         raise ValueError(
             f"registration is unreliable: only {metrics['inlier_ratio']:.0%} of the video's wall points lie "
             f"within 15 cm of a plan wall (median residual {metrics['median_residual_m']:.2f} m). Check the "
-            "plan's calibration and walls, or pass min_inliers to accept it."
+            "plan's calibration and walls, whether the plan is mirrored, or pass min_inliers to accept it."
         )
     s, theta, t = (
         metrics["scale"],
@@ -177,6 +183,21 @@ def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], t
     to_plan = layout_to_plan_matrix(s, theta, t)
     t_video = to_plan @ np.array(layout["recon_to_layout"])
     cams = np.c_[centres, np.ones(len(centres))] @ t_video.T
+    lo, hi = plan.min(0) - CAMERA_MARGIN, plan.max(0) + CAMERA_MARGIN
+    metrics["cameras_inside"] = float(
+        ((cams[:, :2] >= lo) & (cams[:, :2] <= hi)).all(1).mean()
+    )
+    if not SCALE_RANGE[0] <= s <= SCALE_RANGE[1]:
+        raise ValueError(
+            f"registration is unreliable: it needs scale {s:.2f}, outside {SCALE_RANGE}. Check the plan's "
+            "calibration, the layout's camera_height, and whether the plan is mirrored."
+        )
+    if metrics["cameras_inside"] < min_cameras_inside:
+        raise ValueError(
+            f"registration is unreliable: only {metrics['cameras_inside']:.0%} of the camera path lies on the "
+            "plan. Trim outdoor footage (extract_frames start/end), check whether the plan is mirrored, or "
+            "pass min_cameras_inside to accept it."
+        )
     capture = Capture(
         T_video_to_plan=t_video.tolist(),
         trajectory=[

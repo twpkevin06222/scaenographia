@@ -90,6 +90,25 @@ export function rescale(scene: Scene, factor: number): Scene {
 }
 
 /**
+ * Left-right mirror about the vertical line x = axis, for a home built as the mirror image of
+ * its plan. Walls keep their a->b order, so opening offsets stay valid; object yaw negates
+ * (fronts face local +y). The video registration was made against the unmirrored plan, so the
+ * capture and the "video" objects are dropped: rerun register.
+ */
+export function mirror(scene: Scene, axis: number): Scene {
+  const m = (p: [number, number]): [number, number] => [2 * axis - p[0], p[1]];
+  return {
+    ...scene,
+    walls: scene.walls.map((w) => ({ ...w, a: m(w.a), b: m(w.b) })),
+    rooms: scene.rooms.map((r) => ({ ...r, polygon: r.polygon.map(m) as typeof r.polygon })),
+    objects: scene.objects
+      .filter((o) => o.source !== "video")
+      .map((o) => ({ ...o, pos: [2 * axis - o.pos[0], o.pos[1], o.pos[2]], yaw_deg: (360 - o.yaw_deg) % 360 })),
+    capture: null,
+  };
+}
+
+/**
  * Wall elevation in the wall's own frame (u along a->b, v up), for THREE.Shape + extrude.
  * Doors reach the floor, so they are notches in the outline; windows are holes. Openings
  * touching the top are kept 1 mm below it so the outline never self-touches.
