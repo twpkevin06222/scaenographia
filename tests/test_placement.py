@@ -564,3 +564,25 @@ def test_chairs_around_a_table_face_it_on_both_long_sides(empty):
     offsets = [np.dot(np.array(c.pos[:2]) - t, f) for c in chairs]
     assert sorted(np.sign(offsets[:4])) == [-1, -1, 1, 1]  # two on each long side
     assert all(abs(o) < 0.01 for o in offsets[4:])  # then one at each end
+
+
+def test_a_coffee_table_sits_close_to_the_sofa_it_faces(empty):
+    scene, _ = apply_calls(
+        empty,
+        [
+            add("tv_stand", "living", "against_wall", "n"),
+            add("sofa", "living", "facing", "tv_stand"),
+            add("coffee_table", "living", "facing", "sofa"),
+        ],
+        CATALOG,
+    )
+    tv, sofa, table = scene.objects
+    gap = lambda a, b: (
+        np.dot(np.subtract(b.pos[:2], a.pos[:2]), front(a.yaw_deg))
+        - (a.bbox[1] + b.bbox[1]) / 2
+    )
+    assert gap(tv, sofa) >= 1.5  # a sofa keeps its viewing distance
+    assert gap(sofa, table) == pytest.approx(0.45)  # the table's facing_distance
+    assert front(table.yaw_deg) == pytest.approx(
+        np.multiply(-1, front(sofa.yaw_deg)), abs=1e-9
+    )

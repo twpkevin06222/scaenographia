@@ -3,13 +3,13 @@ import { artifactUrl, getFit, getScene, promptScene, putScene, type Fit } from "
 import { HistoryPanel } from "../components/HistoryPanel";
 import { PlanEditor } from "../components/PlanEditor";
 import { Viewer3D } from "../components/Viewer3D";
-import { loadMeta, saveMeta } from "../meta";
+import { loadMeta, saveMeta, type ProjectMeta } from "../meta";
 import { useStore } from "../store";
 
 /** Split view: 2D plan editor left, 3D viewer right, both rendering the zustand store's scene. */
 export function EditorPage({ projectId }: { projectId: string }) {
   const { scene, metresPerPx, mirrored, dirty, past, future, load, commit, undo, redo, markSaved } = useStore();
-  const [meta] = useState(() => loadMeta(projectId));
+  const [meta, setMeta] = useState<ProjectMeta | null>(null); // settings as loaded; the store owns them after
   const [loaded, setLoaded] = useState(false);
   const [fit, setFit] = useState<Fit | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -17,10 +17,10 @@ export function EditorPage({ projectId }: { projectId: string }) {
   const [saves, setSaves] = useState(0); // bumped after each save, so the history reloads
 
   useEffect(() => {
-    getScene(projectId)
-      .then((s) => (load(s, meta.metresPerPx, meta.mirrored ?? false), setLoaded(true)))
+    Promise.all([getScene(projectId), loadMeta(projectId)])
+      .then(([s, m]) => (setMeta(m), load(s, m.metresPerPx, m.mirrored ?? false), setLoaded(true)))
       .catch((e) => setStatus(String(e)));
-  }, [projectId, load, meta.metresPerPx, meta.mirrored]);
+  }, [projectId, load]);
 
   useEffect(() => {
     getFit(projectId)
@@ -30,8 +30,11 @@ export function EditorPage({ projectId }: { projectId: string }) {
 
   // Image scale and mirroring are undoable editor state; persist whatever the store holds now.
   useEffect(() => {
-    if (loaded) saveMeta(projectId, { metresPerPx, mirrored });
-  }, [loaded, projectId, metresPerPx, mirrored]);
+    if (!loaded || !meta || (metresPerPx === meta.metresPerPx && mirrored === (meta.mirrored ?? false))) return;
+    saveMeta(projectId, { metresPerPx, mirrored })
+      .then(setMeta)
+      .catch((e) => setStatus(`settings not saved: ${e}`));
+  }, [loaded, meta, projectId, metresPerPx, mirrored]);
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => dirty && e.preventDefault();
@@ -116,7 +119,7 @@ export function EditorPage({ projectId }: { projectId: string }) {
               }}
             />
           )}
-          <PlanEditor imageUrl={meta.floorplan ? artifactUrl(projectId, meta.floorplan) : null} videoFit={fit} />
+          <PlanEditor imageUrl={meta?.floorplan ? artifactUrl(projectId, meta.floorplan) : null} videoFit={fit} />
           {/* remount on calibration: the viewer frames the plan once, and the plan just changed size */}
           <Viewer3D key={metresPerPx} projectId={projectId} />
         </div>

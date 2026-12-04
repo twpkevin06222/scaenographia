@@ -105,3 +105,28 @@ def test_api_keeps_the_edit_history(backend, monkeypatch):
         "version": 3, "source": "restore", "note": "version 1", "created_at": None,
     }  # fmt: skip
     assert client.post(f"/projects/{pid}/scene/versions/9/restore").status_code == 404
+
+
+def test_project_settings_merge_and_survive(backend):
+    from scaenographia.api import main
+
+    client = TestClient(main.app)
+    pid = client.post("/projects", json={"name": "flat"}).json()["id"]
+    assert client.get(f"/projects/{pid}/meta").json() == {"name": "flat"}
+    client.patch(f"/projects/{pid}/meta", json={"metresPerPx": 0.0309, "jobs": ["a"]})
+    r = client.patch(
+        f"/projects/{pid}/meta", json={"mirrored": True, "jobs": ["b", "a"]}
+    )
+    assert r.json() == {
+        "name": "flat",
+        "metresPerPx": 0.0309,
+        "mirrored": True,
+        "jobs": ["b", "a"],
+    }
+    assert scene_store.load_meta(pid) == {
+        "metresPerPx": 0.0309,
+        "mirrored": True,
+        "jobs": ["b", "a"],
+    }
+    for bad in ({"metresPerPx": 0}, {"colour": "red"}, {"jobs": "a"}):
+        assert client.patch(f"/projects/{pid}/meta", json=bad).status_code == 422, bad

@@ -9,7 +9,15 @@ import {
   VIDEO_PIPELINE,
   type JobStatus,
 } from "../api";
-import { isCalibrated, loadMeta, recentProjects, saveMeta } from "../meta";
+import {
+  isCalibrated,
+  loadMeta,
+  recentProjects,
+  rememberProject,
+  saveMeta,
+  type MetaPatch,
+  type ProjectMeta,
+} from "../meta";
 
 const DONE = new Set(["finished", "failed", "stopped", "canceled", "blocked"]);
 
@@ -19,7 +27,7 @@ export function HomePage() {
   async function create() {
     try {
       const p = await createProject(name.trim() || "untitled");
-      saveMeta(p.id, { name: p.name });
+      rememberProject(p.id, p.name);
       location.hash = `#/p/${p.id}`;
     } catch (e) {
       setError(String(e));
@@ -35,9 +43,9 @@ export function HomePage() {
       {error && <p className="error">{error}</p>}
       <h2>Recent</h2>
       <ul>
-        {recentProjects().map((id) => (
+        {recentProjects().map(({ id, name }) => (
           <li key={id}>
-            <a href={`#/p/${id}`}>{loadMeta(id).name ?? id}</a> <code>{id}</code>
+            <a href={`#/p/${id}`}>{name}</a> <code>{id}</code>
           </li>
         ))}
       </ul>
@@ -46,11 +54,32 @@ export function HomePage() {
 }
 
 export function ProjectPage({ projectId }: { projectId: string }) {
-  const [meta, setMeta] = useState(() => loadMeta(projectId));
+  const [meta, setMeta] = useState<ProjectMeta | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    loadMeta(projectId)
+      .then(setMeta)
+      .catch((e) => setError(String(e)));
+  }, [projectId]);
+  if (!meta) return <ProjectLoading error={error} />;
+  return <ProjectView projectId={projectId} meta={meta} setMeta={setMeta} />;
+}
+
+function ProjectLoading({ error }: { error: string | null }) {
+  return <main className="page">{error ? <pre className="error">{error}</pre> : <p>Loading project…</p>}</main>;
+}
+
+type ViewProps = { projectId: string; meta: ProjectMeta; setMeta: (m: ProjectMeta) => void };
+
+function ProjectView({ projectId, meta, setMeta }: ViewProps) {
   const [jobs, setJobs] = useState<Record<string, JobStatus>>({});
   const [videoProgress, setVideoProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const update = (patch: Parameters<typeof saveMeta>[1]) => setMeta(saveMeta(projectId, patch));
+  /** Shown at once, then replaced by what the server stored. */
+  const update = async (patch: MetaPatch) => {
+    setMeta({ ...meta, ...patch });
+    setMeta(await saveMeta(projectId, patch));
+  };
 
   // Poll every job that is not finished yet; stop when all are done.
   const active = meta.jobs.filter((id) => !DONE.has(jobs[id]?.status ?? ""));

@@ -43,6 +43,9 @@ class PlacementError(ValueError):
 class CatalogItem(BaseModel):
     glb: str
     size: tuple[float, float, float]
+    # Gap in front of what it faces, for pieces that sit close (a coffee table before a sofa);
+    # without it, facing tries comfortable viewing distances, farthest first (a sofa before a TV).
+    facing_distance: float | None = None
 
 
 def load_catalog(path: Path = CATALOG) -> dict[str, CatalogItem]:
@@ -148,6 +151,7 @@ class Placer:
         yaw_now: float,
         skip: str | None,
         label: str,
+        near: float | None = None,
     ):
         room = self.room(room_id)
         floor = self.floor(room)
@@ -254,15 +258,21 @@ class Placer:
         what = f"{what} {relation.replace('_', ' ')} {target}"
 
         if relation == "facing":
-            # In front of the target, turned back towards it; nearest comfortable distance first.
+            # In front of the target, turned back towards it: at the piece's own facing_distance,
+            # then a little farther; otherwise viewing distances, farthest first.
             yaw = yaw_towards((-f[0], -f[1]))
+            distances = (
+                (near, near + 0.15, near + 0.3, *sorted(FACING_DISTANCES))
+                if near is not None
+                else FACING_DISTANCES
+            )
             candidates = [
                 (
                     ox + f[0] * (other.bbox[1] / 2 + d + dy / 2),
                     oy + f[1] * (other.bbox[1] / 2 + d + dy / 2),
                     yaw,
                 )
-                for d in FACING_DISTANCES
+                for d in distances
             ]
             return self.first_fit(candidates, floor, size, skip, what)
 
@@ -344,6 +354,7 @@ def apply_call(
             0.0,
             None,
             call.category,
+            item.facing_distance,
         )
         obj = SceneObject(
             id=new_id,
@@ -378,6 +389,7 @@ def apply_call(
             obj.yaw_deg,
             obj.id,
             obj.id,
+            item.facing_distance if (item := catalog.get(obj.category)) else None,
         )
         moved = obj.model_copy(
             update={"pos": (x, y, obj.pos[2]), "yaw_deg": yaw, "room_id": call.room_id}

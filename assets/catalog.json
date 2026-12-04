@@ -1,8 +1,8 @@
 {
-  "_comment": "category -> glb path (relative to the repo) and size in metres: width (local x), depth (local y; the front faces local +y), height. GLBs are built by scripts/build_assets.py from Kenney's Furniture Pack (CC0); the viewer stretches each to its object's bbox.",
+  "_comment": "category -> glb path (relative to the repo) and size in metres: width (local x), depth (local y; the front faces local +y), height. GLBs are built by scripts/build_assets.py from Kenney's Furniture Pack (CC0); the viewer stretches each to its object's bbox. Optional facing_distance (m): how close the piece sits to what it faces (a coffee table before a sofa); without it, facing tries viewing distances, farthest first.",
   "sofa": {"glb": "assets/models/sofa.glb", "size": [2.0, 0.9, 0.85]},
   "armchair": {"glb": "assets/models/armchair.glb", "size": [0.85, 0.85, 0.9]},
-  "coffee_table": {"glb": "assets/models/coffee_table.glb", "size": [1.1, 0.6, 0.45]},
+  "coffee_table": {"glb": "assets/models/coffee_table.glb", "size": [1.1, 0.6, 0.45], "facing_distance": 0.45},
   "tv_stand": {"glb": "assets/models/tv_stand.glb", "size": [1.6, 0.45, 0.55]},
   "dining_table": {"glb": "assets/models/dining_table.glb", "size": [1.6, 0.9, 0.75]},
   "dining_chair": {"glb": "assets/models/dining_chair.glb", "size": [0.45, 0.5, 0.9]},
@@ -11,7 +11,7 @@
   "nightstand": {"glb": "assets/models/nightstand.glb", "size": [0.5, 0.4, 0.55]},
   "wardrobe": {"glb": "assets/models/wardrobe.glb", "size": [1.2, 0.6, 2.0]},
   "desk": {"glb": "assets/models/desk.glb", "size": [1.4, 0.7, 0.75]},
-  "office_chair": {"glb": "assets/models/office_chair.glb", "size": [0.6, 0.6, 1.0]},
+  "office_chair": {"glb": "assets/models/office_chair.glb", "size": [0.6, 0.6, 1.0], "facing_distance": 0.15},
   "bookshelf": {"glb": "assets/models/bookshelf.glb", "size": [0.9, 0.35, 1.9]},
   "floor_lamp": {"glb": "assets/models/floor_lamp.glb", "size": [0.4, 0.4, 1.6]},
   "plant": {"glb": "assets/models/plant.glb", "size": [0.5, 0.5, 1.2]}

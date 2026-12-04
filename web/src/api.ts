@@ -133,6 +133,18 @@ export const getHistory = (projectId: string) =>
 export const restoreVersion = (projectId: string, version: number) =>
   fetch(`${API}/projects/${projectId}/scene/versions/${version}/restore`, { method: "POST" }).then(json<Scene>);
 
+/** The project's saved editor settings, plus its name; see meta.ts for defaults. */
+export const getMeta = (projectId: string) =>
+  fetch(`${API}/projects/${projectId}/meta`, { cache: "no-store" }).then(json<Record<string, unknown>>);
+
+/** Merge settings into the project's (fields left out are kept); returns them all. */
+export const patchMeta = (projectId: string, patch: object) =>
+  fetch(`${API}/projects/${projectId}/meta`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(patch),
+  }).then(json<Record<string, unknown>>);
+
 export const putScene = (projectId: string, scene: Scene) =>
   fetch(`${API}/projects/${projectId}/scene`, {
     method: "PUT",

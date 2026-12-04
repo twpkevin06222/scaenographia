@@ -1,5 +1,6 @@
 """HTTP API: projects, uploads, stage jobs on the RQ "gpu" queue, scene, artifacts."""
 
+import json
 import os
 import shutil
 import uuid
@@ -10,7 +11,7 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, Uploa
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from redis import Redis
 from rq import Queue
 from rq.exceptions import NoSuchJobError
@@ -182,6 +183,32 @@ def get_scene(root: ProjectDir) -> Scene:
 def put_scene(root: ProjectDir, scene: Scene) -> Scene:
     scene_store.save_scene(root.name, scene, "editor")
     return scene
+
+
+class ProjectMeta(BaseModel):
+    """Editor settings kept per project. Names match the web app's (camelCase)."""
+
+    model_config = ConfigDict(extra="forbid")
+    floorplan: str | None = None  # artifact path, e.g. inputs/floorplan.png
+    video: str | None = None
+    metresPerPx: float | None = Field(
+        None, gt=0
+    )  # plan image scale from the reference line
+    mirrored: bool | None = None  # the home is the plan's mirror image
+    jobs: list[str] | None = None  # this project's job ids, newest first
+
+
+@app.get("/projects/{project_id}/meta")
+def get_meta(root: ProjectDir) -> dict[str, Any]:
+    project = json.loads((root / "project.json").read_text())
+    return {"name": project["name"]} | scene_store.load_meta(root.name)
+
+
+@app.patch("/projects/{project_id}/meta")
+def patch_meta(root: ProjectDir, patch: ProjectMeta) -> dict[str, Any]:
+    """Merge the given settings (fields left out stay as they are)."""
+    scene_store.update_meta(root.name, patch.model_dump(exclude_unset=True))
+    return get_meta(root)
 
 
 @app.get("/projects/{project_id}/scene/versions")

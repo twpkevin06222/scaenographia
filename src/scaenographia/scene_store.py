@@ -1,4 +1,5 @@
 """Scene store: every save of a project's scene is a new version, so edits keep their history.
+It also holds each project's editor settings (plan image scale, mirroring, uploads, job ids).
 
 The backend comes from SCAENOGRAPHIA_DB:
 - unset, or a file path: DuckDB, by default data/scaenographia.duckdb (local, no server);
@@ -11,6 +12,7 @@ DuckDB lets one process at a time open the file, and the API and the worker both
 each call opens its own short connection and retries while the other process holds the file.
 """
 
+import json
 import os
 import time
 from collections.abc import Iterator
@@ -29,6 +31,11 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS scene_versions (
     note TEXT,
     scene {json} NOT NULL,
     PRIMARY KEY (project_id, version)
+)"""
+META_SCHEMA = """CREATE TABLE IF NOT EXISTS project_meta (
+    project_id TEXT PRIMARY KEY,
+    meta {json} NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 )"""
 RETRIES, RETRY_WAIT = (
     100,
@@ -79,17 +86,33 @@ def _connect() -> Iterator[tuple[Any, str]]:
         conn.close()
 
 
-def _query(sql: str, params: tuple = ()) -> list[tuple]:
-    """Run one statement (written with %s placeholders) and return its rows."""
+@contextmanager
+def _session() -> Iterator[Any]:
+    """A query function for statements written with %s placeholders, all in one transaction."""
     with _connect() as (conn, json_type):
         url = _url()
         if url not in _ready:
             conn.execute(SCHEMA.format(json=json_type))
+            conn.execute(META_SCHEMA.format(json=json_type))
             _ready.add(url)
-        if json_type == "JSON":  # DuckDB's placeholder
-            sql = sql.replace("%s", "?")
-        cur = conn.execute(sql.replace("{json}", json_type), params)
-        return cur.fetchall() if cur.description else []
+
+        def query(sql: str, params: tuple = ()) -> list[tuple]:
+            if json_type == "JSON":  # DuckDB's placeholder
+                sql = sql.replace("%s", "?")
+            cur = conn.execute(sql.replace("{json}", json_type), params)
+            return cur.fetchall() if cur.description else []
+
+        yield query
+
+
+def _query(sql: str, params: tuple = ()) -> list[tuple]:
+    with _session() as query:
+        return query(sql, params)
+
+
+def _json(value: Any) -> Any:
+    # DuckDB returns JSON as text, psycopg parses JSONB.
+    return json.loads(value) if isinstance(value, str) else value
 
 
 def _scene(value: Any) -> Scene:
@@ -168,3 +191,27 @@ def history(project_id: str) -> list[dict[str, Any]]:
         {"version": v, "created_at": t.isoformat(), "source": s, "note": n}
         for v, t, s, n in rows
     ]
+
+
+def load_meta(project_id: str) -> dict[str, Any]:
+    """The project's editor settings; {} if none were saved."""
+    rows = _query("SELECT meta FROM project_meta WHERE project_id = %s", (project_id,))
+    return _json(rows[0][0]) if rows else {}
+
+
+def update_meta(project_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+    """Merge `patch` into the project's settings and return them."""
+    project_dir(project_id)  # validates the id
+    # shortcut: read-merge-write without a row lock, so two patches at the same instant can lose
+    # one; fine for one editor per project, use SELECT ... FOR UPDATE (Postgres) if that changes.
+    with _session() as query:
+        rows = query(
+            "SELECT meta FROM project_meta WHERE project_id = %s", (project_id,)
+        )
+        meta = (_json(rows[0][0]) if rows else {}) | patch
+        query(
+            "INSERT INTO project_meta (project_id, meta) VALUES (%s, CAST(%s AS {json})) "
+            "ON CONFLICT (project_id) DO UPDATE SET meta = excluded.meta, updated_at = now()",
+            (project_id, json.dumps(meta)),
+        )
+    return meta
