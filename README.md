@@ -20,7 +20,7 @@ The name comes from Vitruvius' three drawings: *ichnographia* (ground plan),
 
 - Linux (or WSL2) with an NVIDIA GPU; developed on an RTX 5090 (sm_120)
 - NVIDIA driver supporting CUDA 13, and the CUDA 13.x toolkit (`CUDA_HOME` set)
-- [uv](https://docs.astral.sh/uv/), Node.js LTS and pnpm, ffmpeg, cmake, gcc/g++
+- [uv](https://docs.astral.sh/uv/), Node.js >= 22.18 (`web/.nvmrc`: `nvm use` in `web/`) and pnpm, ffmpeg, cmake, gcc/g++
 
 ## Setup
 
