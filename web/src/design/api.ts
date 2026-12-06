@@ -4,7 +4,7 @@ import createClient from "openapi-fetch";
 import { API } from "../api";
 import type { paths } from "../types/api";
 import type { ResolvedScene } from "../types/scene";
-import { resolvedSchema, variantSchema, type Op, type VariantInfo } from "./schema";
+import { regionPlanSchema, resolvedSchema, variantSchema, type Op, type Region, type VariantInfo } from "./schema";
 
 const client = createClient<paths>({ baseUrl: API });
 
@@ -142,4 +142,34 @@ export async function loadCatalog(): Promise<Record<string, CatalogItem>> {
   return Object.fromEntries(
     Object.entries(raw).filter((e): e is [string, CatalogItem] => typeof e[1] === "object" && e[1] !== null),
   );
+}
+
+export type SpatialPrompt = {
+  region: Region | null;
+  text: string;
+  reference_image_ids: string[];
+  selected_ids: string[];
+};
+
+/** Ask the local VLM what to do in a region; returns candidate ops per tool call, unsaved. */
+export const regionPrompt = async (projectId: string, variantId: string, prompt: SpatialPrompt) =>
+  regionPlanSchema.parse(
+    await unwrap(
+      client.POST("/projects/{project_id}/region-prompt", {
+        params: { path: { project_id: projectId } },
+        body: { variant_id: variantId, ...prompt },
+      }),
+    ),
+  );
+
+export const listReferences = (projectId: string) =>
+  unwrap(client.GET("/projects/{project_id}/references", { params: { path: { project_id: projectId } } }));
+
+export async function uploadReference(projectId: string, file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(`${API}/projects/${projectId}/references`, { method: "POST", body: form });
+  if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+  const { id } = (await res.json()) as { id: string };
+  return id;
 }

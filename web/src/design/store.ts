@@ -1,9 +1,16 @@
 import { create } from "zustand";
 import type { ResolvedScene, Wall } from "../types/scene";
 import * as api from "./api";
-import type { Op, VariantInfo } from "./schema";
+import type { Op, Region, RegionPlan, VariantInfo } from "./schema";
 
-export type Tool = "select" | "wall" | "opening" | "room" | "dimension" | "calibrate";
+export type Tool = "select" | "wall" | "opening" | "room" | "dimension" | "calibrate" | Region["kind"];
+export const REGION_TOOLS: readonly Tool[] = ["box", "lasso", "line", "point"];
+
+/** A prompt's answer waiting for accept or reject: one picked candidate per tool call. */
+export type Proposal = { plan: RegionPlan; picks: number[] };
+
+export const proposalOps = (p: Proposal): Op[] =>
+  p.plan.calls.flatMap((call, i) => call.candidates[p.picks[i] ?? 0]?.ops ?? []);
 export type OpeningType = "door" | "sliding" | "pocket" | "window" | "archway";
 export type Selection = {
   kind: "wall" | "opening" | "room" | "object" | "issue" | "dimension";
@@ -25,6 +32,9 @@ type State = {
   wallKind: Wall["kind"];
   openingType: OpeningType;
   selection: Selection;
+  /** The region drawn for the next prompt. */
+  region: Region | null;
+  proposal: Proposal | null;
   init: (projectId: string) => Promise<void>;
   refreshVariants: () => Promise<void>;
   selectVariant: (id: string) => Promise<void>;
@@ -40,6 +50,9 @@ type State = {
   setOpeningType: (type: OpeningType) => void;
   select: (selection: Selection) => void;
   setError: (error: string | null) => void;
+  setRegion: (region: Region | null) => void;
+  /** Show a prompt's answer (null drops it); its picked candidates are drawn as the ghost. */
+  propose: (proposal: Proposal | null) => void;
 };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -47,6 +60,19 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 let pending: Op[] | null = null;
 let inflight = false;
 let generation = 0; // bumped when the ghost is cleared, so a late preview response is dropped
+
+/** Removing structural or exterior walls always needs the user's explicit yes. */
+function confirmRemovals(scene: ResolvedScene["scene"] | undefined, ops: Op[]): boolean {
+  const heavy = ops.flatMap((op) => {
+    if (op.op !== "remove_wall") return [];
+    const w = scene?.walls.find((x) => x.id === op.wall_id);
+    return w && (w.kind === "structural" || w.kind === "exterior") ? [`${w.kind} wall ${w.id}`] : [];
+  });
+  return (
+    heavy.length === 0 ||
+    confirm(`This removes ${heavy.join(", ")}. Structural and exterior walls need an engineer's check. Remove?`)
+  );
+}
 
 export const useDesign = create<State>((set, get) => {
   /** Run a request that returns the variant's new resolved scene. */
@@ -99,9 +125,11 @@ export const useDesign = create<State>((set, get) => {
     wallKind: "partition",
     openingType: "door",
     selection: null,
+    region: null,
+    proposal: null,
 
     init: async (projectId) => {
-      set({ projectId, variantId: null, resolved: null, ghost: null, selection: null, error: null });
+      set({ projectId, variantId: null, resolved: null, ghost: null, selection: null, error: null, proposal: null });
       await get().refreshVariants();
       const first = get().variants[0];
       if (first) await get().selectVariant(first.id);
@@ -120,6 +148,7 @@ export const useDesign = create<State>((set, get) => {
     selectVariant: async (id) => {
       const { projectId } = get();
       if (!projectId) return;
+      set({ proposal: null });
       get().preview(null);
       set({ variantId: id, selection: null, busy: true });
       try {
@@ -131,10 +160,16 @@ export const useDesign = create<State>((set, get) => {
       }
     },
 
-    apply: (ops) => run((p, v) => api.applyOps(p, v, ops)),
+    apply: async (ops) => {
+      if (!confirmRemovals(get().resolved?.scene, ops)) return false;
+      return run((p, v) => api.applyOps(p, v, ops));
+    },
 
     preview: (ops) => {
-      if (ops === null) {
+      // While a prompt's answer is on show, "no edit" means its ghost, not none.
+      const { proposal } = get();
+      if (ops === null && proposal) ops = proposalOps(proposal);
+      if (ops === null || ops.length === 0) {
         pending = null;
         generation++;
         if (get().ghost) set({ ghost: null });
@@ -158,5 +193,10 @@ export const useDesign = create<State>((set, get) => {
     setOpeningType: (openingType) => set({ openingType, tool: "opening" }),
     select: (selection) => set({ selection }),
     setError: (error) => set({ error }),
+    setRegion: (region) => set({ region }),
+    propose: (proposal) => {
+      set({ proposal });
+      get().preview(null);
+    },
   };
 });

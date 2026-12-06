@@ -28,6 +28,8 @@ from scaenographia.design.ops import Op, OpError
 from scaenographia.design.variants import SceneDiff, Variant, diff, replay, resolve
 from scaenographia.placement.client import LLMError, plan_edits
 from scaenographia.placement.solver import PlacementError, apply_calls, load_catalog
+from scaenographia.prompting.region import SpatialPrompt
+from scaenographia.prompting.resolvers import RegionPlan, plan_prompt
 from scaenographia.scene.legacy import Project, Scene, to_design
 from scaenographia.scene.models import Scene as DesignScene
 from scaenographia.scene.resolved import ResolvedScene
@@ -528,6 +530,29 @@ def redo_op(root: ProjectDir, variant_id: str) -> ResolvedScene:
     if v is None:
         raise HTTPException(409, "nothing to redo")
     return _resolve(root, v)
+
+
+@app.post("/projects/{project_id}/region-prompt")
+def region_prompt(root: ProjectDir, body: SpatialPrompt) -> RegionPlan:
+    """Region + text + reference images -> candidate ops per tool call, for the editor to
+    preview (POST .../ops/preview) and the user to accept (POST .../ops). Saves nothing."""
+    resolved = _resolve(root, _variant(root, body.variant_id))
+    images = []
+    for ref in body.reference_image_ids:
+        if not PROJECT_ID.fullmatch(
+            ref
+        ):  # same uuid4-hex form; keeps the glob inside the folder
+            raise HTTPException(422, f"bad reference id {ref!r}")
+        found = sorted((root / "inputs" / "references").glob(f"{ref}.*"))
+        if not found:
+            raise HTTPException(404, f"no reference image {ref}")
+        images.append(found[0])
+    try:
+        return plan_prompt(body, resolved, load_catalog(), images)
+    except LLMError as e:
+        raise HTTPException(503, str(e)) from None
+    except ValueError as e:  # no region and nothing selected
+        raise HTTPException(422, str(e)) from None
 
 
 @app.get("/projects/{project_id}/variants/{variant_id}/resolved")

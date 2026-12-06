@@ -1830,6 +1830,56 @@
     }
    }
   },
+  "/projects/{project_id}/region-prompt": {
+   "post": {
+    "summary": "Region Prompt",
+    "description": "Region + text + reference images -> candidate ops per tool call, for the editor to\npreview (POST .../ops/preview) and the user to accept (POST .../ops). Saves nothing.",
+    "operationId": "region_prompt_projects__project_id__region_prompt_post",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SpatialPrompt"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RegionPlan"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/projects/{project_id}/variants/{variant_id}/resolved": {
    "get": {
     "summary": "Resolved Variant",
@@ -2243,6 +2293,158 @@
      "file"
     ],
     "title": "Body_upload_reference_projects__project_id__references_post"
+   },
+   "CallPlan": {
+    "properties": {
+     "tool": {
+      "type": "string",
+      "title": "Tool"
+     },
+     "args": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Args"
+     },
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/Candidate"
+      },
+      "type": "array",
+      "title": "Candidates"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "tool",
+     "args",
+     "candidates",
+     "error"
+    ],
+    "title": "CallPlan"
+   },
+   "Candidate": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "ops": {
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/SetRoomType-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RenameRoom-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddRoom-Output"
+        },
+        {
+         "$ref": "#/components/schemas/SetNorth-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddWall-Output"
+        },
+        {
+         "$ref": "#/components/schemas/MoveWall-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveWall-Output"
+        },
+        {
+         "$ref": "#/components/schemas/SetWallKind-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddOpening-Output"
+        },
+        {
+         "$ref": "#/components/schemas/UpdateOpening-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveOpening-Output"
+        },
+        {
+         "$ref": "#/components/schemas/PlaceObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/MoveObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RotateObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/ResizeObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddAnnotation-Output"
+        },
+        {
+         "$ref": "#/components/schemas/UpdateAnnotation-Output"
+        }
+       ],
+       "discriminator": {
+        "propertyName": "op",
+        "mapping": {
+         "add_annotation": "#/components/schemas/AddAnnotation-Output",
+         "add_opening": "#/components/schemas/AddOpening-Output",
+         "add_room": "#/components/schemas/AddRoom-Output",
+         "add_wall": "#/components/schemas/AddWall-Output",
+         "move_object": "#/components/schemas/MoveObject-Output",
+         "move_wall": "#/components/schemas/MoveWall-Output",
+         "place_object": "#/components/schemas/PlaceObject-Output",
+         "remove_object": "#/components/schemas/RemoveObject-Output",
+         "remove_opening": "#/components/schemas/RemoveOpening-Output",
+         "remove_wall": "#/components/schemas/RemoveWall-Output",
+         "rename_room": "#/components/schemas/RenameRoom-Output",
+         "resize_object": "#/components/schemas/ResizeObject-Output",
+         "rotate_object": "#/components/schemas/RotateObject-Output",
+         "set_north": "#/components/schemas/SetNorth-Output",
+         "set_room_type": "#/components/schemas/SetRoomType-Output",
+         "set_wall_kind": "#/components/schemas/SetWallKind-Output",
+         "update_annotation": "#/components/schemas/UpdateAnnotation-Output",
+         "update_opening": "#/components/schemas/UpdateOpening-Output"
+        }
+       }
+      },
+      "type": "array",
+      "title": "Ops"
+     },
+     "confirm": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirm"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "label",
+     "ops",
+     "confirm"
+    ],
+    "title": "Candidate"
    },
    "Capture-Input": {
     "properties": {
@@ -3242,6 +3444,66 @@
     ],
     "title": "PromptResult"
    },
+   "Region": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "box",
+       "lasso",
+       "line",
+       "point"
+      ],
+      "title": "Kind"
+     },
+     "points": {
+      "items": {
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array",
+       "maxItems": 2,
+       "minItems": 2
+      },
+      "type": "array",
+      "title": "Points",
+      "description": "Plan metres. box: two opposite corners; lasso: the outline; line: the polyline, in drawing order; point: one point."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "points"
+    ],
+    "title": "Region"
+   },
+   "RegionPlan": {
+    "properties": {
+     "region": {
+      "$ref": "#/components/schemas/Region"
+     },
+     "calls": {
+      "items": {
+       "$ref": "#/components/schemas/CallPlan"
+      },
+      "type": "array",
+      "title": "Calls"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "region",
+     "calls"
+    ],
+    "title": "RegionPlan"
+   },
    "RemoveObject-Input": {
     "properties": {
      "op": {
@@ -3947,6 +4209,52 @@
     ],
     "title": "Shape",
     "description": "A polygon: CCW exterior ring and CW holes, not closed (last point != first)."
+   },
+   "SpatialPrompt": {
+    "properties": {
+     "variant_id": {
+      "type": "string",
+      "title": "Variant Id"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Region"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "None: the selected items are the region."
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text"
+     },
+     "reference_image_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reference Image Ids"
+     },
+     "selected_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Selected Ids"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "variant_id",
+     "text"
+    ],
+    "title": "SpatialPrompt"
    },
    "StyleSpec": {
     "properties": {

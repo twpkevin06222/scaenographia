@@ -17,7 +17,7 @@ import {
   type Snap,
   type Vec2,
 } from "./plan";
-import type { Op } from "./schema";
+import type { Op, Region } from "./schema";
 import { useDesign } from "./store";
 
 type View = { x: number; y: number; w: number; h: number };
@@ -26,7 +26,8 @@ type Drag =
   | { kind: "wall"; wall: Wall; grab: Vec2 }
   | { kind: "end"; wall: Wall; end: "a" | "b" }
   | { kind: "opening"; id: string; wall: Wall; width: number }
-  | { kind: "object"; id: string };
+  | { kind: "object"; id: string }
+  | { kind: "region"; shape: "box" | "lasso"; pts: Vec2[] };
 
 const SNAP_PX = 10;
 
@@ -52,7 +53,23 @@ type Props = {
 /** The SVG plan: draws the resolved scene (and the ghost of a pending edit) and turns pointer
  * input into ops. */
 export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
-  const { resolved, ghost, tool, wallKind, openingType, selection, select, apply, preview } = useDesign();
+  const {
+    resolved,
+    ghost,
+    tool,
+    wallKind,
+    openingType,
+    selection,
+    select,
+    apply,
+    preview,
+    region,
+    proposal,
+    setRegion,
+  } = useDesign();
+  // A polyline region being clicked out; it belongs to the line tool.
+  const [lineDraft, setLineDraft] = useState<{ tool: string; pts: Vec2[] }>({ tool, pts: [] });
+  const linePts = lineDraft.tool === tool ? lineDraft.pts : [];
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragOpsRef = useRef<Op[] | null>(null); // the drag's latest ops, saved on release
@@ -134,6 +151,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       setDraft((d) => ({ ...d, start: null }));
+      setLineDraft((d) => ({ ...d, pts: [] }));
       setCalibration(null);
       preview(null);
     };
@@ -156,7 +174,14 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
       beginDrag(e, { kind: "pan", client: [e.clientX, e.clientY], view });
       return;
     }
-    if (tool === "wall") {
+    if (tool === "box" || tool === "lasso") {
+      beginDrag(e, { kind: "region", shape: tool, pts: [p] });
+    } else if (tool === "point") {
+      setRegion({ kind: "point", points: [p] });
+    } else if (tool === "line") {
+      const last = linePts[linePts.length - 1];
+      if (!last || dist(last, p) > 3 * px) setLineDraft({ tool, pts: [...linePts, p] });
+    } else if (tool === "wall") {
       const s = snapPoint(p, walls, tol, start);
       if (start && dist(start, s.p) > 1e-6) void apply([addWall(start, s.p, wallKind)]);
       setStart(start && dist(start, s.p) <= 1e-6 ? null : s.p); // clicking the same point ends the chain
@@ -184,11 +209,20 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         setView({ ...drag.view, x: drag.view.x - dx, y: drag.view.y - dy });
         return;
       }
+      if (drag.kind === "region") {
+        const [first] = drag.pts;
+        const last = drag.pts[drag.pts.length - 1];
+        if (drag.shape === "box" && first) setDrag({ ...drag, pts: [first, p] });
+        else if (last && dist(last, p) > 3 * px) setDrag({ ...drag, pts: [...drag.pts, p] });
+        return;
+      }
       dragOpsRef.current = dragOps(drag, p);
       preview(dragOpsRef.current);
       return;
     }
-    if (tool === "wall") {
+    if (tool === "line") {
+      setCursor({ p, kind: "grid" });
+    } else if (tool === "wall") {
       const s = snapPoint(p, walls, tol, start);
       setCursor(s);
       if (start && dist(start, s.p) > 1e-6) preview([addWall(start, s.p, wallKind)]);
@@ -200,14 +234,27 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
     }
   }
 
+  function finishLine() {
+    if (linePts.length >= 2) setRegion({ kind: "line", points: linePts });
+    setLineDraft({ tool, pts: [] });
+  }
+
   function onPointerUp() {
+    if (drag?.kind === "region") {
+      setDrag(null);
+      const [a, b] = drag.pts;
+      if (drag.shape === "box" && a && b && Math.abs(a[0] - b[0]) > 1e-3 && Math.abs(a[1] - b[1]) > 1e-3)
+        setRegion({ kind: "box", points: [a, b] });
+      else if (drag.shape === "lasso" && drag.pts.length >= 3) setRegion({ kind: "lasso", points: drag.pts });
+      return;
+    }
     const ops = dragOpsRef.current;
     dragOpsRef.current = null;
     setDrag(null);
     if (ops) void apply(ops);
   }
 
-  function dragOps(d: Exclude<Drag, { kind: "pan" }>, p: Vec2): Op[] | null {
+  function dragOps(d: Exclude<Drag, { kind: "pan" | "region" }>, p: Vec2): Op[] | null {
     if (d.kind === "wall") {
       const [dx, dy] = sub(p, d.grab);
       return [moveWall(d.wall.id, [d.wall.a[0] + dx, d.wall.a[1] + dy], [d.wall.b[0] + dx, d.wall.b[1] + dy])];
@@ -391,6 +438,9 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         onPointerLeave={() => {
           if (!drag && tool !== "wall") preview(null);
         }}
+        onDoubleClick={() => {
+          if (tool === "line") finishLine();
+        }}
         onContextMenu={(e) => {
           e.preventDefault();
           setStart(null);
@@ -465,6 +515,11 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
             ),
         )}
 
+        {regionShape(proposal?.plan.region ?? region, px)}
+        {drag?.kind === "region" && regionShape({ kind: drag.shape, points: drag.pts }, px, true)}
+        {tool === "line" && linePts.length > 0 && cursor && (
+          <polyline className="region draft-region" points={[...linePts, cursor.p].map((q) => q.join(",")).join(" ")} />
+        )}
         {start && cursor && tool !== "wall" && (
           <line className="draft" x1={start[0]} y1={start[1]} x2={cursor.p[0]} y2={cursor.p[1]} />
         )}
@@ -495,4 +550,25 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
       )}
     </div>
   );
+}
+
+/** The region a prompt applies to, drawn over the plan. */
+function regionShape(r: Region | null, px: number, draft = false) {
+  if (!r) return null;
+  const cls = `region${draft ? " draft-region" : ""}`;
+  const pts = r.points.map((q) => q.join(",")).join(" ");
+  const [a, b] = r.points;
+  if (r.kind === "point" && a) return <circle className={cls} cx={a[0]} cy={a[1]} r={6 * px} />;
+  if (r.kind === "line") return <polyline className={cls} points={pts} />;
+  if (r.kind === "box" && a && b)
+    return (
+      <rect
+        className={cls}
+        x={Math.min(a[0], b[0])}
+        y={Math.min(a[1], b[1])}
+        width={Math.abs(a[0] - b[0])}
+        height={Math.abs(a[1] - b[1])}
+      />
+    );
+  return <polygon className={cls} points={pts} />;
 }

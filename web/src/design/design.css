@@ -283,3 +283,69 @@
   gap: 8px;
   align-items: center;
 }
+
+.design .region {
+  fill: #2d6cdf18;
+  stroke: #2d6cdf;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 3;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.design polyline.region {
+  fill: none;
+  stroke-width: 3;
+}
+.design .draft-region {
+  stroke: #b0563a;
+}
+.plan-canvas svg.tool-box,
+.plan-canvas svg.tool-lasso,
+.plan-canvas svg.tool-line,
+.plan-canvas svg.tool-point {
+  cursor: crosshair;
+}
+.design .prompt-panel textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+.design .prompt-panel .refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+  align-items: center;
+}
+.design .prompt-panel .refs img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border: 2px solid transparent;
+  opacity: 0.6;
+  cursor: pointer;
+}
+.design .prompt-panel .refs img.attached {
+  border-color: #2d6cdf;
+  opacity: 1;
+}
+.design .prompt-panel button.link {
+  border: none;
+  background: none;
+  color: #2d6cdf;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.design .proposal {
+  margin-top: 8px;
+  border-top: 1px solid #ddd;
+  padding-top: 6px;
+}
+.design .proposal .call {
+  margin-bottom: 6px;
+}
+.design .proposal .candidate {
+  display: block;
+  font-size: 13px;
+  margin: 2px 0;
+}

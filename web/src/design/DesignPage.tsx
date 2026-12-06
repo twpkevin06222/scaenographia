@@ -5,6 +5,7 @@ import "./design.css";
 import { Inspector } from "./Inspector";
 import { removeOp, updateOpening } from "./ops";
 import { PlanCanvas } from "./PlanCanvas";
+import { PromptPanel } from "./PromptPanel";
 import { WALL_KINDS } from "./schema";
 import { useDesign, type OpeningType, type Tool } from "./store";
 
@@ -19,6 +20,10 @@ const TOOLS: [Tool | OpeningType, string, string][] = [
   ["room", "Room label", "M"],
   ["dimension", "Dimension", "L"],
   ["calibrate", "Calibrate image", ""],
+  ["box", "Box", "B"],
+  ["lasso", "Lasso", "G"],
+  ["line", "Line", "K"],
+  ["point", "Point", "P"],
 ];
 const KEYS: Record<string, Tool | OpeningType> = {
   v: "select",
@@ -27,6 +32,10 @@ const KEYS: Record<string, Tool | OpeningType> = {
   n: "window",
   m: "room",
   l: "dimension",
+  b: "box",
+  g: "lasso",
+  k: "line",
+  p: "point",
 };
 const isOpening = (t: string): t is OpeningType => ["door", "sliding", "pocket", "window", "archway"].includes(t);
 
@@ -63,7 +72,8 @@ export function DesignPage({ projectId }: { projectId: string }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      const t = e.target;
+      if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement) return;
       const s = useDesign.getState();
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
@@ -79,6 +89,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
         return;
       } else if (e.key === "Escape") {
         s.select(null);
+        if (s.proposal) s.propose(null);
       } else if ((e.key === "Delete" || e.key === "Backspace") && sel) {
         const op = removeOp(sel.kind, sel.id);
         if (op) void s.apply([op]).then((ok) => ok && s.select(null));
@@ -232,6 +243,12 @@ export function DesignPage({ projectId }: { projectId: string }) {
           </div>
         )}
         <aside className="side">
+          {d.variantId && (
+            <section>
+              <h3>Prompt</h3>
+              <PromptPanel projectId={projectId} />
+            </section>
+          )}
           <section>
             <h3>Selection</h3>
             <Inspector />

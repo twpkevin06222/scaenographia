@@ -486,6 +486,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/region-prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Region Prompt
+         * @description Region + text + reference images -> candidate ops per tool call, for the editor to
+         *     preview (POST .../ops/preview) and the user to accept (POST .../ops). Saves nothing.
+         */
+        post: operations["region_prompt_projects__project_id__region_prompt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/variants/{variant_id}/resolved": {
         parameters: {
             query?: never;
@@ -648,6 +669,28 @@ export interface components {
         Body_upload_reference_projects__project_id__references_post: {
             /** File */
             file: string;
+        };
+        /** CallPlan */
+        CallPlan: {
+            /** Tool */
+            tool: string;
+            /** Args */
+            args: {
+                [key: string]: unknown;
+            };
+            /** Candidates */
+            candidates: components["schemas"]["Candidate"][];
+            /** Error */
+            error: string | null;
+        };
+        /** Candidate */
+        Candidate: {
+            /** Label */
+            label: string;
+            /** Ops */
+            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
+            /** Confirm */
+            confirm: string | null;
         };
         /** Capture */
         "Capture-Input": {
@@ -982,6 +1025,28 @@ export interface components {
             /** Applied */
             applied: string[];
         };
+        /** Region */
+        Region: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "box" | "lasso" | "line" | "point";
+            /**
+             * Points
+             * @description Plan metres. box: two opposite corners; lasso: the outline; line: the polyline, in drawing order; point: one point.
+             */
+            points: [
+                number,
+                number
+            ][];
+        };
+        /** RegionPlan */
+        RegionPlan: {
+            region: components["schemas"]["Region"];
+            /** Calls */
+            calls: components["schemas"]["CallPlan"][];
+        };
         /** RemoveObject */
         "RemoveObject-Input": {
             /**
@@ -1307,6 +1372,19 @@ export interface components {
                 number,
                 number
             ][][];
+        };
+        /** SpatialPrompt */
+        SpatialPrompt: {
+            /** Variant Id */
+            variant_id: string;
+            /** @description None: the selected items are the region. */
+            region?: components["schemas"]["Region"] | null;
+            /** Text */
+            text: string;
+            /** Reference Image Ids */
+            reference_image_ids?: string[];
+            /** Selected Ids */
+            selected_ids?: string[];
         };
         /** StyleSpec */
         StyleSpec: {
@@ -3202,6 +3280,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResolvedScene"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    region_prompt_projects__project_id__region_prompt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpatialPrompt"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegionPlan"];
                 };
             };
             /** @description Validation Error */

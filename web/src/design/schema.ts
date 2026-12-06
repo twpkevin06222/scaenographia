@@ -179,3 +179,24 @@ export const variantSchema = z.object({
 });
 export type VariantInfo = z.infer<typeof variantSchema>;
 export type Op = Variant["ops"][number];
+
+/** An op the server built for a prompt. Only its tag is checked here: the server validates the
+ * whole op again when it is previewed or applied. */
+const opSchema = z.custom<Op>((v) => typeof v === "object" && v !== null && "op" in v && typeof v.op === "string");
+
+export const REGION_KINDS = ["box", "lasso", "line", "point"] as const;
+export const regionSchema = z.object({ kind: z.enum(REGION_KINDS), points: z.array(point) });
+export type Region = z.infer<typeof regionSchema>;
+
+export const regionPlanSchema = z.object({
+  region: regionSchema,
+  calls: z.array(
+    z.object({
+      tool: z.string(),
+      args: z.record(z.string(), z.unknown()),
+      error: z.string().nullable(),
+      candidates: z.array(z.object({ label: z.string(), ops: z.array(opSchema), confirm: z.string().nullable() })),
+    }),
+  ),
+});
+export type RegionPlan = z.infer<typeof regionPlanSchema>;

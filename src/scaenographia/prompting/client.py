@@ -12,7 +12,7 @@ import mimetypes
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, get_args
 
 from openai import OpenAI
 from pydantic import BaseModel, ValidationError
@@ -77,6 +77,24 @@ def _drop_nulls(value: Any) -> Any:
     if isinstance(value, list):
         return [_drop_nulls(v) for v in value]
     return value
+
+
+def _decode_nested(args: dict[str, Any], model: type[BaseModel]) -> dict[str, Any]:
+    """Some models send a nested object argument as a JSON string; decode it where the field
+    cannot be a string."""
+    out = dict(args)
+    for name, field in model.model_fields.items():
+        v = out.get(name)
+        if not (isinstance(v, str) and v.lstrip()[:1] in ("{", "[")):
+            continue
+        ann = field.annotation
+        if ann is str or str in get_args(ann):
+            continue
+        try:
+            out[name] = json.loads(v)
+        except ValueError:
+            pass  # leave it for validation to reject
+    return out
 
 
 def image_part(image: str | Path | bytes, mime: str = "image/png") -> dict[str, Any]:
@@ -161,7 +179,9 @@ def call_tools(
                 tool = by_name.get(c.function.name)
                 if tool is None:
                     raise ValueError(f"unknown tool {c.function.name!r}")
-                args = _drop_nulls(json.loads(c.function.arguments))
+                args = _decode_nested(
+                    _drop_nulls(json.loads(c.function.arguments)), tool.args
+                )
                 out.append(ToolCall(tool.name, tool.args.model_validate(args)))
             return out
         except (ValidationError, ValueError) as e:  # JSONDecodeError is a ValueError
