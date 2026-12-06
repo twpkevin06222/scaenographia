@@ -2,3 +2,5 @@ dist
 pnpm-lock.yaml
 src/types/*scene.ts
 src/types/*scene.schema.json
+src/types/api.ts
+src/types/openapi.json

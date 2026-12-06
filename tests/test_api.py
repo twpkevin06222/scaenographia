@@ -10,6 +10,7 @@ from rq import SimpleWorker
 
 from scaenographia.api.main import app, get_redis
 from scaenographia.worker.models import ModelManager
+from scaenographia.worker.progress import report
 
 FIXTURE = Path(__file__).parent / "fixtures" / "legacy_apartment.json"
 
@@ -236,3 +237,140 @@ def test_cors_allows_vite_dev_server(client):
         },
     )
     assert r.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+
+APARTMENT = Path(__file__).parent / "fixtures" / "simple_apartment.json"
+SPLIT = {
+    "op": "add_wall",
+    "wall": {"id": "n1", "a": [1.2, 0], "b": [1.2, 4], "thickness": 0.1, "height": 2.7},
+}
+
+
+def test_projects_crud(client, tmp_path):
+    a = client.post("/projects", json={"name": "a"}).json()["id"]
+    b = client.post("/projects", json={"name": "b"}).json()["id"]
+    assert {p["id"] for p in client.get("/projects").json()} == {a, b}
+    assert client.patch(f"/projects/{a}", json={"name": "flat"}).json() == {
+        "id": a,
+        "name": "flat",
+    }
+    assert client.get(f"/projects/{a}").json()["name"] == "flat"
+    client.put(f"/projects/{a}/scene", json=json.loads(FIXTURE.read_text()))
+    assert client.delete(f"/projects/{a}").status_code == 204
+    assert client.get(f"/projects/{a}").status_code == 404
+    assert not (tmp_path / a).exists()
+    assert [p["id"] for p in client.get("/projects").json()] == [b]
+
+
+def test_reference_uploads_are_kept(client, project):
+    ids = [
+        client.post(
+            f"/projects/{project}/references", files={"file": (name, b"img")}
+        ).json()["id"]
+        for name in ("chair.jpg", "lamp.PNG")
+    ]
+    listed = client.get(f"/projects/{project}/references").json()
+    assert sorted(r["id"] for r in listed) == sorted(ids)
+    bad = client.post(f"/projects/{project}/references", files={"file": ("x.pdf", b"")})
+    assert bad.status_code == 415
+
+
+@pytest.fixture
+def variant(client, project) -> str:
+    base = json.loads(APARTMENT.read_text())
+    assert client.post(f"/projects/{project}/bases", json=base).json() == {"version": 1}
+    r = client.post(f"/projects/{project}/variants", json={"name": "Option A"})
+    assert r.status_code == 201 and r.json()["base_version"] == 1
+    return r.json()["id"]
+
+
+def test_variant_needs_a_base(client, project):
+    r = client.post(f"/projects/{project}/variants", json={"name": "A"})
+    assert r.status_code == 409
+
+
+def test_ops_preview_undo_redo(client, project, variant):
+    url = f"/projects/{project}/variants/{variant}"
+    rooms = lambda r: len(r.json()["rooms"])
+    assert rooms(client.get(f"{url}/resolved")) == 6
+
+    assert rooms(client.post(f"{url}/ops/preview", json=[SPLIT])) == 7
+    assert client.get(url).json()["ops"] == []  # preview saved nothing
+
+    r = client.post(f"{url}/ops", json=[SPLIT])
+    assert r.status_code == 200 and rooms(r) == 7 and r.json()["warnings"] == []
+    assert len(client.get(url).json()["ops"]) == 1
+
+    bad = client.post(f"{url}/ops", json=[{"op": "remove_wall", "wall_id": "nope"}])
+    assert bad.status_code == 422 and "unknown wall" in bad.json()["detail"]
+    assert len(client.get(url).json()["ops"]) == 1  # all or nothing
+
+    assert rooms(client.post(f"{url}/undo")) == 6
+    assert client.post(f"{url}/undo").status_code == 409
+    assert rooms(client.post(f"{url}/redo")) == 7
+    assert client.post(f"{url}/redo").status_code == 409
+
+    client.post(f"{url}/undo")
+    client.post(f"{url}/ops", json=[{"op": "set_north", "deg": 30}])
+    assert (
+        client.post(f"{url}/redo").status_code == 409
+    )  # a new op drops the redo stack
+
+
+def test_ops_report_warnings(client, project, variant):
+    r = client.post(
+        f"/projects/{project}/variants/{variant}/ops",
+        json=[{"op": "remove_wall", "wall_id": "s1"}],
+    )
+    assert "structural_wall_removed" in {w["code"] for w in r.json()["warnings"]}
+
+
+def test_duplicate_rename_diff_delete(client, project, variant):
+    root = f"/projects/{project}/variants"
+    client.post(f"{root}/{variant}/ops", json=[SPLIT])
+    copy = client.post(f"{root}/{variant}/duplicate", json={}).json()
+    assert copy["name"] == "Option A (copy)" and len(copy["ops"]) == 1
+    client.post(
+        f"{root}/{copy['id']}/ops",
+        json=[
+            {"op": "remove_object", "object_id": "sofa"},
+            {"op": "rename_room", "room_id": "kitchen", "label": "Galley"},
+        ],
+    )
+    assert (
+        client.patch(f"{root}/{copy['id']}", json={"name": "B"}).json()["name"] == "B"
+    )
+    d = client.get(f"{root}/diff", params={"a": variant, "b": copy["id"]}).json()
+    assert d["objects"] == {"added": [], "removed": ["sofa"], "changed": []}
+    assert d["rooms"]["changed"] == ["kitchen"] and d["walls"]["added"] == []
+    assert {v["name"] for v in client.get(root).json()} == {"Option A", "B"}
+
+    assert client.delete(f"{root}/{copy['id']}").status_code == 204
+    assert client.get(f"{root}/{copy['id']}").status_code == 404
+    assert client.get(f"{root}/{'0' * 32}").status_code == 404
+    assert client.get(f"{root}/..%2F..%2Fproject").status_code == 404
+
+
+def test_job_events_stream_until_final(client, project, redis, monkeypatch):
+    from scaenographia.worker import stages
+
+    def echo(project_id, params):
+        report(0.5, "halfway")
+        return {"echo": params}
+
+    monkeypatch.setitem(stages.STAGES, "echo", echo)
+    job_id = client.post(f"/projects/{project}/jobs/echo", json={"x": 1}).json()[
+        "job_id"
+    ]
+    run_jobs(redis)
+    with client.stream("GET", f"/jobs/{job_id}/events") as r:
+        assert r.headers["content-type"].startswith("text/event-stream")
+        events = [
+            json.loads(line.removeprefix("data: "))
+            for line in r.iter_lines()
+            if line.startswith("data: ")
+        ]
+    assert [(e["status"], e["result"]) for e in events] == [
+        ("finished", {"echo": {"x": 1}})
+    ]
+    assert client.get("/jobs/nope/events").status_code == 404

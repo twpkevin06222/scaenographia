@@ -215,3 +215,11 @@ def update_meta(project_id: str, patch: dict[str, Any]) -> dict[str, Any]:
             (project_id, json.dumps(meta)),
         )
     return meta
+
+
+def delete_project(project_id: str) -> None:
+    """Drop the project's scene history and settings."""
+    project_dir(project_id)  # validates the id
+    with _session() as query:
+        query("DELETE FROM scene_versions WHERE project_id = %s", (project_id,))
+        query("DELETE FROM project_meta WHERE project_id = %s", (project_id,))

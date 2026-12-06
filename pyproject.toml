@@ -63,6 +63,7 @@ cubicasa5k = { path = "third_party/cubicasa5k-shim", editable = true }
 [dependency-groups]
 dev = [
     "fakeredis>=2.41.0",
+    "honcho>=2.0.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]

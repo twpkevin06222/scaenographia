@@ -8,7 +8,9 @@ prefix replays only what differs.
 
 import hashlib
 from collections import OrderedDict
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Protocol
 
 from pydantic import Field, TypeAdapter
 
@@ -107,3 +109,44 @@ def resolve(
     )
     resolved.warnings += validate(resolved, base, walkway_width)
     return resolved
+
+
+class Changes(Model):
+    added: list[str] = Field(default_factory=list)
+    removed: list[str] = Field(default_factory=list)
+    changed: list[str] = Field(default_factory=list)
+
+
+class SceneDiff(Model):
+    """What b has that a has not, per kind of item, by id."""
+
+    walls: Changes
+    openings: Changes
+    rooms: Changes
+    objects: Changes
+    annotations: Changes
+
+
+class _Item(Protocol):
+    @property
+    def id(self) -> str: ...
+
+
+def _changes(old: Sequence[_Item], new: Sequence[_Item]) -> Changes:
+    before = {x.id: x for x in old}
+    after = {x.id: x for x in new}
+    return Changes(
+        added=[k for k in after if k not in before],
+        removed=[k for k in before if k not in after],
+        changed=[k for k in after if k in before and after[k] != before[k]],
+    )
+
+
+def diff(a: Scene, b: Scene) -> SceneDiff:
+    return SceneDiff(
+        walls=_changes(a.walls, b.walls),
+        openings=_changes(a.openings, b.openings),
+        rooms=_changes(a.rooms, b.rooms),
+        objects=_changes(a.objects, b.objects),
+        annotations=_changes(a.annotations, b.annotations),
+    )
