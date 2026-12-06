@@ -17,10 +17,11 @@ from typing import Any
 
 import numpy as np
 
-# Largest chunk whose peak reserved VRAM stays within 24 GiB on the RTX 5090 (bf16 autocast,
-# VGGT-1B): 161 frames = 24.0 GiB, 31.6 s, at 518x518 model input (portrait video, the worst case;
-# landscape frames are smaller). Measured with `scripts/bench_vggt.py search`.
-DEFAULT_CHUNK = 160
+# One pass for a typical floor walkthrough: chunk seams bend walls, which then fail registration.
+# Peak reserved VRAM on the RTX 5090 (bf16 autocast, VGGT-1B, 518x518 portrait input, the worst
+# case): 161 frames = 24.0 GiB, 200 frames = 28.6 GiB, 43.9 s. That fits only with the vLLM
+# server asleep (reconstruct is a heavy stage). Measured with `scripts/bench_vggt.py`.
+DEFAULT_CHUNK = 200
 DEFAULT_OVERLAP = 8
 # Non-commercial (CC-BY-NC-4.0). Set VGGT_CHECKPOINT=facebook/VGGT-1B-Commercial once your
 # Hugging Face account has access; see third_party/LICENSES.md.
