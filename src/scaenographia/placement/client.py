@@ -1,4 +1,6 @@
-"""Prompt -> validated tool calls, via the local vLLM server (OpenAI-compatible; no hosted APIs)."""
+"""Prompt -> validated tool calls, via the local vLLM server (OpenAI-compatible; no hosted APIs).
+
+TODO: superseded by prompting/ (call_tools with typed design ops); retire with the legacy scene."""
 
 import logging
 import os
@@ -8,6 +10,7 @@ from pydantic import ValidationError
 
 from scaenographia.placement.solver import CatalogItem
 from scaenographia.placement.tools import build_tools, parse_call
+from scaenographia.prompting.client import LLMError, make_client
 from scaenographia.scene.legacy import Scene
 
 log = logging.getLogger(__name__)
@@ -18,17 +21,6 @@ Compass: north is up on the plan (-y), south +y, east +x, west -x.
 Call one tool per requested change, in order. Use only the ids listed below.
 
 {summary}"""
-
-
-class LLMError(RuntimeError):
-    """The LLM was unreachable or produced unusable tool calls twice."""
-
-
-def make_client() -> OpenAI:
-    base_url = os.environ.get("LLM_BASE_URL", "http://127.0.0.1:8000/v1")
-    return OpenAI(
-        base_url=base_url, api_key="local-vllm-no-key", timeout=120, max_retries=0
-    )
 
 
 def scene_summary(scene: Scene) -> str:
