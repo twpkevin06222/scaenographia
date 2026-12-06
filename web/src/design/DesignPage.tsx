@@ -45,15 +45,18 @@ export function DesignPage({ projectId }: { projectId: string }) {
   const [meta, setMeta] = useState<ProjectMeta | null>(null);
   const [catalog, setCatalog] = useState<Record<string, api.CatalogItem>>({});
 
+  const reloadCatalog = () =>
+    void api
+      .loadCatalog()
+      .then(setCatalog)
+      .catch(() => setCatalog({})); // objects fall back to labelled boxes
+
   useEffect(() => {
     void d.init(projectId);
     loadMeta(projectId)
       .then(setMeta)
       .catch((e: unknown) => d.setError(String(e)));
-    api
-      .loadCatalog()
-      .then(setCatalog)
-      .catch(() => setCatalog({})); // objects fall back to labelled boxes
+    reloadCatalog();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
@@ -246,7 +249,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
           {d.variantId && (
             <section>
               <h3>Prompt</h3>
-              <PromptPanel projectId={projectId} />
+              <PromptPanel projectId={projectId} catalog={catalog} onCatalogChange={reloadCatalog} />
             </section>
           )}
           <section>

@@ -1,0 +1,63 @@
+# TRELLIS.2 (MIT) image -> 3D, isolated from the main env: its CUDA extensions and its newer
+# transformers (DINOv3) don't fit the main lock. The main env calls run.py as a subprocess stage
+# (file in, GLB out). Same torch and CUDA as the main env: torch 2.14.1+cu130, built for sm_120.
+[project]
+name = "trellis2-env"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch==2.14.1",
+    "torchvision",
+    "numpy",
+    "pillow",
+    "opencv-python-headless",
+    "easydict",
+    "trimesh",
+    "tqdm",
+    "zstandard",
+    "plyfile",
+    "safetensors",
+    "huggingface-hub",
+    "transformers>=4.56,<5",  # DINOv3ViTModel; TRELLIS.2 calls its 4.x internals
+    "kornia",
+    "timm",
+    "xformers>=0.0.36",
+    "mslk",  # sparse attention backend (flash_attn would need building)
+    "utils3d",
+    "nvdiffrast",
+    "cumesh",
+    "flex-gemm",
+    "o-voxel",
+]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+torchvision = { index = "pytorch-cu130" }
+mslk = { index = "pytorch-cu130" }  # xformers kernels; the PyPI one is an empty placeholder
+utils3d = { git = "https://github.com/EasternJournalist/utils3d.git", rev = "9a4eb15e4021b67b12c460c7057d642626897ec8" }
+nvdiffrast = { path = "src/nvdiffrast" }  # v0.4.0
+cumesh = { path = "src/cumesh" }
+flex-gemm = { path = "src/flex_gemm" }
+o-voxel = { path = "src/o-voxel" }
+# src/ is made by prepare_sources.sh: the pinned commits, built as C++20 (see there).
+
+# The extensions compile against this env's own torch, for the RTX 5090 only.
+[tool.uv.extra-build-dependencies]
+nvdiffrast = [{ requirement = "torch", match-runtime = true }, "ninja"]
+cumesh = [{ requirement = "torch", match-runtime = true }, "ninja"]
+flex-gemm = [{ requirement = "torch", match-runtime = true }, "ninja"]
+o-voxel = [{ requirement = "torch", match-runtime = true }, "ninja"]
+
+[tool.uv.extra-build-variables]
+nvdiffrast = { TORCH_CUDA_ARCH_LIST = "12.0", CUDA_HOME = "/usr/local/cuda-13.0", MAX_JOBS = "8" }
+cumesh = { TORCH_CUDA_ARCH_LIST = "12.0", CUDA_HOME = "/usr/local/cuda-13.0", MAX_JOBS = "8" }
+flex-gemm = { TORCH_CUDA_ARCH_LIST = "12.0", CUDA_HOME = "/usr/local/cuda-13.0", MAX_JOBS = "8" }
+o-voxel = { TORCH_CUDA_ARCH_LIST = "12.0", CUDA_HOME = "/usr/local/cuda-13.0", MAX_JOBS = "8" }

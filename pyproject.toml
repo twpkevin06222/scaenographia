@@ -40,12 +40,25 @@ name = "torch-scatter"
 version = "2.1.2"
 requires-dist = []
 
+# sam2 publishes only an sdist; declaring its metadata (from its setup.py, v1.1.0) saves
+# building it in an isolated env with a PyPI torch just to read its dependencies.
+[[tool.uv.dependency-metadata]]
+name = "sam2"
+version = "1.1.0"
+requires-dist = [
+    "torch>=2.5.1", "torchvision>=0.20.1", "numpy>=1.24.4", "tqdm>=4.66.1",
+    "hydra-core>=1.3.2", "iopath>=0.1.10", "pillow>=9.4.0",
+]
+
 [tool.uv.extra-build-dependencies]
 torch-scatter = [{ requirement = "torch", match-runtime = true }]
 gsplat = [{ requirement = "torch", match-runtime = true }, "ninja"]
+sam2 = [{ requirement = "torch", match-runtime = true }]
 
 [tool.uv.extra-build-variables]
 torch-scatter = { TORCH_CUDA_ARCH_LIST = "12.0", FORCE_CUDA = "1" }
+# sam2's CUDA extension only fills mask holes in video tracking, which image cutouts don't use.
+sam2 = { SAM2_BUILD_CUDA = "0" }
 gsplat = { TORCH_CUDA_ARCH_LIST = "12.0", CUDA_HOME = "/usr/local/cuda-13.0", MAX_JOBS = "8" }
 
 [[tool.uv.index]]
@@ -75,6 +88,13 @@ layout = [
     "spconv-cu126>=2.3.8",
     "timm>=1.0.31",
     "torch-scatter>=2.1.2",
+]
+objects = [
+    "fast-simplification>=0.1.7",
+    "sam2>=1.1.0",
+]
+retrieval = [
+    "open-clip-torch>=4.2.2",
 ]
 recon = [
     "torch>=2.14.1",

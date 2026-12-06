@@ -5,14 +5,12 @@ bbox (width dx along local x, depth dy along local y); its front faces local +y.
 local +x towards plan +y, so the front points at (-sin yaw, cos yaw).
 """
 
-import json
 import math
-from pathlib import Path
 
-from pydantic import BaseModel
 from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 
+from scaenographia.objects.catalog import CatalogItem, load_catalog  # noqa: F401 (re-exported)
 from scaenographia.placement.tools import (
     AddObject,
     DeleteObject,
@@ -21,7 +19,6 @@ from scaenographia.placement.tools import (
 )
 from scaenographia.scene.legacy import Room, Scene, SceneObject
 
-CATALOG = Path(__file__).resolve().parents[3] / "assets" / "catalog.json"
 COMPASS = {"n": (0.0, -1.0), "s": (0.0, 1.0), "e": (1.0, 0.0), "w": (-1.0, 0.0)}
 CORNER_DIRS = {
     "ne": (1.0, -1.0),
@@ -38,23 +35,6 @@ FACING_DISTANCES = (2.5, 2.0, 1.5, 1.2, 1.0, 0.8, 0.6)
 
 class PlacementError(ValueError):
     """The request is valid but the object cannot be placed; the message says why."""
-
-
-class CatalogItem(BaseModel):
-    glb: str
-    size: tuple[float, float, float]
-    # Gap in front of what it faces, for pieces that sit close (a coffee table before a sofa);
-    # without it, facing tries comfortable viewing distances, farthest first (a sofa before a TV).
-    facing_distance: float | None = None
-
-
-def load_catalog(path: Path = CATALOG) -> dict[str, CatalogItem]:
-    raw = json.loads(path.read_text())
-    return {
-        k: CatalogItem.model_validate(v)
-        for k, v in raw.items()
-        if not k.startswith("_")
-    }
 
 
 def front(yaw_deg: float) -> tuple[float, float]:

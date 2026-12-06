@@ -26,8 +26,10 @@ from rq.job import Job, JobStatus
 from scaenographia import scene_store, variant_store
 from scaenographia.design.ops import Op, OpError
 from scaenographia.design.variants import SceneDiff, Variant, diff, replay, resolve
+from scaenographia.objects.catalog import CatalogItem, load_catalog
+from scaenographia.objects.normalize import MODEL_EXTS
 from scaenographia.placement.client import LLMError, plan_edits
-from scaenographia.placement.solver import PlacementError, apply_calls, load_catalog
+from scaenographia.placement.solver import PlacementError, apply_calls
 from scaenographia.prompting.region import SpatialPrompt
 from scaenographia.prompting.resolvers import RegionPlan, plan_prompt
 from scaenographia.scene.legacy import Project, Scene, to_design
@@ -182,6 +184,31 @@ def upload_reference(root: ProjectDir, file: UploadFile) -> dict[str, Any]:
         "path": str(dest.relative_to(root)),
         "bytes": dest.stat().st_size,
     }
+
+
+@app.post("/projects/{project_id}/models", status_code=201)
+def upload_model(root: ProjectDir, file: UploadFile) -> dict[str, Any]:
+    """A bought or downloaded 3D model for the import_object stage. A .gltf must be
+    self-contained (embedded buffers and textures); prefer .glb."""
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in MODEL_EXTS:
+        raise HTTPException(
+            415,
+            f"unsupported model type {ext or '(none)'}; use one of {sorted(MODEL_EXTS)}",
+        )
+    name = f"{uuid.uuid4().hex[:12]}{ext}"
+    dest = root / "inputs" / "models" / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("wb") as out:
+        shutil.copyfileobj(file.file, out, CHUNK)
+    return {"file": name, "bytes": dest.stat().st_size}
+
+
+@app.get("/catalog")
+def get_catalog() -> dict[str, CatalogItem]:
+    """The furniture catalogue: curated entries plus this machine's (fetched, retrieved,
+    generated, imported). Files are under /assets/."""
+    return load_catalog()
 
 
 @app.get("/projects/{project_id}/references")

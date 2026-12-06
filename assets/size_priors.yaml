@@ -1,0 +1,36 @@
+# Typical sizes (metres) per catalogue category: w = width (across the front), d = depth,
+# h = height. The last fallback when a new object's size is neither typed, read off its reference
+# image, nor given by the region it is placed in.
+sofa: {w: 2.0, d: 0.9, h: 0.85}
+armchair: {w: 0.85, d: 0.85, h: 0.9}
+lounge_chair: {w: 0.85, d: 0.95, h: 0.95}
+coffee_table: {w: 1.1, d: 0.6, h: 0.42}
+side_table: {w: 0.5, d: 0.5, h: 0.55}
+console_table: {w: 1.2, d: 0.35, h: 0.78}
+tv_stand: {w: 1.6, d: 0.45, h: 0.5}
+dining_table: {w: 1.6, d: 0.9, h: 0.75}
+dining_chair: {w: 0.45, d: 0.52, h: 0.9}
+stool: {w: 0.4, d: 0.4, h: 0.45}
+bar_stool: {w: 0.45, d: 0.45, h: 0.75}
+bench: {w: 1.2, d: 0.4, h: 0.45}
+bed_double: {w: 1.6, d: 2.1, h: 1.0}
+bed_single: {w: 0.95, d: 2.05, h: 0.9}
+nightstand: {w: 0.5, d: 0.4, h: 0.55}
+wardrobe: {w: 1.2, d: 0.6, h: 2.1}
+dresser: {w: 1.2, d: 0.5, h: 0.8}
+cabinet: {w: 1.0, d: 0.45, h: 0.9}
+desk: {w: 1.4, d: 0.7, h: 0.75}
+office_chair: {w: 0.65, d: 0.65, h: 1.05}
+bookshelf: {w: 0.9, d: 0.35, h: 1.9}
+shelf: {w: 1.0, d: 0.3, h: 1.8}
+floor_lamp: {w: 0.4, d: 0.4, h: 1.6}
+table_lamp: {w: 0.3, d: 0.3, h: 0.5}
+pendant_lamp: {w: 0.5, d: 0.5, h: 0.6}
+plant: {w: 0.5, d: 0.5, h: 1.0}
+mirror: {w: 0.6, d: 0.05, h: 0.9}
+rug: {w: 2.0, d: 1.4, h: 0.01}
+screen: {w: 1.3, d: 0.4, h: 1.6}
+toilet: {w: 0.38, d: 0.68, h: 0.8}
+sink: {w: 0.6, d: 0.45, h: 0.85}
+bathtub: {w: 1.7, d: 0.75, h: 0.58}
+shower: {w: 0.9, d: 0.9, h: 2.0}

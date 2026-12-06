@@ -21,7 +21,7 @@ from scaenographia.design.ops import (
     SetRoomType,
 )
 from scaenographia.geometry.walls import from_shape
-from scaenographia.placement.solver import CatalogItem
+from scaenographia.objects.catalog import CatalogItem, categories, find_category
 from scaenographia.prompting.client import ToolCall, call_tools, user_message
 from scaenographia.prompting.context import house_summary, region_context
 from scaenographia.prompting.region import Region, SpatialPrompt, selection_region
@@ -453,7 +453,7 @@ def _extent(points: list[Point2], axis: Point2) -> tuple[float, float]:
 
 def _against_wall(
     args: PlaceObjectInRegion, r: ResolvedScene, g: BaseGeometry, room: DerivedRoom, size: tuple[float, float],
-    h: float, category: str,
+    h: float, category: str, asset_id: str | None,
 ) -> list[Candidate]:  # fmt: skip
     c = g.centroid
     options = []
@@ -495,8 +495,8 @@ def _against_wall(
         anchor = WallAnchor(
             room_id=room.id, wall_id=w.id, side=side, offset_m=round((t0 + t1) / 2, 3)
         )
-        obj = SceneObject(id=_id("obj"), category=category, anchor=anchor, dims=Dims(w=dims[0], d=dims[1], h=h),
-                          source="prompt")  # fmt: skip
+        obj = SceneObject(id=_id("obj"), category=category, asset_id=asset_id, anchor=anchor,
+                          dims=Dims(w=dims[0], d=dims[1], h=h), source="prompt")  # fmt: skip
         out.append(
             Candidate(
                 label=f"{category} against {w.kind} wall {w.id}",
@@ -532,29 +532,61 @@ def _front(
     return _unit((c.x, c.y), target)
 
 
+def reference_objects(
+    catalog: dict[str, CatalogItem], reference_image_ids: list[str]
+) -> dict[str, CatalogItem]:
+    """Catalogue objects made from these reference images (in the reference viewer)."""
+    return {
+        k: v
+        for k, v in catalog.items()
+        if v.provenance
+        and v.provenance.reference_image
+        and v.provenance.reference_image.rsplit("/", 1)[-1] in reference_image_ids
+    }
+
+
+def _catalog_item(
+    args: PlaceObjectInRegion, catalog: dict[str, CatalogItem]
+) -> tuple[str | None, str, CatalogItem]:
+    """(asset id, category, entry) for a reference object or a category."""
+    ref = args.reference_object_id
+    if ref is not None:
+        # the LLM may name the object, or the reference image it was made from
+        hits = (
+            {ref: catalog[ref]} if ref in catalog else reference_objects(catalog, [ref])
+        )
+        if not hits:
+            raise ResolveError(
+                "no object has been made from that reference image yet: cut it out in "
+                "the reference viewer first"
+            )
+        asset_id, item = next(iter(hits.items()))
+        return asset_id, item.category or asset_id, item
+    if args.category is None:
+        raise ResolveError("name a category or attach a reference object")
+    found = find_category(catalog, args.category)
+    if found is None:
+        raise ResolveError(
+            f"unknown category {args.category!r}; known: {', '.join(categories(catalog))}"
+        )
+    asset_id, item = found
+    return (asset_id if asset_id != args.category else None), args.category, item
+
+
 def place_object(
     args: PlaceObjectInRegion,
     r: ResolvedScene,
     region: Region,
     catalog: dict[str, CatalogItem],
 ) -> list[Candidate]:
-    if args.category is None:
-        # TODO(prompt 7): reference image -> segment -> VLM -> retrieve/generate an object.
-        raise ResolveError(
-            "turning a reference image into an object is not available yet; name a category"
-        )
-    item = catalog.get(args.category)
-    if item is None:
-        raise ResolveError(
-            f"unknown category {args.category!r}; known: {', '.join(sorted(catalog))}"
-        )
+    asset_id, category, item = _catalog_item(args, catalog)
     g = region.geometry()
     if isinstance(g, LineString):
         raise ResolveError("draw a box, lasso or point to place an object")
     room = _room_at(r, g.centroid)
     size = (item.size[0], item.size[1])
     if args.against_wall is not None:
-        return _against_wall(args, r, g, room, size, item.size[2], args.category)
+        return _against_wall(args, r, g, room, size, item.size[2], category, asset_id)
 
     c = g.centroid
     f = _front(args, r, room, c)
@@ -585,11 +617,11 @@ def place_object(
     anchor = RoomAnchor(
         room_id=room.id, u=round(u, 4), v=round(v, 4), yaw=round(yaw, 2)
     )
-    obj = SceneObject(id=_id("obj"), category=args.category, anchor=anchor,
+    obj = SceneObject(id=_id("obj"), category=category, asset_id=asset_id, anchor=anchor,
                       dims=Dims(w=w, d=d, h=item.size[2]), source="prompt")  # fmt: skip
     return [
         Candidate(
-            label=f"{args.category} {w:.2f} x {d:.2f} m in {room.label}",
+            label=f"{category} {w:.2f} x {d:.2f} m in {room.label}",
             ops=[PlaceObject(object=obj)],
         )
     ]
@@ -633,16 +665,24 @@ def plan_prompt(
     scene. Calls are resolved independently; their ops apply in order."""
     region = prompt.region or selection_region(r, prompt.selected_ids)
     g = region.geometry()
-    categories = ", ".join(sorted(catalog))
+    refs = reference_objects(catalog, prompt.reference_image_ids)
+    made = "".join(
+        f"\n- {k}: {v.category or k}, {v.size[0]:.2f} x {v.size[1]:.2f} x {v.size[2]:.2f} m"
+        for k, v in refs.items()
+    )
+    context = region_context(r, g, prompt.selected_ids)
+    if made:
+        context += (
+            f"\nObjects made from the attached images (use reference_object_id):{made}"
+        )
     messages = [
         {
             "role": "system",
-            "content": SYSTEM.format(categories=categories, house=house_summary(r)),
+            "content": SYSTEM.format(
+                categories=", ".join(categories(catalog)), house=house_summary(r)
+            ),
         },
-        user_message(
-            f"{prompt.text}\n\n{region_context(r, g, prompt.selected_ids)}",
-            list(images),
-        ),
+        user_message(f"{prompt.text}\n\n{context}", list(images)),
     ]
     plans = []
     for call in call_tools(messages, TOOLS, client):

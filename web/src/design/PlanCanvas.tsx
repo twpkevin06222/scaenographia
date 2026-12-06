@@ -52,6 +52,14 @@ type Props = {
 
 /** The SVG plan: draws the resolved scene (and the ghost of a pending edit) and turns pointer
  * input into ops. */
+/** The object's own asset's symbol, else its category's: the curated entry keyed by the
+ * category, else any entry of that category. */
+function symbolFor(catalog: Record<string, CatalogItem>, assetId: string | null, category: string) {
+  const own = assetId ? catalog[assetId] : undefined;
+  const cat = catalog[category] ?? Object.values(catalog).find((c) => c.category === category);
+  return (own ?? cat)?.symbol ?? undefined;
+}
+
 export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   const {
     resolved,
@@ -364,7 +372,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         {r.scene.objects.map((obj) => {
           const pose = r.poses[obj.id];
           if (!pose) return null;
-          const symbol = catalog[obj.category]?.symbol;
+          const symbol = symbolFor(catalog, obj.asset_id, obj.category);
           const { w, d } = obj.dims;
           return (
             <g

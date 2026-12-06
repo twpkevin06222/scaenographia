@@ -85,6 +85,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Model
+         * @description A bought or downloaded 3D model for the import_object stage. A .gltf must be
+         *     self-contained (embedded buffers and textures); prefer .glb.
+         */
+        post: operations["upload_model_projects__project_id__models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Catalog
+         * @description The furniture catalogue: curated entries plus this machine's (fetched, retrieved,
+         *     generated, imported). Files are under /assets/.
+         */
+        get: operations["get_catalog_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/video": {
         parameters: {
             query?: never;
@@ -665,6 +707,11 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_upload_model_projects__project_id__models_post */
+        Body_upload_model_projects__project_id__models_post: {
+            /** File */
+            file: string;
+        };
         /** Body_upload_reference_projects__project_id__references_post */
         Body_upload_reference_projects__project_id__references_post: {
             /** File */
@@ -729,6 +776,36 @@ export interface components {
              * @description Video frame for each trajectory point.
              */
             frame_index: number[];
+        };
+        /** CatalogItem */
+        CatalogItem: {
+            /** Glb */
+            glb: string;
+            /** Size */
+            size: [
+                number,
+                number,
+                number
+            ];
+            /** Facing Distance */
+            facing_distance?: number | null;
+            /** Category */
+            category?: string | null;
+            /** Symbol */
+            symbol?: string | null;
+            /** Thumbnail */
+            thumbnail?: string | null;
+            /** Style Tags */
+            style_tags?: string[];
+            /**
+             * Source
+             * @default curated
+             * @enum {string}
+             */
+            source: "curated" | "retrieved" | "generated" | "imported";
+            provenance?: components["schemas"]["Provenance"] | null;
+            /** Licence */
+            licence?: string | null;
         };
         /** Changes */
         Changes: {
@@ -1024,6 +1101,19 @@ export interface components {
             scene: components["schemas"]["scaenographia__scene__legacy__Scene-Output"];
             /** Applied */
             applied: string[];
+        };
+        /** Provenance */
+        Provenance: {
+            /** Reference Image */
+            reference_image?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Seed */
+            seed?: number | null;
+            /** Retrieved From */
+            retrieved_from?: string | null;
+            /** Score */
+            score?: number | null;
         };
         /** Region */
         Region: {
@@ -2377,6 +2467,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_model_projects__project_id__models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_model_projects__project_id__models_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_catalog_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["CatalogItem"];
+                    };
                 };
             };
         };
