@@ -188,7 +188,7 @@ def layout(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     """recon/points.ply + poses.json -> layout/points_z_up.ply (gravity-aligned, metres) and
     layout/layout.json (walls, doors, windows, boxes) with SpatialLM.
     Params: camera_height (m, default 1.5) or metres_per_unit, detect_type (all|arch|object),
-    categories, seed (default 0), max_points (default 300,000; SpatialLM's VRAM grows with it)."""
+    categories, seed (default 1), max_points (default 300,000; SpatialLM's VRAM grows with it)."""
     root = project_dir(project_id)
     ply, poses = root / "recon" / "points.ply", root / "recon" / "poses.json"
     if not (ply.exists() and poses.exists()):
@@ -212,7 +212,8 @@ def layout(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     report(0.2, "SpatialLM")
     tokenizer, model = models.get("spatiallm", spatiallm_layout.load_model)
     detect_type = params.get("detect_type", "all")
-    seed = int(params.get("seed", 0))
+    # 1, not 0: on the bottom-floor retake, seed 0 cut the front wall short and failed registration.
+    seed = int(params.get("seed", 1))
     result, text, n_points, used_seed = spatiallm_layout.detect(
         tokenizer,
         model,
