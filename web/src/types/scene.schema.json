@@ -1,55 +1,415 @@
 {
   "$defs": {
-    "Capture": {
+    "AddAnnotation": {
       "additionalProperties": false,
       "properties": {
-        "T_video_to_plan": {
-          "items": {
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 4,
-            "minItems": 4,
-            "type": "array"
-          },
-          "maxItems": 4,
-          "minItems": 4,
-          "type": "array"
+        "op": {
+          "const": "add_annotation",
+          "default": "add_annotation",
+          "type": "string"
         },
-        "trajectory": {
-          "description": "Camera path as [x, y, t].",
-          "items": {
-            "maxItems": 3,
-            "minItems": 3,
-            "items": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "number"
-              },
-              {
-                "type": "number"
-              }
-            ],
-            "type": "array"
-          },
-          "type": "array"
-        },
-        "frame_index": {
-          "description": "Video frame for each trajectory point.",
-          "items": {
-            "type": "integer"
-          },
-          "type": "array"
+        "annotation": {
+          "$ref": "#/$defs/Annotation"
         }
       },
       "required": [
-        "T_video_to_plan",
-        "trajectory",
-        "frame_index"
+        "op",
+        "annotation"
       ],
-      "title": "Capture",
+      "title": "AddAnnotation",
+      "type": "object"
+    },
+    "AddOpening": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "add_opening",
+          "default": "add_opening",
+          "type": "string"
+        },
+        "opening": {
+          "$ref": "#/$defs/Opening"
+        }
+      },
+      "required": [
+        "op",
+        "opening"
+      ],
+      "title": "AddOpening",
+      "type": "object"
+    },
+    "AddRoom": {
+      "additionalProperties": false,
+      "description": "Name a space: a seed point, e.g. for the \"other\" room a new wall split off.",
+      "properties": {
+        "op": {
+          "const": "add_room",
+          "default": "add_room",
+          "type": "string"
+        },
+        "room": {
+          "$ref": "#/$defs/Room"
+        }
+      },
+      "required": [
+        "op",
+        "room"
+      ],
+      "title": "AddRoom",
+      "type": "object"
+    },
+    "AddWall": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "add_wall",
+          "default": "add_wall",
+          "type": "string"
+        },
+        "wall": {
+          "$ref": "#/$defs/Wall"
+        }
+      },
+      "required": [
+        "op",
+        "wall"
+      ],
+      "title": "AddWall",
+      "type": "object"
+    },
+    "Annotation": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "position": {
+          "maxItems": 2,
+          "minItems": 2,
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "text": {
+          "type": "string"
+        },
+        "status": {
+          "default": "open",
+          "enum": [
+            "open",
+            "resolved"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "position",
+        "text",
+        "status"
+      ],
+      "title": "Annotation",
+      "type": "object"
+    },
+    "DerivedRoom": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "living",
+            "dining",
+            "kitchen",
+            "bedroom",
+            "bathroom",
+            "toilet",
+            "study",
+            "entry",
+            "corridor",
+            "laundry",
+            "balcony",
+            "storage",
+            "other"
+          ],
+          "type": "string"
+        },
+        "seed": {
+          "maxItems": 2,
+          "minItems": 2,
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "polygon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shape"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Face of the wall centrelines the seed lands in; None if in none."
+        },
+        "area": {
+          "type": "number"
+        },
+        "auto": {
+          "description": "A face no seed claimed, given an id of its own.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "type",
+        "seed",
+        "polygon",
+        "area",
+        "auto"
+      ],
+      "title": "DerivedRoom",
+      "type": "object"
+    },
+    "Dims": {
+      "additionalProperties": false,
+      "description": "Object box: w along its local x, d along its local y (front faces +y), h up.",
+      "properties": {
+        "w": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "d": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "w",
+        "d",
+        "h"
+      ],
+      "title": "Dims",
+      "type": "object"
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "door_swing_blocked",
+            "walkway_narrow",
+            "object_overlaps_wall",
+            "object_overlap",
+            "object_outside_room",
+            "window_blocked",
+            "structural_wall_edited",
+            "structural_wall_removed",
+            "room_seed_outside",
+            "room_seed_shared",
+            "anchor_wall_missing",
+            "anchor_room_missing",
+            "anchor_off_wall",
+            "opening_off_wall"
+          ],
+          "type": "string"
+        },
+        "severity": {
+          "default": "warning",
+          "enum": [
+            "warning",
+            "error"
+          ],
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "ids": {
+          "description": "Walls, openings, rooms or objects involved.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where to show it on the plan."
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "message",
+        "ids",
+        "at"
+      ],
+      "title": "Issue",
+      "type": "object"
+    },
+    "Light": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Light",
+      "type": "object"
+    },
+    "Material": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Material",
+      "type": "object"
+    },
+    "MoveObject": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "move_object",
+          "default": "move_object",
+          "type": "string"
+        },
+        "object_id": {
+          "type": "string"
+        },
+        "anchor": {
+          "discriminator": {
+            "mapping": {
+              "room": "#/$defs/RoomAnchor",
+              "wall": "#/$defs/WallAnchor"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/WallAnchor"
+            },
+            {
+              "$ref": "#/$defs/RoomAnchor"
+            }
+          ]
+        }
+      },
+      "required": [
+        "op",
+        "object_id",
+        "anchor"
+      ],
+      "title": "MoveObject",
+      "type": "object"
+    },
+    "MoveWall": {
+      "additionalProperties": false,
+      "description": "Move one or both ends. Walls that met the moved ends follow them; walls that butted\ninto the wall's side are extended or trimmed to its new line.",
+      "properties": {
+        "op": {
+          "const": "move_wall",
+          "default": "move_wall",
+          "type": "string"
+        },
+        "wall_id": {
+          "type": "string"
+        },
+        "a": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "b": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "op",
+        "wall_id",
+        "a",
+        "b"
+      ],
+      "title": "MoveWall",
       "type": "object"
     },
     "Opening": {
@@ -64,12 +424,15 @@
         "type": {
           "enum": [
             "door",
-            "window"
+            "sliding",
+            "pocket",
+            "window",
+            "archway"
           ],
           "type": "string"
         },
         "offset": {
-          "description": "Distance from wall.a to the opening's near edge.",
+          "description": "Distance along the wall from wall.a to the near jamb.",
           "minimum": 0,
           "type": "number"
         },
@@ -86,6 +449,24 @@
           "description": "Height of the opening's bottom above the floor.",
           "minimum": 0,
           "type": "number"
+        },
+        "hinge_side": {
+          "default": "left",
+          "description": "Standing on the side the door swings into, facing the wall: the jamb the leaf hangs on.",
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        },
+        "opens": {
+          "default": "in",
+          "description": "in: swings to the wall's left side (left of a->b); out: to its right.",
+          "enum": [
+            "in",
+            "out"
+          ],
+          "type": "string"
         }
       },
       "required": [
@@ -95,13 +476,303 @@
         "offset",
         "width",
         "height",
-        "sill"
+        "sill",
+        "hinge_side",
+        "opens"
       ],
       "title": "Opening",
       "type": "object"
     },
+    "OpeningGeometry": {
+      "additionalProperties": false,
+      "properties": {
+        "opening_id": {
+          "type": "string"
+        },
+        "wall_id": {
+          "type": "string"
+        },
+        "a": {
+          "description": "Jamb nearer wall.a, on the centreline.",
+          "maxItems": 2,
+          "minItems": 2,
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "b": {
+          "maxItems": 2,
+          "minItems": 2,
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "swing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Swing"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Hinged doors only."
+        }
+      },
+      "required": [
+        "opening_id",
+        "wall_id",
+        "a",
+        "b",
+        "swing"
+      ],
+      "title": "OpeningGeometry",
+      "type": "object"
+    },
+    "PlaceObject": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "place_object",
+          "default": "place_object",
+          "type": "string"
+        },
+        "object": {
+          "$ref": "#/$defs/SceneObject"
+        }
+      },
+      "required": [
+        "op",
+        "object"
+      ],
+      "title": "PlaceObject",
+      "type": "object"
+    },
+    "Pose": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "yaw": {
+          "description": "Degrees CCW; the object's front faces this rotated +y.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "yaw"
+      ],
+      "title": "Pose",
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "scene": {
+          "$ref": "#/$defs/Scene"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "scene"
+      ],
+      "title": "Project",
+      "type": "object"
+    },
+    "RemoveObject": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "remove_object",
+          "default": "remove_object",
+          "type": "string"
+        },
+        "object_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "object_id"
+      ],
+      "title": "RemoveObject",
+      "type": "object"
+    },
+    "RemoveOpening": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "remove_opening",
+          "default": "remove_opening",
+          "type": "string"
+        },
+        "opening_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "opening_id"
+      ],
+      "title": "RemoveOpening",
+      "type": "object"
+    },
+    "RemoveWall": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "remove_wall",
+          "default": "remove_wall",
+          "type": "string"
+        },
+        "wall_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "wall_id"
+      ],
+      "title": "RemoveWall",
+      "type": "object"
+    },
+    "RenameRoom": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "rename_room",
+          "default": "rename_room",
+          "type": "string"
+        },
+        "room_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "room_id",
+        "label"
+      ],
+      "title": "RenameRoom",
+      "type": "object"
+    },
+    "ResizeObject": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "resize_object",
+          "default": "resize_object",
+          "type": "string"
+        },
+        "object_id": {
+          "type": "string"
+        },
+        "dims": {
+          "$ref": "#/$defs/Dims"
+        }
+      },
+      "required": [
+        "op",
+        "object_id",
+        "dims"
+      ],
+      "title": "ResizeObject",
+      "type": "object"
+    },
+    "ResolvedScene": {
+      "additionalProperties": false,
+      "properties": {
+        "scene": {
+          "$ref": "#/$defs/Scene"
+        },
+        "rooms": {
+          "items": {
+            "$ref": "#/$defs/DerivedRoom"
+          },
+          "type": "array"
+        },
+        "poses": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Pose"
+          },
+          "description": "Object id -> pose; missing if unresolvable.",
+          "type": "object"
+        },
+        "walls": {
+          "items": {
+            "$ref": "#/$defs/WallGeometry"
+          },
+          "type": "array"
+        },
+        "plan_outline": {
+          "description": "Union of all wall outlines.",
+          "items": {
+            "$ref": "#/$defs/Shape"
+          },
+          "type": "array"
+        },
+        "openings": {
+          "items": {
+            "$ref": "#/$defs/OpeningGeometry"
+          },
+          "type": "array"
+        },
+        "meshes": {
+          "items": {
+            "$ref": "#/$defs/WallMesh"
+          },
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/Issue"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "scene",
+        "rooms",
+        "poses",
+        "walls",
+        "plan_outline",
+        "openings",
+        "meshes",
+        "warnings"
+      ],
+      "title": "ResolvedScene",
+      "type": "object"
+    },
     "Room": {
       "additionalProperties": false,
+      "description": "A room is a seed point; its polygon is the wall face the seed lands in.",
       "properties": {
         "id": {
           "type": "string"
@@ -109,30 +780,105 @@
         "label": {
           "type": "string"
         },
-        "polygon": {
-          "items": {
-            "maxItems": 2,
-            "minItems": 2,
-            "items": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "number"
-              }
-            ],
-            "type": "array"
-          },
-          "minItems": 3,
+        "type": {
+          "default": "other",
+          "enum": [
+            "living",
+            "dining",
+            "kitchen",
+            "bedroom",
+            "bathroom",
+            "toilet",
+            "study",
+            "entry",
+            "corridor",
+            "laundry",
+            "balcony",
+            "storage",
+            "other"
+          ],
+          "type": "string"
+        },
+        "seed": {
+          "maxItems": 2,
+          "minItems": 2,
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
           "type": "array"
         }
       },
       "required": [
         "id",
         "label",
-        "polygon"
+        "type",
+        "seed"
       ],
       "title": "Room",
+      "type": "object"
+    },
+    "RoomAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "room",
+          "default": "room",
+          "type": "string"
+        },
+        "room_id": {
+          "type": "string"
+        },
+        "u": {
+          "description": "0..1 across the room's x extent.",
+          "type": "number"
+        },
+        "v": {
+          "description": "0..1 across the room's y extent.",
+          "type": "number"
+        },
+        "yaw": {
+          "default": 0.0,
+          "description": "Degrees CCW; 0 faces plan +y.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "room_id",
+        "u",
+        "v",
+        "yaw"
+      ],
+      "title": "RoomAnchor",
+      "type": "object"
+    },
+    "RotateObject": {
+      "additionalProperties": false,
+      "description": "Set the rotation: relative to the wall for wall anchors, absolute for room anchors.",
+      "properties": {
+        "op": {
+          "const": "rotate_object",
+          "default": "rotate_object",
+          "type": "string"
+        },
+        "object_id": {
+          "type": "string"
+        },
+        "yaw": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "op",
+        "object_id",
+        "yaw"
+      ],
+      "title": "RotateObject",
       "type": "object"
     },
     "Scene": {
@@ -142,6 +888,10 @@
           "const": "m",
           "default": "m",
           "type": "string"
+        },
+        "north_deg": {
+          "default": 0.0,
+          "type": "number"
         },
         "walls": {
           "items": {
@@ -161,20 +911,33 @@
           },
           "type": "array"
         },
-        "capture": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Capture"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
         "objects": {
           "items": {
             "$ref": "#/$defs/SceneObject"
+          },
+          "type": "array"
+        },
+        "annotations": {
+          "items": {
+            "$ref": "#/$defs/Annotation"
+          },
+          "type": "array"
+        },
+        "materials": {
+          "items": {
+            "$ref": "#/$defs/Material"
+          },
+          "type": "array"
+        },
+        "styles": {
+          "items": {
+            "$ref": "#/$defs/StyleSpec"
+          },
+          "type": "array"
+        },
+        "lights": {
+          "items": {
+            "$ref": "#/$defs/Light"
           },
           "type": "array"
         },
@@ -185,11 +948,15 @@
       },
       "required": [
         "units",
+        "north_deg",
         "walls",
         "openings",
         "rooms",
-        "capture",
         "objects",
+        "annotations",
+        "materials",
+        "styles",
+        "lights",
         "version"
       ],
       "title": "Scene",
@@ -197,6 +964,7 @@
     },
     "SceneObject": {
       "additionalProperties": false,
+      "description": "Its pose is derived from the anchor (which also holds its rotation), so it follows\nwall edits.",
       "properties": {
         "id": {
           "type": "string"
@@ -204,7 +972,7 @@
         "category": {
           "type": "string"
         },
-        "asset": {
+        "asset_id": {
           "anyOf": [
             {
               "type": "string"
@@ -215,62 +983,32 @@
           ],
           "default": null
         },
-        "room_id": {
-          "anyOf": [
+        "anchor": {
+          "discriminator": {
+            "mapping": {
+              "room": "#/$defs/RoomAnchor",
+              "wall": "#/$defs/WallAnchor"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
             {
-              "type": "string"
+              "$ref": "#/$defs/WallAnchor"
             },
             {
-              "type": "null"
+              "$ref": "#/$defs/RoomAnchor"
             }
-          ],
-          "default": null
+          ]
         },
-        "pos": {
-          "maxItems": 3,
-          "minItems": 3,
-          "items": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "number"
-            },
-            {
-              "type": "number"
-            }
-          ],
-          "type": "array"
-        },
-        "yaw_deg": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "bbox": {
-          "description": "Box size (dx, dy, dz) in metres.",
-          "maxItems": 3,
-          "minItems": 3,
-          "items": [
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            },
-            {
-              "exclusiveMinimum": 0,
-              "type": "number"
-            }
-          ],
-          "type": "array"
+        "dims": {
+          "$ref": "#/$defs/Dims"
         },
         "source": {
           "enum": [
             "plan",
-            "video",
-            "prompt"
+            "prompt",
+            "reference",
+            "solver"
           ],
           "type": "string"
         }
@@ -278,14 +1016,501 @@
       "required": [
         "id",
         "category",
-        "asset",
-        "room_id",
-        "pos",
-        "yaw_deg",
-        "bbox",
+        "asset_id",
+        "anchor",
+        "dims",
         "source"
       ],
       "title": "SceneObject",
+      "type": "object"
+    },
+    "SetNorth": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "set_north",
+          "default": "set_north",
+          "type": "string"
+        },
+        "deg": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "op",
+        "deg"
+      ],
+      "title": "SetNorth",
+      "type": "object"
+    },
+    "SetRoomType": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "set_room_type",
+          "default": "set_room_type",
+          "type": "string"
+        },
+        "room_id": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "living",
+            "dining",
+            "kitchen",
+            "bedroom",
+            "bathroom",
+            "toilet",
+            "study",
+            "entry",
+            "corridor",
+            "laundry",
+            "balcony",
+            "storage",
+            "other"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "room_id",
+        "type"
+      ],
+      "title": "SetRoomType",
+      "type": "object"
+    },
+    "SetWallKind": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "set_wall_kind",
+          "default": "set_wall_kind",
+          "type": "string"
+        },
+        "wall_id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "exterior",
+            "structural",
+            "partition",
+            "half_wall",
+            "glass"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "wall_id",
+        "kind"
+      ],
+      "title": "SetWallKind",
+      "type": "object"
+    },
+    "Shape": {
+      "additionalProperties": false,
+      "description": "A polygon: CCW exterior ring and CW holes, not closed (last point != first).",
+      "properties": {
+        "exterior": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "items": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "holes": {
+          "items": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "exterior",
+        "holes"
+      ],
+      "title": "Shape",
+      "type": "object"
+    },
+    "StyleSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "StyleSpec",
+      "type": "object"
+    },
+    "Swing": {
+      "additionalProperties": false,
+      "properties": {
+        "hinge": {
+          "maxItems": 2,
+          "minItems": 2,
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "radius": {
+          "type": "number"
+        },
+        "start_deg": {
+          "description": "Arc runs CCW from start_deg to end_deg.",
+          "type": "number"
+        },
+        "end_deg": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "hinge",
+        "radius",
+        "start_deg",
+        "end_deg"
+      ],
+      "title": "Swing",
+      "type": "object"
+    },
+    "UpdateAnnotation": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "update_annotation",
+          "default": "update_annotation",
+          "type": "string"
+        },
+        "annotation_id": {
+          "type": "string"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "open",
+                "resolved"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "op",
+        "annotation_id",
+        "position",
+        "text",
+        "status"
+      ],
+      "title": "UpdateAnnotation",
+      "type": "object"
+    },
+    "UpdateOpening": {
+      "additionalProperties": false,
+      "description": "Change the given fields; fields left out stay as they are.",
+      "properties": {
+        "op": {
+          "const": "update_opening",
+          "default": "update_opening",
+          "type": "string"
+        },
+        "opening_id": {
+          "type": "string"
+        },
+        "wall_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "type": {
+          "anyOf": [
+            {
+              "enum": [
+                "door",
+                "sliding",
+                "pocket",
+                "window",
+                "archway"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "offset": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sill": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hinge_side": {
+          "anyOf": [
+            {
+              "enum": [
+                "left",
+                "right"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "opens": {
+          "anyOf": [
+            {
+              "enum": [
+                "in",
+                "out"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "op",
+        "opening_id",
+        "wall_id",
+        "type",
+        "offset",
+        "width",
+        "height",
+        "sill",
+        "hinge_side",
+        "opens"
+      ],
+      "title": "UpdateOpening",
+      "type": "object"
+    },
+    "Variant": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "base_version": {
+          "type": "integer"
+        },
+        "ops": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "add_annotation": "#/$defs/AddAnnotation",
+                "add_opening": "#/$defs/AddOpening",
+                "add_room": "#/$defs/AddRoom",
+                "add_wall": "#/$defs/AddWall",
+                "move_object": "#/$defs/MoveObject",
+                "move_wall": "#/$defs/MoveWall",
+                "place_object": "#/$defs/PlaceObject",
+                "remove_object": "#/$defs/RemoveObject",
+                "remove_opening": "#/$defs/RemoveOpening",
+                "remove_wall": "#/$defs/RemoveWall",
+                "rename_room": "#/$defs/RenameRoom",
+                "resize_object": "#/$defs/ResizeObject",
+                "rotate_object": "#/$defs/RotateObject",
+                "set_north": "#/$defs/SetNorth",
+                "set_room_type": "#/$defs/SetRoomType",
+                "set_wall_kind": "#/$defs/SetWallKind",
+                "update_annotation": "#/$defs/UpdateAnnotation",
+                "update_opening": "#/$defs/UpdateOpening"
+              },
+              "propertyName": "op"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/SetRoomType"
+              },
+              {
+                "$ref": "#/$defs/RenameRoom"
+              },
+              {
+                "$ref": "#/$defs/AddRoom"
+              },
+              {
+                "$ref": "#/$defs/SetNorth"
+              },
+              {
+                "$ref": "#/$defs/AddWall"
+              },
+              {
+                "$ref": "#/$defs/MoveWall"
+              },
+              {
+                "$ref": "#/$defs/RemoveWall"
+              },
+              {
+                "$ref": "#/$defs/SetWallKind"
+              },
+              {
+                "$ref": "#/$defs/AddOpening"
+              },
+              {
+                "$ref": "#/$defs/UpdateOpening"
+              },
+              {
+                "$ref": "#/$defs/RemoveOpening"
+              },
+              {
+                "$ref": "#/$defs/PlaceObject"
+              },
+              {
+                "$ref": "#/$defs/MoveObject"
+              },
+              {
+                "$ref": "#/$defs/RotateObject"
+              },
+              {
+                "$ref": "#/$defs/ResizeObject"
+              },
+              {
+                "$ref": "#/$defs/RemoveObject"
+              },
+              {
+                "$ref": "#/$defs/AddAnnotation"
+              },
+              {
+                "$ref": "#/$defs/UpdateAnnotation"
+              }
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "base_version",
+        "ops"
+      ],
+      "title": "Variant",
       "type": "object"
     },
     "Wall": {
@@ -327,6 +1552,17 @@
         "height": {
           "exclusiveMinimum": 0,
           "type": "number"
+        },
+        "kind": {
+          "default": "partition",
+          "enum": [
+            "exterior",
+            "structural",
+            "partition",
+            "half_wall",
+            "glass"
+          ],
+          "type": "string"
         }
       },
       "required": [
@@ -334,29 +1570,137 @@
         "a",
         "b",
         "thickness",
-        "height"
+        "height",
+        "kind"
       ],
       "title": "Wall",
+      "type": "object"
+    },
+    "WallAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "wall",
+          "default": "wall",
+          "type": "string"
+        },
+        "room_id": {
+          "type": "string"
+        },
+        "wall_id": {
+          "type": "string"
+        },
+        "side": {
+          "description": "Side of the wall, looking from a to b.",
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        },
+        "offset_m": {
+          "description": "Distance from wall.a to the object's centre, along the wall.",
+          "type": "number"
+        },
+        "distance_from_wall_m": {
+          "default": 0.0,
+          "description": "Gap between the wall face and the object's back.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "yaw_rel": {
+          "default": 0.0,
+          "description": "Degrees CCW from facing straight out of the wall.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "room_id",
+        "wall_id",
+        "side",
+        "offset_m",
+        "distance_from_wall_m",
+        "yaw_rel"
+      ],
+      "title": "WallAnchor",
+      "type": "object"
+    },
+    "WallGeometry": {
+      "additionalProperties": false,
+      "properties": {
+        "wall_id": {
+          "type": "string"
+        },
+        "footprint": {
+          "$ref": "#/$defs/Shape",
+          "description": "Plan outline with its joins, before openings."
+        },
+        "outline": {
+          "description": "Footprint with the openings cut out.",
+          "items": {
+            "$ref": "#/$defs/Shape"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "wall_id",
+        "footprint",
+        "outline"
+      ],
+      "title": "WallGeometry",
+      "type": "object"
+    },
+    "WallMesh": {
+      "additionalProperties": false,
+      "description": "Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z).",
+      "properties": {
+        "wall_id": {
+          "type": "string"
+        },
+        "vertices": {
+          "description": "Flat x, y, z triples.",
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "faces": {
+          "description": "Flat vertex-index triples, CCW seen from outside.",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "wall_id",
+        "vertices",
+        "faces"
+      ],
+      "title": "WallMesh",
       "type": "object"
     }
   },
   "additionalProperties": false,
+  "description": "Root that pulls every type the web app reads into one schema.",
   "properties": {
-    "id": {
-      "type": "string"
+    "project": {
+      "$ref": "#/$defs/Project"
     },
-    "name": {
-      "type": "string"
+    "resolved": {
+      "$ref": "#/$defs/ResolvedScene"
     },
-    "scene": {
-      "$ref": "#/$defs/Scene"
+    "variant": {
+      "$ref": "#/$defs/Variant"
     }
   },
   "required": [
-    "id",
-    "name",
-    "scene"
+    "project",
+    "resolved",
+    "variant"
   ],
-  "title": "Project",
+  "title": "SceneTypes",
   "type": "object"
 }

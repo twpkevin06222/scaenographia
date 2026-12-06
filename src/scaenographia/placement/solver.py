@@ -19,7 +19,7 @@ from scaenographia.placement.tools import (
     MoveObject,
     RotateObject,
 )
-from scaenographia.scene import Room, Scene, SceneObject
+from scaenographia.scene.legacy import Room, Scene, SceneObject
 
 CATALOG = Path(__file__).resolve().parents[3] / "assets" / "catalog.json"
 COMPASS = {"n": (0.0, -1.0), "s": (0.0, 1.0), "e": (1.0, 0.0), "w": (-1.0, 0.0)}

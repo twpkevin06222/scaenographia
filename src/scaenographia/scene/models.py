@@ -1,22 +1,39 @@
-"""Scene graph: the single source of truth for a reconstructed house.
+"""Scene model: the canonical, as-built house plus whatever ops have changed.
 
-Units are metres. Plan coordinates are (x, y) with z up; the viewer maps plan (x, y) to
-three.js (x, z).
+Units are metres. Plan coordinates are (x, y); three.js maps plan (x, y) to world (x, z).
+Walls (with their openings) and room seed points are canonical; room polygons, object poses
+and wall geometry are derived (see scene/resolved.py and design/).
 """
 
 import math
 from collections import Counter
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from shapely.geometry import Polygon
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Point2 = tuple[float, float]
-Point3 = tuple[float, float, float]
 Positive = Annotated[float, Field(gt=0)]
-Row4 = Annotated[list[float], Field(min_length=4, max_length=4)]
 
 EPS = 1e-9
+
+WallKind = Literal["exterior", "structural", "partition", "half_wall", "glass"]
+OpeningType = Literal["door", "sliding", "pocket", "window", "archway"]
+RoomType = Literal[
+    "living",
+    "dining",
+    "kitchen",
+    "bedroom",
+    "bathroom",
+    "toilet",
+    "study",
+    "entry",
+    "corridor",
+    "laundry",
+    "balcony",
+    "storage",
+    "other",
+]
+Side = Literal["left", "right"]
 
 
 class Model(BaseModel):
@@ -32,6 +49,7 @@ class Wall(Model):
     b: Point2
     thickness: Positive
     height: Positive
+    kind: WallKind = "partition"
 
     @property
     def length(self) -> float:
@@ -47,10 +65,12 @@ class Wall(Model):
 class Opening(Model):
     id: str
     wall_id: str
-    type: Literal["door", "window"]
+    type: OpeningType
     offset: Annotated[
         float,
-        Field(ge=0, description="Distance from wall.a to the opening's near edge."),
+        Field(
+            ge=0, description="Distance along the wall from wall.a to the near jamb."
+        ),
     ]
     width: Positive
     height: Positive
@@ -58,95 +78,127 @@ class Opening(Model):
         float,
         Field(ge=0, description="Height of the opening's bottom above the floor."),
     ] = 0.0
+    hinge_side: Annotated[
+        Side,
+        Field(
+            description="Standing on the side the door swings into, facing the wall: "
+            "the jamb the leaf hangs on."
+        ),
+    ] = "left"
+    opens: Annotated[
+        Literal["in", "out"],
+        Field(
+            description="in: swings to the wall's left side (left of a->b); out: to its right."
+        ),
+    ] = "in"
 
 
 class Room(Model):
+    """A room is a seed point; its polygon is the wall face the seed lands in."""
+
     id: str
     label: str
-    polygon: Annotated[list[Point2], Field(min_length=3)]
-
-    @field_validator("polygon")
-    @classmethod
-    def _valid_polygon(cls, polygon: list[Point2]) -> list[Point2]:
-        shape = Polygon(polygon)
-        if not shape.is_valid or shape.area <= EPS:
-            raise ValueError(
-                "room polygon is not a valid simple polygon with non-zero area"
-            )
-        return polygon
+    type: RoomType = "other"
+    seed: Point2
 
 
-class Capture(Model):
-    T_video_to_plan: Annotated[list[Row4], Field(min_length=4, max_length=4)]
-    trajectory: list[Point3] = Field(
-        default_factory=list, description="Camera path as [x, y, t]."
-    )
-    frame_index: list[int] = Field(
-        default_factory=list, description="Video frame for each trajectory point."
-    )
+class WallAnchor(Model):
+    kind: Literal["wall"] = "wall"
+    room_id: str
+    wall_id: str
+    side: Annotated[Side, Field(description="Side of the wall, looking from a to b.")]
+    offset_m: Annotated[
+        float,
+        Field(
+            description="Distance from wall.a to the object's centre, along the wall."
+        ),
+    ]
+    distance_from_wall_m: Annotated[
+        float,
+        Field(ge=0, description="Gap between the wall face and the object's back."),
+    ] = 0.0
+    yaw_rel: Annotated[
+        float, Field(description="Degrees CCW from facing straight out of the wall.")
+    ] = 0.0
 
-    @model_validator(mode="after")
-    def _check(self) -> "Capture":
-        if self.T_video_to_plan[3] != [0.0, 0.0, 0.0, 1.0]:
-            raise ValueError("T_video_to_plan last row must be [0, 0, 0, 1]")
-        if len(self.frame_index) != len(self.trajectory):
-            raise ValueError("frame_index must have one entry per trajectory point")
-        return self
+
+class RoomAnchor(Model):
+    kind: Literal["room"] = "room"
+    room_id: str
+    u: Annotated[float, Field(description="0..1 across the room's x extent.")]
+    v: Annotated[float, Field(description="0..1 across the room's y extent.")]
+    yaw: Annotated[float, Field(description="Degrees CCW; 0 faces plan +y.")] = 0.0
+
+
+Anchor = Annotated[WallAnchor | RoomAnchor, Field(discriminator="kind")]
+
+
+class Dims(Model):
+    """Object box: w along its local x, d along its local y (front faces +y), h up."""
+
+    w: Positive
+    d: Positive
+    h: Positive
 
 
 class SceneObject(Model):
+    """Its pose is derived from the anchor (which also holds its rotation), so it follows
+    wall edits."""
+
     id: str
     category: str
-    asset: str | None = None
-    room_id: str | None = None
-    pos: Point3
-    yaw_deg: float = 0.0
-    bbox: tuple[Positive, Positive, Positive] = Field(
-        description="Box size (dx, dy, dz) in metres."
-    )
-    source: Literal["plan", "video", "prompt"]
+    asset_id: str | None = None
+    anchor: Anchor
+    dims: Dims
+    source: Literal["plan", "prompt", "reference", "solver"]
+
+
+class Annotation(Model):
+    id: str
+    position: Point2
+    text: str
+    status: Literal["open", "resolved"] = "open"
+
+
+# Placeholders: later prompts give these their fields.
+class Material(Model):
+    id: str
+
+
+class StyleSpec(Model):
+    id: str
+
+
+class Light(Model):
+    id: str
 
 
 class Scene(Model):
     units: Literal["m"] = "m"
+    north_deg: float = 0.0
     walls: list[Wall] = Field(default_factory=list)
     openings: list[Opening] = Field(default_factory=list)
     rooms: list[Room] = Field(default_factory=list)
-    capture: Capture | None = None
     objects: list[SceneObject] = Field(default_factory=list)
+    annotations: list[Annotation] = Field(default_factory=list)
+    materials: list[Material] = Field(default_factory=list)
+    styles: list[StyleSpec] = Field(default_factory=list)
+    lights: list[Light] = Field(default_factory=list)
     version: int = 1
 
     @model_validator(mode="after")
     def _check_references(self) -> "Scene":
-        ids = [
-            x.id
-            for group in (self.walls, self.openings, self.rooms, self.objects)
-            for x in group
-        ]
+        # Only what no op may ever produce; states an edit can legitimately reach (an opening
+        # past a shortened wall, an anchor to a removed wall) are validation warnings instead.
+        groups = (self.walls, self.openings, self.rooms, self.objects, self.annotations)
+        ids = [x.id for group in groups for x in group]
         dupes = sorted(i for i, n in Counter(ids).items() if n > 1)
         if dupes:
             raise ValueError(f"duplicate ids: {dupes}")
-
-        walls = {w.id: w for w in self.walls}
+        walls = {w.id for w in self.walls}
         for o in self.openings:
-            wall = walls.get(o.wall_id)
-            if wall is None:
+            if o.wall_id not in walls:
                 raise ValueError(f"opening {o.id} references unknown wall {o.wall_id}")
-            if o.offset + o.width > wall.length + EPS:
-                raise ValueError(
-                    f"opening {o.id} (offset {o.offset} + width {o.width}) exceeds wall {wall.id} length {wall.length:.3f}"
-                )
-            if o.sill + o.height > wall.height + EPS:
-                raise ValueError(
-                    f"opening {o.id} (sill + height) exceeds wall {wall.id} height {wall.height}"
-                )
-
-        rooms = {r.id for r in self.rooms}
-        for obj in self.objects:
-            if obj.room_id is not None and obj.room_id not in rooms:
-                raise ValueError(
-                    f"object {obj.id} references unknown room {obj.room_id}"
-                )
         return self
 
 

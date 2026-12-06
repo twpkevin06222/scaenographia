@@ -1,0 +1,111 @@
+"""The resolved scene: replay(base, ops) plus everything derived from it, built once in Python.
+
+The 2D editor, the 3D view and every exporter read these; no client recomputes geometry.
+"""
+
+from typing import Literal
+
+from pydantic import Field
+
+from scaenographia.scene.models import Model, Point2, RoomType, Scene
+
+Ring = list[Point2]
+
+
+class Shape(Model):
+    """A polygon: CCW exterior ring and CW holes, not closed (last point != first)."""
+
+    exterior: Ring
+    holes: list[Ring] = Field(default_factory=list)
+
+
+class DerivedRoom(Model):
+    id: str
+    label: str
+    type: RoomType
+    seed: Point2
+    polygon: Shape | None = Field(
+        description="Face of the wall centrelines the seed lands in; None if in none."
+    )
+    area: float
+    auto: bool = Field(description="A face no seed claimed, given an id of its own.")
+
+
+class Pose(Model):
+    x: float
+    y: float
+    yaw: float = Field(
+        description="Degrees CCW; the object's front faces this rotated +y."
+    )
+
+
+class Swing(Model):
+    hinge: Point2
+    radius: float
+    start_deg: float = Field(description="Arc runs CCW from start_deg to end_deg.")
+    end_deg: float
+
+
+class OpeningGeometry(Model):
+    opening_id: str
+    wall_id: str
+    a: Point2 = Field(description="Jamb nearer wall.a, on the centreline.")
+    b: Point2
+    swing: Swing | None = Field(description="Hinged doors only.")
+
+
+class WallGeometry(Model):
+    wall_id: str
+    footprint: Shape = Field(
+        description="Plan outline with its joins, before openings."
+    )
+    outline: list[Shape] = Field(description="Footprint with the openings cut out.")
+
+
+class WallMesh(Model):
+    """Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z)."""
+
+    wall_id: str
+    vertices: list[float] = Field(description="Flat x, y, z triples.")
+    faces: list[int] = Field(
+        description="Flat vertex-index triples, CCW seen from outside."
+    )
+
+
+IssueCode = Literal[
+    "door_swing_blocked",
+    "walkway_narrow",
+    "object_overlaps_wall",
+    "object_overlap",
+    "object_outside_room",
+    "window_blocked",
+    "structural_wall_edited",
+    "structural_wall_removed",
+    "room_seed_outside",
+    "room_seed_shared",
+    "anchor_wall_missing",
+    "anchor_room_missing",
+    "anchor_off_wall",
+    "opening_off_wall",
+]
+
+
+class Issue(Model):
+    code: IssueCode
+    severity: Literal["warning", "error"] = "warning"
+    message: str
+    ids: list[str] = Field(description="Walls, openings, rooms or objects involved.")
+    at: Point2 | None = Field(description="Where to show it on the plan.")
+
+
+class ResolvedScene(Model):
+    scene: Scene
+    rooms: list[DerivedRoom]
+    poses: dict[str, Pose] = Field(
+        description="Object id -> pose; missing if unresolvable."
+    )
+    walls: list[WallGeometry]
+    plan_outline: list[Shape] = Field(description="Union of all wall outlines.")
+    openings: list[OpeningGeometry]
+    meshes: list[WallMesh]
+    warnings: list[Issue]

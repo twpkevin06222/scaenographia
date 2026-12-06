@@ -7,10 +7,10 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from scaenographia import scene_store
-from scaenographia.scene import Scene
+from scaenographia.scene.legacy import Scene
 from scaenographia.storage import project_dir
 
-FIXTURE = Path(__file__).parent / "fixtures" / "simple_apartment.json"
+FIXTURE = Path(__file__).parent / "fixtures" / "legacy_apartment.json"
 PLAN = Scene.model_validate_json(FIXTURE.read_text())
 
 

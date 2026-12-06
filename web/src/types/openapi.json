@@ -1,0 +1,6258 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "scaenographia",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/projects": {
+   "get": {
+    "summary": "List Projects",
+    "description": "Every project, most recently changed first.",
+    "operationId": "list_projects_projects_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ProjectInfo"
+         },
+         "type": "array",
+         "title": "Response List Projects Projects Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Create Project",
+    "operationId": "create_project_projects_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreateProject"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}": {
+   "get": {
+    "summary": "Get Project",
+    "operationId": "get_project_projects__project_id__get",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectInfo"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "summary": "Rename Project",
+    "operationId": "rename_project_projects__project_id__patch",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RenameBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectInfo"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete Project",
+    "description": "Delete the project: its files, scene history and settings. Cannot be undone.",
+    "operationId": "delete_project_projects__project_id__delete",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/floorplan": {
+   "post": {
+    "summary": "Upload Floorplan",
+    "operationId": "upload_floorplan_projects__project_id__floorplan_post",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_floorplan_projects__project_id__floorplan_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Upload Floorplan Projects  Project Id  Floorplan Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/references": {
+   "post": {
+    "summary": "Upload Reference",
+    "description": "A reference image (\"a reading corner like this photo\"); each upload is kept.",
+    "operationId": "upload_reference_projects__project_id__references_post",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_reference_projects__project_id__references_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Upload Reference Projects  Project Id  References Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "summary": "List References",
+    "operationId": "list_references_projects__project_id__references_get",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": {
+           "type": "string"
+          }
+         },
+         "title": "Response List References Projects  Project Id  References Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/video": {
+   "post": {
+    "summary": "Upload Video",
+    "description": "Raw request body streamed straight to disk (no multipart, no temp copy), so\nmulti-GB videos never sit in memory: POST the file bytes with ?filename=walk.mp4.",
+    "operationId": "upload_video_projects__project_id__video_post",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     },
+     {
+      "name": "filename",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Filename"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Upload Video Projects  Project Id  Video Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/jobs/{stage}": {
+   "post": {
+    "summary": "Enqueue Stage",
+    "description": "Queue a stage; with ?after=<job id> it waits for that job and is blocked if it fails.",
+    "operationId": "enqueue_stage_projects__project_id__jobs__stage__post",
+    "parameters": [
+     {
+      "name": "stage",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Stage"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     },
+     {
+      "name": "after",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "After"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "type": "object",
+          "additionalProperties": true
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Params"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "string"
+         },
+         "title": "Response Enqueue Stage Projects  Project Id  Jobs  Stage  Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/jobs/{job_id}": {
+   "get": {
+    "summary": "Job Status",
+    "operationId": "job_status_jobs__job_id__get",
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Job Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Job Status Jobs  Job Id  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/jobs/{job_id}/events": {
+   "get": {
+    "summary": "Job Events",
+    "description": "Server-sent events: the job's status (as GET /jobs/{id}) each time it changes, until\nit is final.",
+    "operationId": "job_events_jobs__job_id__events_get",
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Job Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/scene": {
+   "get": {
+    "summary": "Get Scene",
+    "operationId": "get_scene_projects__project_id__scene_get",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/scaenographia__scene__legacy__Scene-Output"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "summary": "Put Scene",
+    "operationId": "put_scene_projects__project_id__scene_put",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/scaenographia__scene__legacy__Scene-Input"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/scaenographia__scene__legacy__Scene-Output"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/meta": {
+   "get": {
+    "summary": "Get Meta",
+    "operationId": "get_meta_projects__project_id__meta_get",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Get Meta Projects  Project Id  Meta Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "summary": "Patch Meta",
+    "description": "Merge the given settings (fields left out stay as they are).",
+    "operationId": "patch_meta_projects__project_id__meta_patch",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProjectMeta"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Patch Meta Projects  Project Id  Meta Patch"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/scene/versions": {
+   "get": {
+    "summary": "Scene History",
+    "description": "Every saved version (editor saves, prompts, pipeline stages), oldest first.",
+    "operationId": "scene_history_projects__project_id__scene_versions_get",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response Scene History Projects  Project Id  Scene Versions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/scene/versions/{version}/restore": {
+   "post": {
+    "summary": "Restore Scene Version",
+    "description": "Make an earlier version the latest again, as a new version (history is never rewritten).",
+    "operationId": "restore_scene_version_projects__project_id__scene_versions__version__restore_post",
+    "parameters": [
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Version"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/scaenographia__scene__legacy__Scene-Output"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/scene/versions/{version}": {
+   "get": {
+    "summary": "Scene Version",
+    "operationId": "scene_version_projects__project_id__scene_versions__version__get",
+    "parameters": [
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Version"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/scaenographia__scene__legacy__Scene-Output"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/prompt": {
+   "post": {
+    "summary": "Prompt Scene",
+    "description": "Prompt -> local LLM tool calls -> deterministic solver -> saved scene. All or nothing.",
+    "operationId": "prompt_scene_projects__project_id__prompt_post",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PromptRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PromptResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/bases": {
+   "post": {
+    "summary": "Create Base",
+    "description": "Store an as-built scene; variants are op logs over one of these.",
+    "operationId": "create_base_projects__project_id__bases_post",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/scaenographia__scene__models__Scene-Input"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "integer"
+         },
+         "title": "Response Create Base Projects  Project Id  Bases Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "summary": "List Bases",
+    "operationId": "list_bases_projects__project_id__bases_get",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         },
+         "title": "Response List Bases Projects  Project Id  Bases Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/bases/from-scene": {
+   "post": {
+    "summary": "Import Base",
+    "description": "A base scene from the project's latest legacy scene (vectorized and corrected plan).",
+    "operationId": "import_base_projects__project_id__bases_from_scene_post",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "integer"
+         },
+         "title": "Response Import Base Projects  Project Id  Bases From Scene Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/bases/{version}": {
+   "get": {
+    "summary": "Get Base",
+    "operationId": "get_base_projects__project_id__bases__version__get",
+    "parameters": [
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Version"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/scaenographia__scene__models__Scene-Output"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/variants": {
+   "post": {
+    "summary": "Create Variant",
+    "operationId": "create_variant_projects__project_id__variants_post",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewVariant"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Variant"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "summary": "List Variants",
+    "operationId": "list_variants_projects__project_id__variants_get",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Variant"
+         },
+         "title": "Response List Variants Projects  Project Id  Variants Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/variants/diff": {
+   "get": {
+    "summary": "Diff Variants",
+    "description": "What variant b changes relative to variant a (added, removed, changed ids).",
+    "operationId": "diff_variants_projects__project_id__variants_diff_get",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     },
+     {
+      "name": "a",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "A"
+      }
+     },
+     {
+      "name": "b",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "B"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SceneDiff"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/variants/{variant_id}": {
+   "get": {
+    "summary": "Get Variant",
+    "operationId": "get_variant_projects__project_id__variants__variant_id__get",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Variant"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "summary": "Rename Variant",
+    "operationId": "rename_variant_projects__project_id__variants__variant_id__patch",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RenameBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Variant"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete Variant",
+    "operationId": "delete_variant_projects__project_id__variants__variant_id__delete",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/variants/{variant_id}/duplicate": {
+   "post": {
+    "summary": "Duplicate Variant",
+    "operationId": "duplicate_variant_projects__project_id__variants__variant_id__duplicate_post",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DuplicateVariant"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Variant"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/variants/{variant_id}/ops": {
+   "post": {
+    "summary": "Apply Ops",
+    "description": "Append ops (all or nothing) and return the resolved scene with its warnings.",
+    "operationId": "apply_ops_projects__project_id__variants__variant_id__ops_post",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "array",
+        "items": {
+         "oneOf": [
+          {
+           "$ref": "#/components/schemas/SetRoomType-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RenameRoom-Input"
+          },
+          {
+           "$ref": "#/components/schemas/AddRoom-Input"
+          },
+          {
+           "$ref": "#/components/schemas/SetNorth-Input"
+          },
+          {
+           "$ref": "#/components/schemas/AddWall-Input"
+          },
+          {
+           "$ref": "#/components/schemas/MoveWall-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RemoveWall-Input"
+          },
+          {
+           "$ref": "#/components/schemas/SetWallKind-Input"
+          },
+          {
+           "$ref": "#/components/schemas/AddOpening-Input"
+          },
+          {
+           "$ref": "#/components/schemas/UpdateOpening-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RemoveOpening-Input"
+          },
+          {
+           "$ref": "#/components/schemas/PlaceObject-Input"
+          },
+          {
+           "$ref": "#/components/schemas/MoveObject-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RotateObject-Input"
+          },
+          {
+           "$ref": "#/components/schemas/ResizeObject-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RemoveObject-Input"
+          },
+          {
+           "$ref": "#/components/schemas/AddAnnotation-Input"
+          },
+          {
+           "$ref": "#/components/schemas/UpdateAnnotation-Input"
+          }
+         ],
+         "discriminator": {
+          "propertyName": "op",
+          "mapping": {
+           "set_room_type": "#/components/schemas/SetRoomType-Input",
+           "rename_room": "#/components/schemas/RenameRoom-Input",
+           "add_room": "#/components/schemas/AddRoom-Input",
+           "set_north": "#/components/schemas/SetNorth-Input",
+           "add_wall": "#/components/schemas/AddWall-Input",
+           "move_wall": "#/components/schemas/MoveWall-Input",
+           "remove_wall": "#/components/schemas/RemoveWall-Input",
+           "set_wall_kind": "#/components/schemas/SetWallKind-Input",
+           "add_opening": "#/components/schemas/AddOpening-Input",
+           "update_opening": "#/components/schemas/UpdateOpening-Input",
+           "remove_opening": "#/components/schemas/RemoveOpening-Input",
+           "place_object": "#/components/schemas/PlaceObject-Input",
+           "move_object": "#/components/schemas/MoveObject-Input",
+           "rotate_object": "#/components/schemas/RotateObject-Input",
+           "resize_object": "#/components/schemas/ResizeObject-Input",
+           "remove_object": "#/components/schemas/RemoveObject-Input",
+           "add_annotation": "#/components/schemas/AddAnnotation-Input",
+           "update_annotation": "#/components/schemas/UpdateAnnotation-Input"
+          }
+         }
+        },
+        "minItems": 1,
+        "title": "Ops"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResolvedScene"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/variants/{variant_id}/ops/preview": {
+   "post": {
+    "summary": "Preview Ops",
+    "description": "Resolve as if the ops were appended, without saving: for ghost previews.",
+    "operationId": "preview_ops_projects__project_id__variants__variant_id__ops_preview_post",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "array",
+        "items": {
+         "oneOf": [
+          {
+           "$ref": "#/components/schemas/SetRoomType-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RenameRoom-Input"
+          },
+          {
+           "$ref": "#/components/schemas/AddRoom-Input"
+          },
+          {
+           "$ref": "#/components/schemas/SetNorth-Input"
+          },
+          {
+           "$ref": "#/components/schemas/AddWall-Input"
+          },
+          {
+           "$ref": "#/components/schemas/MoveWall-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RemoveWall-Input"
+          },
+          {
+           "$ref": "#/components/schemas/SetWallKind-Input"
+          },
+          {
+           "$ref": "#/components/schemas/AddOpening-Input"
+          },
+          {
+           "$ref": "#/components/schemas/UpdateOpening-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RemoveOpening-Input"
+          },
+          {
+           "$ref": "#/components/schemas/PlaceObject-Input"
+          },
+          {
+           "$ref": "#/components/schemas/MoveObject-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RotateObject-Input"
+          },
+          {
+           "$ref": "#/components/schemas/ResizeObject-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RemoveObject-Input"
+          },
+          {
+           "$ref": "#/components/schemas/AddAnnotation-Input"
+          },
+          {
+           "$ref": "#/components/schemas/UpdateAnnotation-Input"
+          }
+         ],
+         "discriminator": {
+          "propertyName": "op",
+          "mapping": {
+           "set_room_type": "#/components/schemas/SetRoomType-Input",
+           "rename_room": "#/components/schemas/RenameRoom-Input",
+           "add_room": "#/components/schemas/AddRoom-Input",
+           "set_north": "#/components/schemas/SetNorth-Input",
+           "add_wall": "#/components/schemas/AddWall-Input",
+           "move_wall": "#/components/schemas/MoveWall-Input",
+           "remove_wall": "#/components/schemas/RemoveWall-Input",
+           "set_wall_kind": "#/components/schemas/SetWallKind-Input",
+           "add_opening": "#/components/schemas/AddOpening-Input",
+           "update_opening": "#/components/schemas/UpdateOpening-Input",
+           "remove_opening": "#/components/schemas/RemoveOpening-Input",
+           "place_object": "#/components/schemas/PlaceObject-Input",
+           "move_object": "#/components/schemas/MoveObject-Input",
+           "rotate_object": "#/components/schemas/RotateObject-Input",
+           "resize_object": "#/components/schemas/ResizeObject-Input",
+           "remove_object": "#/components/schemas/RemoveObject-Input",
+           "add_annotation": "#/components/schemas/AddAnnotation-Input",
+           "update_annotation": "#/components/schemas/UpdateAnnotation-Input"
+          }
+         }
+        },
+        "minItems": 1,
+        "title": "Ops"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResolvedScene"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/variants/{variant_id}/undo": {
+   "post": {
+    "summary": "Undo Op",
+    "operationId": "undo_op_projects__project_id__variants__variant_id__undo_post",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResolvedScene"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/variants/{variant_id}/redo": {
+   "post": {
+    "summary": "Redo Op",
+    "operationId": "redo_op_projects__project_id__variants__variant_id__redo_post",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResolvedScene"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/region-prompt": {
+   "post": {
+    "summary": "Region Prompt",
+    "description": "Region + text + reference images -> candidate ops per tool call, for the editor to\npreview (POST .../ops/preview) and the user to accept (POST .../ops). Saves nothing.",
+    "operationId": "region_prompt_projects__project_id__region_prompt_post",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SpatialPrompt"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RegionPlan"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/variants/{variant_id}/resolved": {
+   "get": {
+    "summary": "Resolved Variant",
+    "operationId": "resolved_variant_projects__project_id__variants__variant_id__resolved_get",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResolvedScene"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/artifacts/{path}": {
+   "head": {
+    "summary": "Get Artifact",
+    "operationId": "head_artifact",
+    "parameters": [
+     {
+      "name": "path",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Path"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "summary": "Get Artifact",
+    "operationId": "get_artifact_projects__project_id__artifacts__path__get",
+    "parameters": [
+     {
+      "name": "path",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Path"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AddAnnotation-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_annotation",
+      "title": "Op",
+      "default": "add_annotation"
+     },
+     "annotation": {
+      "$ref": "#/components/schemas/Annotation-Input"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "annotation"
+    ],
+    "title": "AddAnnotation"
+   },
+   "AddAnnotation-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_annotation",
+      "title": "Op",
+      "default": "add_annotation"
+     },
+     "annotation": {
+      "$ref": "#/components/schemas/Annotation-Output"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "annotation"
+    ],
+    "title": "AddAnnotation"
+   },
+   "AddOpening-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_opening",
+      "title": "Op",
+      "default": "add_opening"
+     },
+     "opening": {
+      "$ref": "#/components/schemas/scaenographia__scene__models__Opening-Input"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "opening"
+    ],
+    "title": "AddOpening"
+   },
+   "AddOpening-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_opening",
+      "title": "Op",
+      "default": "add_opening"
+     },
+     "opening": {
+      "$ref": "#/components/schemas/scaenographia__scene__models__Opening-Output"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "opening"
+    ],
+    "title": "AddOpening"
+   },
+   "AddRoom-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_room",
+      "title": "Op",
+      "default": "add_room"
+     },
+     "room": {
+      "$ref": "#/components/schemas/scaenographia__scene__models__Room-Input"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "room"
+    ],
+    "title": "AddRoom",
+    "description": "Name a space: a seed point, e.g. for the \"other\" room a new wall split off."
+   },
+   "AddRoom-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_room",
+      "title": "Op",
+      "default": "add_room"
+     },
+     "room": {
+      "$ref": "#/components/schemas/scaenographia__scene__models__Room-Output"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "room"
+    ],
+    "title": "AddRoom",
+    "description": "Name a space: a seed point, e.g. for the \"other\" room a new wall split off."
+   },
+   "AddWall-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_wall",
+      "title": "Op",
+      "default": "add_wall"
+     },
+     "wall": {
+      "$ref": "#/components/schemas/scaenographia__scene__models__Wall-Input"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "wall"
+    ],
+    "title": "AddWall"
+   },
+   "AddWall-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_wall",
+      "title": "Op",
+      "default": "add_wall"
+     },
+     "wall": {
+      "$ref": "#/components/schemas/scaenographia__scene__models__Wall-Output"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "wall"
+    ],
+    "title": "AddWall"
+   },
+   "Annotation-Input": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "position": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Position"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "resolved"
+      ],
+      "title": "Status",
+      "default": "open"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "position",
+     "text"
+    ],
+    "title": "Annotation"
+   },
+   "Annotation-Output": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "position": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Position"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "resolved"
+      ],
+      "title": "Status",
+      "default": "open"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "position",
+     "text",
+     "status"
+    ],
+    "title": "Annotation"
+   },
+   "Body_upload_floorplan_projects__project_id__floorplan_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_floorplan_projects__project_id__floorplan_post"
+   },
+   "Body_upload_reference_projects__project_id__references_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_reference_projects__project_id__references_post"
+   },
+   "CallPlan": {
+    "properties": {
+     "tool": {
+      "type": "string",
+      "title": "Tool"
+     },
+     "args": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Args"
+     },
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/Candidate"
+      },
+      "type": "array",
+      "title": "Candidates"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "tool",
+     "args",
+     "candidates",
+     "error"
+    ],
+    "title": "CallPlan"
+   },
+   "Candidate": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "ops": {
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/SetRoomType-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RenameRoom-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddRoom-Output"
+        },
+        {
+         "$ref": "#/components/schemas/SetNorth-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddWall-Output"
+        },
+        {
+         "$ref": "#/components/schemas/MoveWall-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveWall-Output"
+        },
+        {
+         "$ref": "#/components/schemas/SetWallKind-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddOpening-Output"
+        },
+        {
+         "$ref": "#/components/schemas/UpdateOpening-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveOpening-Output"
+        },
+        {
+         "$ref": "#/components/schemas/PlaceObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/MoveObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RotateObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/ResizeObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddAnnotation-Output"
+        },
+        {
+         "$ref": "#/components/schemas/UpdateAnnotation-Output"
+        }
+       ],
+       "discriminator": {
+        "propertyName": "op",
+        "mapping": {
+         "add_annotation": "#/components/schemas/AddAnnotation-Output",
+         "add_opening": "#/components/schemas/AddOpening-Output",
+         "add_room": "#/components/schemas/AddRoom-Output",
+         "add_wall": "#/components/schemas/AddWall-Output",
+         "move_object": "#/components/schemas/MoveObject-Output",
+         "move_wall": "#/components/schemas/MoveWall-Output",
+         "place_object": "#/components/schemas/PlaceObject-Output",
+         "remove_object": "#/components/schemas/RemoveObject-Output",
+         "remove_opening": "#/components/schemas/RemoveOpening-Output",
+         "remove_wall": "#/components/schemas/RemoveWall-Output",
+         "rename_room": "#/components/schemas/RenameRoom-Output",
+         "resize_object": "#/components/schemas/ResizeObject-Output",
+         "rotate_object": "#/components/schemas/RotateObject-Output",
+         "set_north": "#/components/schemas/SetNorth-Output",
+         "set_room_type": "#/components/schemas/SetRoomType-Output",
+         "set_wall_kind": "#/components/schemas/SetWallKind-Output",
+         "update_annotation": "#/components/schemas/UpdateAnnotation-Output",
+         "update_opening": "#/components/schemas/UpdateOpening-Output"
+        }
+       }
+      },
+      "type": "array",
+      "title": "Ops"
+     },
+     "confirm": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirm"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "label",
+     "ops",
+     "confirm"
+    ],
+    "title": "Candidate"
+   },
+   "Capture-Input": {
+    "properties": {
+     "T_video_to_plan": {
+      "items": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array",
+       "maxItems": 4,
+       "minItems": 4
+      },
+      "type": "array",
+      "maxItems": 4,
+      "minItems": 4,
+      "title": "T Video To Plan"
+     },
+     "trajectory": {
+      "items": {
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array",
+       "maxItems": 3,
+       "minItems": 3
+      },
+      "type": "array",
+      "title": "Trajectory",
+      "description": "Camera path as [x, y, t]."
+     },
+     "frame_index": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Frame Index",
+      "description": "Video frame for each trajectory point."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "T_video_to_plan"
+    ],
+    "title": "Capture"
+   },
+   "Capture-Output": {
+    "properties": {
+     "T_video_to_plan": {
+      "items": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array",
+       "maxItems": 4,
+       "minItems": 4
+      },
+      "type": "array",
+      "maxItems": 4,
+      "minItems": 4,
+      "title": "T Video To Plan"
+     },
+     "trajectory": {
+      "items": {
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array",
+       "maxItems": 3,
+       "minItems": 3
+      },
+      "type": "array",
+      "title": "Trajectory",
+      "description": "Camera path as [x, y, t]."
+     },
+     "frame_index": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Frame Index",
+      "description": "Video frame for each trajectory point."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "T_video_to_plan",
+     "trajectory",
+     "frame_index"
+    ],
+    "title": "Capture"
+   },
+   "Changes": {
+    "properties": {
+     "added": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Added"
+     },
+     "removed": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Removed"
+     },
+     "changed": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Changed"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "added",
+     "removed",
+     "changed"
+    ],
+    "title": "Changes"
+   },
+   "CreateProject": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "CreateProject"
+   },
+   "DerivedRoom": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "living",
+       "dining",
+       "kitchen",
+       "bedroom",
+       "bathroom",
+       "toilet",
+       "study",
+       "entry",
+       "corridor",
+       "laundry",
+       "balcony",
+       "storage",
+       "other"
+      ],
+      "title": "Type"
+     },
+     "seed": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Seed"
+     },
+     "polygon": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Shape"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Face of the wall centrelines the seed lands in; None if in none."
+     },
+     "area": {
+      "type": "number",
+      "title": "Area"
+     },
+     "auto": {
+      "type": "boolean",
+      "title": "Auto",
+      "description": "A face no seed claimed, given an id of its own."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "type",
+     "seed",
+     "polygon",
+     "area",
+     "auto"
+    ],
+    "title": "DerivedRoom"
+   },
+   "Dims": {
+    "properties": {
+     "w": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "W"
+     },
+     "d": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "D"
+     },
+     "h": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "H"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "w",
+     "d",
+     "h"
+    ],
+    "title": "Dims",
+    "description": "Object box: w along its local x, d along its local y (front faces +y), h up."
+   },
+   "DuplicateVariant": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "title": "DuplicateVariant"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Issue": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "enum": [
+       "door_swing_blocked",
+       "walkway_narrow",
+       "object_overlaps_wall",
+       "object_overlap",
+       "object_outside_room",
+       "window_blocked",
+       "structural_wall_edited",
+       "structural_wall_removed",
+       "room_seed_outside",
+       "room_seed_shared",
+       "anchor_wall_missing",
+       "anchor_room_missing",
+       "anchor_off_wall",
+       "opening_off_wall"
+      ],
+      "title": "Code"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "warning",
+       "error"
+      ],
+      "title": "Severity",
+      "default": "warning"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Ids",
+      "description": "Walls, openings, rooms or objects involved."
+     },
+     "at": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At",
+      "description": "Where to show it on the plan."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code",
+     "severity",
+     "message",
+     "ids",
+     "at"
+    ],
+    "title": "Issue"
+   },
+   "Light": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "title": "Light"
+   },
+   "Material": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "title": "Material"
+   },
+   "MoveObject-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "move_object",
+      "title": "Op",
+      "default": "move_object"
+     },
+     "object_id": {
+      "type": "string",
+      "title": "Object Id"
+     },
+     "anchor": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/WallAnchor-Input"
+       },
+       {
+        "$ref": "#/components/schemas/RoomAnchor-Input"
+       }
+      ],
+      "title": "Anchor",
+      "discriminator": {
+       "propertyName": "kind",
+       "mapping": {
+        "room": "#/components/schemas/RoomAnchor-Input",
+        "wall": "#/components/schemas/WallAnchor-Input"
+       }
+      }
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "object_id",
+     "anchor"
+    ],
+    "title": "MoveObject"
+   },
+   "MoveObject-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "move_object",
+      "title": "Op",
+      "default": "move_object"
+     },
+     "object_id": {
+      "type": "string",
+      "title": "Object Id"
+     },
+     "anchor": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/WallAnchor-Output"
+       },
+       {
+        "$ref": "#/components/schemas/RoomAnchor-Output"
+       }
+      ],
+      "title": "Anchor",
+      "discriminator": {
+       "propertyName": "kind",
+       "mapping": {
+        "room": "#/components/schemas/RoomAnchor-Output",
+        "wall": "#/components/schemas/WallAnchor-Output"
+       }
+      }
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "object_id",
+     "anchor"
+    ],
+    "title": "MoveObject"
+   },
+   "MoveWall-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "move_wall",
+      "title": "Op",
+      "default": "move_wall"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "a": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "A"
+     },
+     "b": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "B"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "wall_id"
+    ],
+    "title": "MoveWall",
+    "description": "Move one or both ends. Walls that met the moved ends follow them; walls that butted\ninto the wall's side are extended or trimmed to its new line."
+   },
+   "MoveWall-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "move_wall",
+      "title": "Op",
+      "default": "move_wall"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "a": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "A"
+     },
+     "b": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "B"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "wall_id",
+     "a",
+     "b"
+    ],
+    "title": "MoveWall",
+    "description": "Move one or both ends. Walls that met the moved ends follow them; walls that butted\ninto the wall's side are extended or trimmed to its new line."
+   },
+   "NewVariant": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "base_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Base Version"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "NewVariant"
+   },
+   "OpeningGeometry": {
+    "properties": {
+     "opening_id": {
+      "type": "string",
+      "title": "Opening Id"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "a": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "A",
+      "description": "Jamb nearer wall.a, on the centreline."
+     },
+     "b": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "B"
+     },
+     "swing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Swing"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Hinged doors only."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "opening_id",
+     "wall_id",
+     "a",
+     "b",
+     "swing"
+    ],
+    "title": "OpeningGeometry"
+   },
+   "PlaceObject-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "place_object",
+      "title": "Op",
+      "default": "place_object"
+     },
+     "object": {
+      "$ref": "#/components/schemas/scaenographia__scene__models__SceneObject-Input"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "object"
+    ],
+    "title": "PlaceObject"
+   },
+   "PlaceObject-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "place_object",
+      "title": "Op",
+      "default": "place_object"
+     },
+     "object": {
+      "$ref": "#/components/schemas/scaenographia__scene__models__SceneObject-Output"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "object"
+    ],
+    "title": "PlaceObject"
+   },
+   "Pose": {
+    "properties": {
+     "x": {
+      "type": "number",
+      "title": "X"
+     },
+     "y": {
+      "type": "number",
+      "title": "Y"
+     },
+     "yaw": {
+      "type": "number",
+      "title": "Yaw",
+      "description": "Degrees CCW; the object's front faces this rotated +y."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "x",
+     "y",
+     "yaw"
+    ],
+    "title": "Pose"
+   },
+   "Project": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "scene": {
+      "$ref": "#/components/schemas/scaenographia__scene__legacy__Scene-Output"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "scene"
+    ],
+    "title": "Project"
+   },
+   "ProjectInfo": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "ProjectInfo"
+   },
+   "ProjectMeta": {
+    "properties": {
+     "floorplan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Floorplan"
+     },
+     "video": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Video"
+     },
+     "metresPerPx": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Metresperpx"
+     },
+     "mirrored": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mirrored"
+     },
+     "jobs": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Jobs"
+     },
+     "underlayOpacity": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Underlayopacity"
+     },
+     "underlayRotation": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Underlayrotation"
+     },
+     "underlayOffset": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Underlayoffset"
+     },
+     "dimensions": {
+      "anyOf": [
+       {
+        "items": {
+         "prefixItems": [
+          {
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "type": "array",
+           "maxItems": 2,
+           "minItems": 2
+          },
+          {
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "type": "array",
+           "maxItems": 2,
+           "minItems": 2
+          }
+         ],
+         "type": "array",
+         "maxItems": 2,
+         "minItems": 2
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dimensions"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "ProjectMeta",
+    "description": "Editor settings kept per project. Names match the web app's (camelCase)."
+   },
+   "PromptRequest": {
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Prompt"
+     },
+     "scene": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/scaenographia__scene__legacy__Scene-Input"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "title": "PromptRequest"
+   },
+   "PromptResult": {
+    "properties": {
+     "scene": {
+      "$ref": "#/components/schemas/scaenographia__scene__legacy__Scene-Output"
+     },
+     "applied": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Applied"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scene",
+     "applied"
+    ],
+    "title": "PromptResult"
+   },
+   "Region": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "box",
+       "lasso",
+       "line",
+       "point"
+      ],
+      "title": "Kind"
+     },
+     "points": {
+      "items": {
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array",
+       "maxItems": 2,
+       "minItems": 2
+      },
+      "type": "array",
+      "title": "Points",
+      "description": "Plan metres. box: two opposite corners; lasso: the outline; line: the polyline, in drawing order; point: one point."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "points"
+    ],
+    "title": "Region"
+   },
+   "RegionPlan": {
+    "properties": {
+     "region": {
+      "$ref": "#/components/schemas/Region"
+     },
+     "calls": {
+      "items": {
+       "$ref": "#/components/schemas/CallPlan"
+      },
+      "type": "array",
+      "title": "Calls"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "region",
+     "calls"
+    ],
+    "title": "RegionPlan"
+   },
+   "RemoveObject-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "remove_object",
+      "title": "Op",
+      "default": "remove_object"
+     },
+     "object_id": {
+      "type": "string",
+      "title": "Object Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "object_id"
+    ],
+    "title": "RemoveObject"
+   },
+   "RemoveObject-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "remove_object",
+      "title": "Op",
+      "default": "remove_object"
+     },
+     "object_id": {
+      "type": "string",
+      "title": "Object Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "object_id"
+    ],
+    "title": "RemoveObject"
+   },
+   "RemoveOpening-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "remove_opening",
+      "title": "Op",
+      "default": "remove_opening"
+     },
+     "opening_id": {
+      "type": "string",
+      "title": "Opening Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "opening_id"
+    ],
+    "title": "RemoveOpening"
+   },
+   "RemoveOpening-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "remove_opening",
+      "title": "Op",
+      "default": "remove_opening"
+     },
+     "opening_id": {
+      "type": "string",
+      "title": "Opening Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "opening_id"
+    ],
+    "title": "RemoveOpening"
+   },
+   "RemoveWall-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "remove_wall",
+      "title": "Op",
+      "default": "remove_wall"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "wall_id"
+    ],
+    "title": "RemoveWall"
+   },
+   "RemoveWall-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "remove_wall",
+      "title": "Op",
+      "default": "remove_wall"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "wall_id"
+    ],
+    "title": "RemoveWall"
+   },
+   "RenameBody": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "RenameBody"
+   },
+   "RenameRoom-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "rename_room",
+      "title": "Op",
+      "default": "rename_room"
+     },
+     "room_id": {
+      "type": "string",
+      "title": "Room Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "room_id",
+     "label"
+    ],
+    "title": "RenameRoom"
+   },
+   "RenameRoom-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "rename_room",
+      "title": "Op",
+      "default": "rename_room"
+     },
+     "room_id": {
+      "type": "string",
+      "title": "Room Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "room_id",
+     "label"
+    ],
+    "title": "RenameRoom"
+   },
+   "ResizeObject-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "resize_object",
+      "title": "Op",
+      "default": "resize_object"
+     },
+     "object_id": {
+      "type": "string",
+      "title": "Object Id"
+     },
+     "dims": {
+      "$ref": "#/components/schemas/Dims"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "object_id",
+     "dims"
+    ],
+    "title": "ResizeObject"
+   },
+   "ResizeObject-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "resize_object",
+      "title": "Op",
+      "default": "resize_object"
+     },
+     "object_id": {
+      "type": "string",
+      "title": "Object Id"
+     },
+     "dims": {
+      "$ref": "#/components/schemas/Dims"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "object_id",
+     "dims"
+    ],
+    "title": "ResizeObject"
+   },
+   "ResolvedScene": {
+    "properties": {
+     "scene": {
+      "$ref": "#/components/schemas/scaenographia__scene__models__Scene-Output"
+     },
+     "rooms": {
+      "items": {
+       "$ref": "#/components/schemas/DerivedRoom"
+      },
+      "type": "array",
+      "title": "Rooms"
+     },
+     "poses": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Pose"
+      },
+      "type": "object",
+      "title": "Poses",
+      "description": "Object id -> pose; missing if unresolvable."
+     },
+     "walls": {
+      "items": {
+       "$ref": "#/components/schemas/WallGeometry"
+      },
+      "type": "array",
+      "title": "Walls"
+     },
+     "plan_outline": {
+      "items": {
+       "$ref": "#/components/schemas/Shape"
+      },
+      "type": "array",
+      "title": "Plan Outline",
+      "description": "Union of all wall outlines."
+     },
+     "openings": {
+      "items": {
+       "$ref": "#/components/schemas/OpeningGeometry"
+      },
+      "type": "array",
+      "title": "Openings"
+     },
+     "meshes": {
+      "items": {
+       "$ref": "#/components/schemas/WallMesh"
+      },
+      "type": "array",
+      "title": "Meshes"
+     },
+     "warnings": {
+      "items": {
+       "$ref": "#/components/schemas/Issue"
+      },
+      "type": "array",
+      "title": "Warnings"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "scene",
+     "rooms",
+     "poses",
+     "walls",
+     "plan_outline",
+     "openings",
+     "meshes",
+     "warnings"
+    ],
+    "title": "ResolvedScene"
+   },
+   "RoomAnchor-Input": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "const": "room",
+      "title": "Kind",
+      "default": "room"
+     },
+     "room_id": {
+      "type": "string",
+      "title": "Room Id"
+     },
+     "u": {
+      "type": "number",
+      "title": "U",
+      "description": "0..1 across the room's x extent."
+     },
+     "v": {
+      "type": "number",
+      "title": "V",
+      "description": "0..1 across the room's y extent."
+     },
+     "yaw": {
+      "type": "number",
+      "title": "Yaw",
+      "description": "Degrees CCW; 0 faces plan +y.",
+      "default": 0.0
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "room_id",
+     "u",
+     "v"
+    ],
+    "title": "RoomAnchor"
+   },
+   "RoomAnchor-Output": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "const": "room",
+      "title": "Kind",
+      "default": "room"
+     },
+     "room_id": {
+      "type": "string",
+      "title": "Room Id"
+     },
+     "u": {
+      "type": "number",
+      "title": "U",
+      "description": "0..1 across the room's x extent."
+     },
+     "v": {
+      "type": "number",
+      "title": "V",
+      "description": "0..1 across the room's y extent."
+     },
+     "yaw": {
+      "type": "number",
+      "title": "Yaw",
+      "description": "Degrees CCW; 0 faces plan +y.",
+      "default": 0.0
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "room_id",
+     "u",
+     "v",
+     "yaw"
+    ],
+    "title": "RoomAnchor"
+   },
+   "RotateObject-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "rotate_object",
+      "title": "Op",
+      "default": "rotate_object"
+     },
+     "object_id": {
+      "type": "string",
+      "title": "Object Id"
+     },
+     "yaw": {
+      "type": "number",
+      "title": "Yaw"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "object_id",
+     "yaw"
+    ],
+    "title": "RotateObject",
+    "description": "Set the rotation: relative to the wall for wall anchors, absolute for room anchors."
+   },
+   "RotateObject-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "rotate_object",
+      "title": "Op",
+      "default": "rotate_object"
+     },
+     "object_id": {
+      "type": "string",
+      "title": "Object Id"
+     },
+     "yaw": {
+      "type": "number",
+      "title": "Yaw"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "object_id",
+     "yaw"
+    ],
+    "title": "RotateObject",
+    "description": "Set the rotation: relative to the wall for wall anchors, absolute for room anchors."
+   },
+   "SceneDiff": {
+    "properties": {
+     "walls": {
+      "$ref": "#/components/schemas/Changes"
+     },
+     "openings": {
+      "$ref": "#/components/schemas/Changes"
+     },
+     "rooms": {
+      "$ref": "#/components/schemas/Changes"
+     },
+     "objects": {
+      "$ref": "#/components/schemas/Changes"
+     },
+     "annotations": {
+      "$ref": "#/components/schemas/Changes"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "walls",
+     "openings",
+     "rooms",
+     "objects",
+     "annotations"
+    ],
+    "title": "SceneDiff",
+    "description": "What b has that a has not, per kind of item, by id."
+   },
+   "SetNorth-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "set_north",
+      "title": "Op",
+      "default": "set_north"
+     },
+     "deg": {
+      "type": "number",
+      "title": "Deg"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "deg"
+    ],
+    "title": "SetNorth"
+   },
+   "SetNorth-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "set_north",
+      "title": "Op",
+      "default": "set_north"
+     },
+     "deg": {
+      "type": "number",
+      "title": "Deg"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "deg"
+    ],
+    "title": "SetNorth"
+   },
+   "SetRoomType-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "set_room_type",
+      "title": "Op",
+      "default": "set_room_type"
+     },
+     "room_id": {
+      "type": "string",
+      "title": "Room Id"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "living",
+       "dining",
+       "kitchen",
+       "bedroom",
+       "bathroom",
+       "toilet",
+       "study",
+       "entry",
+       "corridor",
+       "laundry",
+       "balcony",
+       "storage",
+       "other"
+      ],
+      "title": "Type"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "room_id",
+     "type"
+    ],
+    "title": "SetRoomType"
+   },
+   "SetRoomType-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "set_room_type",
+      "title": "Op",
+      "default": "set_room_type"
+     },
+     "room_id": {
+      "type": "string",
+      "title": "Room Id"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "living",
+       "dining",
+       "kitchen",
+       "bedroom",
+       "bathroom",
+       "toilet",
+       "study",
+       "entry",
+       "corridor",
+       "laundry",
+       "balcony",
+       "storage",
+       "other"
+      ],
+      "title": "Type"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "room_id",
+     "type"
+    ],
+    "title": "SetRoomType"
+   },
+   "SetWallKind-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "set_wall_kind",
+      "title": "Op",
+      "default": "set_wall_kind"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "exterior",
+       "structural",
+       "partition",
+       "half_wall",
+       "glass"
+      ],
+      "title": "Kind"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "wall_id",
+     "kind"
+    ],
+    "title": "SetWallKind"
+   },
+   "SetWallKind-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "set_wall_kind",
+      "title": "Op",
+      "default": "set_wall_kind"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "exterior",
+       "structural",
+       "partition",
+       "half_wall",
+       "glass"
+      ],
+      "title": "Kind"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "wall_id",
+     "kind"
+    ],
+    "title": "SetWallKind"
+   },
+   "Shape": {
+    "properties": {
+     "exterior": {
+      "items": {
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array",
+       "maxItems": 2,
+       "minItems": 2
+      },
+      "type": "array",
+      "title": "Exterior"
+     },
+     "holes": {
+      "items": {
+       "items": {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Holes"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "exterior",
+     "holes"
+    ],
+    "title": "Shape",
+    "description": "A polygon: CCW exterior ring and CW holes, not closed (last point != first)."
+   },
+   "SpatialPrompt": {
+    "properties": {
+     "variant_id": {
+      "type": "string",
+      "title": "Variant Id"
+     },
+     "region": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Region"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "None: the selected items are the region."
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text"
+     },
+     "reference_image_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reference Image Ids"
+     },
+     "selected_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Selected Ids"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "variant_id",
+     "text"
+    ],
+    "title": "SpatialPrompt"
+   },
+   "StyleSpec": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "title": "StyleSpec"
+   },
+   "Swing": {
+    "properties": {
+     "hinge": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Hinge"
+     },
+     "radius": {
+      "type": "number",
+      "title": "Radius"
+     },
+     "start_deg": {
+      "type": "number",
+      "title": "Start Deg",
+      "description": "Arc runs CCW from start_deg to end_deg."
+     },
+     "end_deg": {
+      "type": "number",
+      "title": "End Deg"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "hinge",
+     "radius",
+     "start_deg",
+     "end_deg"
+    ],
+    "title": "Swing"
+   },
+   "UpdateAnnotation-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "update_annotation",
+      "title": "Op",
+      "default": "update_annotation"
+     },
+     "annotation_id": {
+      "type": "string",
+      "title": "Annotation Id"
+     },
+     "position": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Position"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "open",
+         "resolved"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "annotation_id"
+    ],
+    "title": "UpdateAnnotation"
+   },
+   "UpdateAnnotation-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "update_annotation",
+      "title": "Op",
+      "default": "update_annotation"
+     },
+     "annotation_id": {
+      "type": "string",
+      "title": "Annotation Id"
+     },
+     "position": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Position"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "open",
+         "resolved"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "annotation_id",
+     "position",
+     "text",
+     "status"
+    ],
+    "title": "UpdateAnnotation"
+   },
+   "UpdateOpening-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "update_opening",
+      "title": "Op",
+      "default": "update_opening"
+     },
+     "opening_id": {
+      "type": "string",
+      "title": "Opening Id"
+     },
+     "wall_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wall Id"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "door",
+         "sliding",
+         "pocket",
+         "window",
+         "archway"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type"
+     },
+     "offset": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offset"
+     },
+     "width": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Width"
+     },
+     "height": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height"
+     },
+     "sill": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sill"
+     },
+     "hinge_side": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "left",
+         "right"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hinge Side"
+     },
+     "opens": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "in",
+         "out"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opens"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "opening_id"
+    ],
+    "title": "UpdateOpening",
+    "description": "Change the given fields; fields left out stay as they are."
+   },
+   "UpdateOpening-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "update_opening",
+      "title": "Op",
+      "default": "update_opening"
+     },
+     "opening_id": {
+      "type": "string",
+      "title": "Opening Id"
+     },
+     "wall_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wall Id"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "door",
+         "sliding",
+         "pocket",
+         "window",
+         "archway"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type"
+     },
+     "offset": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offset"
+     },
+     "width": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Width"
+     },
+     "height": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height"
+     },
+     "sill": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sill"
+     },
+     "hinge_side": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "left",
+         "right"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hinge Side"
+     },
+     "opens": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "in",
+         "out"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opens"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "opening_id",
+     "wall_id",
+     "type",
+     "offset",
+     "width",
+     "height",
+     "sill",
+     "hinge_side",
+     "opens"
+    ],
+    "title": "UpdateOpening",
+    "description": "Change the given fields; fields left out stay as they are."
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "Variant": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "base_version": {
+      "type": "integer",
+      "title": "Base Version"
+     },
+     "ops": {
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/SetRoomType-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RenameRoom-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddRoom-Output"
+        },
+        {
+         "$ref": "#/components/schemas/SetNorth-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddWall-Output"
+        },
+        {
+         "$ref": "#/components/schemas/MoveWall-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveWall-Output"
+        },
+        {
+         "$ref": "#/components/schemas/SetWallKind-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddOpening-Output"
+        },
+        {
+         "$ref": "#/components/schemas/UpdateOpening-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveOpening-Output"
+        },
+        {
+         "$ref": "#/components/schemas/PlaceObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/MoveObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RotateObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/ResizeObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveObject-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddAnnotation-Output"
+        },
+        {
+         "$ref": "#/components/schemas/UpdateAnnotation-Output"
+        }
+       ],
+       "discriminator": {
+        "propertyName": "op",
+        "mapping": {
+         "add_annotation": "#/components/schemas/AddAnnotation-Output",
+         "add_opening": "#/components/schemas/AddOpening-Output",
+         "add_room": "#/components/schemas/AddRoom-Output",
+         "add_wall": "#/components/schemas/AddWall-Output",
+         "move_object": "#/components/schemas/MoveObject-Output",
+         "move_wall": "#/components/schemas/MoveWall-Output",
+         "place_object": "#/components/schemas/PlaceObject-Output",
+         "remove_object": "#/components/schemas/RemoveObject-Output",
+         "remove_opening": "#/components/schemas/RemoveOpening-Output",
+         "remove_wall": "#/components/schemas/RemoveWall-Output",
+         "rename_room": "#/components/schemas/RenameRoom-Output",
+         "resize_object": "#/components/schemas/ResizeObject-Output",
+         "rotate_object": "#/components/schemas/RotateObject-Output",
+         "set_north": "#/components/schemas/SetNorth-Output",
+         "set_room_type": "#/components/schemas/SetRoomType-Output",
+         "set_wall_kind": "#/components/schemas/SetWallKind-Output",
+         "update_annotation": "#/components/schemas/UpdateAnnotation-Output",
+         "update_opening": "#/components/schemas/UpdateOpening-Output"
+        }
+       }
+      },
+      "type": "array",
+      "title": "Ops"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "base_version",
+     "ops"
+    ],
+    "title": "Variant"
+   },
+   "WallAnchor-Input": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "const": "wall",
+      "title": "Kind",
+      "default": "wall"
+     },
+     "room_id": {
+      "type": "string",
+      "title": "Room Id"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "left",
+       "right"
+      ],
+      "title": "Side",
+      "description": "Side of the wall, looking from a to b."
+     },
+     "offset_m": {
+      "type": "number",
+      "title": "Offset M",
+      "description": "Distance from wall.a to the object's centre, along the wall."
+     },
+     "distance_from_wall_m": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Distance From Wall M",
+      "description": "Gap between the wall face and the object's back.",
+      "default": 0.0
+     },
+     "yaw_rel": {
+      "type": "number",
+      "title": "Yaw Rel",
+      "description": "Degrees CCW from facing straight out of the wall.",
+      "default": 0.0
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "room_id",
+     "wall_id",
+     "side",
+     "offset_m"
+    ],
+    "title": "WallAnchor"
+   },
+   "WallAnchor-Output": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "const": "wall",
+      "title": "Kind",
+      "default": "wall"
+     },
+     "room_id": {
+      "type": "string",
+      "title": "Room Id"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "left",
+       "right"
+      ],
+      "title": "Side",
+      "description": "Side of the wall, looking from a to b."
+     },
+     "offset_m": {
+      "type": "number",
+      "title": "Offset M",
+      "description": "Distance from wall.a to the object's centre, along the wall."
+     },
+     "distance_from_wall_m": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Distance From Wall M",
+      "description": "Gap between the wall face and the object's back.",
+      "default": 0.0
+     },
+     "yaw_rel": {
+      "type": "number",
+      "title": "Yaw Rel",
+      "description": "Degrees CCW from facing straight out of the wall.",
+      "default": 0.0
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "room_id",
+     "wall_id",
+     "side",
+     "offset_m",
+     "distance_from_wall_m",
+     "yaw_rel"
+    ],
+    "title": "WallAnchor"
+   },
+   "WallGeometry": {
+    "properties": {
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "footprint": {
+      "$ref": "#/components/schemas/Shape",
+      "description": "Plan outline with its joins, before openings."
+     },
+     "outline": {
+      "items": {
+       "$ref": "#/components/schemas/Shape"
+      },
+      "type": "array",
+      "title": "Outline",
+      "description": "Footprint with the openings cut out."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "wall_id",
+     "footprint",
+     "outline"
+    ],
+    "title": "WallGeometry"
+   },
+   "WallMesh": {
+    "properties": {
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "vertices": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "Vertices",
+      "description": "Flat x, y, z triples."
+     },
+     "faces": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Faces",
+      "description": "Flat vertex-index triples, CCW seen from outside."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "wall_id",
+     "vertices",
+     "faces"
+    ],
+    "title": "WallMesh",
+    "description": "Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z)."
+   },
+   "scaenographia__scene__legacy__Opening-Input": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "door",
+       "window"
+      ],
+      "title": "Type"
+     },
+     "offset": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Offset",
+      "description": "Distance from wall.a to the opening's near edge."
+     },
+     "width": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Width"
+     },
+     "height": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Height"
+     },
+     "sill": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Sill",
+      "description": "Height of the opening's bottom above the floor.",
+      "default": 0.0
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "wall_id",
+     "type",
+     "offset",
+     "width",
+     "height"
+    ],
+    "title": "Opening"
+   },
+   "scaenographia__scene__legacy__Opening-Output": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "door",
+       "window"
+      ],
+      "title": "Type"
+     },
+     "offset": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Offset",
+      "description": "Distance from wall.a to the opening's near edge."
+     },
+     "width": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Width"
+     },
+     "height": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Height"
+     },
+     "sill": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Sill",
+      "description": "Height of the opening's bottom above the floor.",
+      "default": 0.0
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "wall_id",
+     "type",
+     "offset",
+     "width",
+     "height",
+     "sill"
+    ],
+    "title": "Opening"
+   },
+   "scaenographia__scene__legacy__Room": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "polygon": {
+      "items": {
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array",
+       "maxItems": 2,
+       "minItems": 2
+      },
+      "type": "array",
+      "minItems": 3,
+      "title": "Polygon"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "polygon"
+    ],
+    "title": "Room"
+   },
+   "scaenographia__scene__legacy__Scene-Input": {
+    "properties": {
+     "units": {
+      "type": "string",
+      "const": "m",
+      "title": "Units",
+      "default": "m"
+     },
+     "walls": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__legacy__Wall"
+      },
+      "type": "array",
+      "title": "Walls"
+     },
+     "openings": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__legacy__Opening-Input"
+      },
+      "type": "array",
+      "title": "Openings"
+     },
+     "rooms": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__legacy__Room"
+      },
+      "type": "array",
+      "title": "Rooms"
+     },
+     "capture": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Capture-Input"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "objects": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__legacy__SceneObject-Input"
+      },
+      "type": "array",
+      "title": "Objects"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version",
+      "default": 1
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "Scene"
+   },
+   "scaenographia__scene__legacy__Scene-Output": {
+    "properties": {
+     "units": {
+      "type": "string",
+      "const": "m",
+      "title": "Units",
+      "default": "m"
+     },
+     "walls": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__legacy__Wall"
+      },
+      "type": "array",
+      "title": "Walls"
+     },
+     "openings": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__legacy__Opening-Output"
+      },
+      "type": "array",
+      "title": "Openings"
+     },
+     "rooms": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__legacy__Room"
+      },
+      "type": "array",
+      "title": "Rooms"
+     },
+     "capture": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Capture-Output"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "objects": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__legacy__SceneObject-Output"
+      },
+      "type": "array",
+      "title": "Objects"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version",
+      "default": 1
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "units",
+     "walls",
+     "openings",
+     "rooms",
+     "capture",
+     "objects",
+     "version"
+    ],
+    "title": "Scene"
+   },
+   "scaenographia__scene__legacy__SceneObject-Input": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "asset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asset"
+     },
+     "room_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Room Id"
+     },
+     "pos": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Pos"
+     },
+     "yaw_deg": {
+      "type": "number",
+      "title": "Yaw Deg",
+      "default": 0.0
+     },
+     "bbox": {
+      "prefixItems": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       }
+      ],
+      "type": "array",
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Bbox",
+      "description": "Box size (dx, dy, dz) in metres."
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "plan",
+       "video",
+       "prompt"
+      ],
+      "title": "Source"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "category",
+     "pos",
+     "bbox",
+     "source"
+    ],
+    "title": "SceneObject"
+   },
+   "scaenographia__scene__legacy__SceneObject-Output": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "asset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asset"
+     },
+     "room_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Room Id"
+     },
+     "pos": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Pos"
+     },
+     "yaw_deg": {
+      "type": "number",
+      "title": "Yaw Deg",
+      "default": 0.0
+     },
+     "bbox": {
+      "prefixItems": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       }
+      ],
+      "type": "array",
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Bbox",
+      "description": "Box size (dx, dy, dz) in metres."
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "plan",
+       "video",
+       "prompt"
+      ],
+      "title": "Source"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "category",
+     "asset",
+     "room_id",
+     "pos",
+     "yaw_deg",
+     "bbox",
+     "source"
+    ],
+    "title": "SceneObject"
+   },
+   "scaenographia__scene__legacy__Wall": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "a": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "A"
+     },
+     "b": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "B"
+     },
+     "thickness": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Thickness"
+     },
+     "height": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Height"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "a",
+     "b",
+     "thickness",
+     "height"
+    ],
+    "title": "Wall"
+   },
+   "scaenographia__scene__models__Opening-Input": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "door",
+       "sliding",
+       "pocket",
+       "window",
+       "archway"
+      ],
+      "title": "Type"
+     },
+     "offset": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Offset",
+      "description": "Distance along the wall from wall.a to the near jamb."
+     },
+     "width": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Width"
+     },
+     "height": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Height"
+     },
+     "sill": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Sill",
+      "description": "Height of the opening's bottom above the floor.",
+      "default": 0.0
+     },
+     "hinge_side": {
+      "type": "string",
+      "enum": [
+       "left",
+       "right"
+      ],
+      "title": "Hinge Side",
+      "description": "Standing on the side the door swings into, facing the wall: the jamb the leaf hangs on.",
+      "default": "left"
+     },
+     "opens": {
+      "type": "string",
+      "enum": [
+       "in",
+       "out"
+      ],
+      "title": "Opens",
+      "description": "in: swings to the wall's left side (left of a->b); out: to its right.",
+      "default": "in"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "wall_id",
+     "type",
+     "offset",
+     "width",
+     "height"
+    ],
+    "title": "Opening"
+   },
+   "scaenographia__scene__models__Opening-Output": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "door",
+       "sliding",
+       "pocket",
+       "window",
+       "archway"
+      ],
+      "title": "Type"
+     },
+     "offset": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Offset",
+      "description": "Distance along the wall from wall.a to the near jamb."
+     },
+     "width": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Width"
+     },
+     "height": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Height"
+     },
+     "sill": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Sill",
+      "description": "Height of the opening's bottom above the floor.",
+      "default": 0.0
+     },
+     "hinge_side": {
+      "type": "string",
+      "enum": [
+       "left",
+       "right"
+      ],
+      "title": "Hinge Side",
+      "description": "Standing on the side the door swings into, facing the wall: the jamb the leaf hangs on.",
+      "default": "left"
+     },
+     "opens": {
+      "type": "string",
+      "enum": [
+       "in",
+       "out"
+      ],
+      "title": "Opens",
+      "description": "in: swings to the wall's left side (left of a->b); out: to its right.",
+      "default": "in"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "wall_id",
+     "type",
+     "offset",
+     "width",
+     "height",
+     "sill",
+     "hinge_side",
+     "opens"
+    ],
+    "title": "Opening"
+   },
+   "scaenographia__scene__models__Room-Input": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "living",
+       "dining",
+       "kitchen",
+       "bedroom",
+       "bathroom",
+       "toilet",
+       "study",
+       "entry",
+       "corridor",
+       "laundry",
+       "balcony",
+       "storage",
+       "other"
+      ],
+      "title": "Type",
+      "default": "other"
+     },
+     "seed": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Seed"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "seed"
+    ],
+    "title": "Room",
+    "description": "A room is a seed point; its polygon is the wall face the seed lands in."
+   },
+   "scaenographia__scene__models__Room-Output": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "living",
+       "dining",
+       "kitchen",
+       "bedroom",
+       "bathroom",
+       "toilet",
+       "study",
+       "entry",
+       "corridor",
+       "laundry",
+       "balcony",
+       "storage",
+       "other"
+      ],
+      "title": "Type",
+      "default": "other"
+     },
+     "seed": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Seed"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "type",
+     "seed"
+    ],
+    "title": "Room",
+    "description": "A room is a seed point; its polygon is the wall face the seed lands in."
+   },
+   "scaenographia__scene__models__Scene-Input": {
+    "properties": {
+     "units": {
+      "type": "string",
+      "const": "m",
+      "title": "Units",
+      "default": "m"
+     },
+     "north_deg": {
+      "type": "number",
+      "title": "North Deg",
+      "default": 0.0
+     },
+     "walls": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__models__Wall-Input"
+      },
+      "type": "array",
+      "title": "Walls"
+     },
+     "openings": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__models__Opening-Input"
+      },
+      "type": "array",
+      "title": "Openings"
+     },
+     "rooms": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__models__Room-Input"
+      },
+      "type": "array",
+      "title": "Rooms"
+     },
+     "objects": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__models__SceneObject-Input"
+      },
+      "type": "array",
+      "title": "Objects"
+     },
+     "annotations": {
+      "items": {
+       "$ref": "#/components/schemas/Annotation-Input"
+      },
+      "type": "array",
+      "title": "Annotations"
+     },
+     "materials": {
+      "items": {
+       "$ref": "#/components/schemas/Material"
+      },
+      "type": "array",
+      "title": "Materials"
+     },
+     "styles": {
+      "items": {
+       "$ref": "#/components/schemas/StyleSpec"
+      },
+      "type": "array",
+      "title": "Styles"
+     },
+     "lights": {
+      "items": {
+       "$ref": "#/components/schemas/Light"
+      },
+      "type": "array",
+      "title": "Lights"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version",
+      "default": 1
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "Scene"
+   },
+   "scaenographia__scene__models__Scene-Output": {
+    "properties": {
+     "units": {
+      "type": "string",
+      "const": "m",
+      "title": "Units",
+      "default": "m"
+     },
+     "north_deg": {
+      "type": "number",
+      "title": "North Deg",
+      "default": 0.0
+     },
+     "walls": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__models__Wall-Output"
+      },
+      "type": "array",
+      "title": "Walls"
+     },
+     "openings": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__models__Opening-Output"
+      },
+      "type": "array",
+      "title": "Openings"
+     },
+     "rooms": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__models__Room-Output"
+      },
+      "type": "array",
+      "title": "Rooms"
+     },
+     "objects": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__models__SceneObject-Output"
+      },
+      "type": "array",
+      "title": "Objects"
+     },
+     "annotations": {
+      "items": {
+       "$ref": "#/components/schemas/Annotation-Output"
+      },
+      "type": "array",
+      "title": "Annotations"
+     },
+     "materials": {
+      "items": {
+       "$ref": "#/components/schemas/Material"
+      },
+      "type": "array",
+      "title": "Materials"
+     },
+     "styles": {
+      "items": {
+       "$ref": "#/components/schemas/StyleSpec"
+      },
+      "type": "array",
+      "title": "Styles"
+     },
+     "lights": {
+      "items": {
+       "$ref": "#/components/schemas/Light"
+      },
+      "type": "array",
+      "title": "Lights"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version",
+      "default": 1
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "units",
+     "north_deg",
+     "walls",
+     "openings",
+     "rooms",
+     "objects",
+     "annotations",
+     "materials",
+     "styles",
+     "lights",
+     "version"
+    ],
+    "title": "Scene"
+   },
+   "scaenographia__scene__models__SceneObject-Input": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "asset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asset Id"
+     },
+     "anchor": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/WallAnchor-Input"
+       },
+       {
+        "$ref": "#/components/schemas/RoomAnchor-Input"
+       }
+      ],
+      "title": "Anchor",
+      "discriminator": {
+       "propertyName": "kind",
+       "mapping": {
+        "room": "#/components/schemas/RoomAnchor-Input",
+        "wall": "#/components/schemas/WallAnchor-Input"
+       }
+      }
+     },
+     "dims": {
+      "$ref": "#/components/schemas/Dims"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "plan",
+       "prompt",
+       "reference",
+       "solver"
+      ],
+      "title": "Source"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "category",
+     "anchor",
+     "dims",
+     "source"
+    ],
+    "title": "SceneObject",
+    "description": "Its pose is derived from the anchor (which also holds its rotation), so it follows\nwall edits."
+   },
+   "scaenographia__scene__models__SceneObject-Output": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "asset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asset Id"
+     },
+     "anchor": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/WallAnchor-Output"
+       },
+       {
+        "$ref": "#/components/schemas/RoomAnchor-Output"
+       }
+      ],
+      "title": "Anchor",
+      "discriminator": {
+       "propertyName": "kind",
+       "mapping": {
+        "room": "#/components/schemas/RoomAnchor-Output",
+        "wall": "#/components/schemas/WallAnchor-Output"
+       }
+      }
+     },
+     "dims": {
+      "$ref": "#/components/schemas/Dims"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "plan",
+       "prompt",
+       "reference",
+       "solver"
+      ],
+      "title": "Source"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "category",
+     "asset_id",
+     "anchor",
+     "dims",
+     "source"
+    ],
+    "title": "SceneObject",
+    "description": "Its pose is derived from the anchor (which also holds its rotation), so it follows\nwall edits."
+   },
+   "scaenographia__scene__models__Wall-Input": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "a": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "A"
+     },
+     "b": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "B"
+     },
+     "thickness": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Thickness"
+     },
+     "height": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Height"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "exterior",
+       "structural",
+       "partition",
+       "half_wall",
+       "glass"
+      ],
+      "title": "Kind",
+      "default": "partition"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "a",
+     "b",
+     "thickness",
+     "height"
+    ],
+    "title": "Wall"
+   },
+   "scaenographia__scene__models__Wall-Output": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "a": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "A"
+     },
+     "b": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "B"
+     },
+     "thickness": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Thickness"
+     },
+     "height": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Height"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "exterior",
+       "structural",
+       "partition",
+       "half_wall",
+       "glass"
+      ],
+      "title": "Kind",
+      "default": "partition"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "a",
+     "b",
+     "thickness",
+     "height",
+     "kind"
+    ],
+    "title": "Wall"
+   }
+  }
+ }
+}

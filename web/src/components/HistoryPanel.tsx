@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getHistory, restoreVersion, type SceneVersion } from "../api";
-import type { Scene } from "../types/scene";
+import type { Scene } from "../types/legacy_scene";
 
 const SOURCES: Record<string, string> = {
   editor: "saved in editor",
@@ -26,8 +26,11 @@ export function HistoryPanel({ projectId, refresh, onRestore }: Props) {
 
   useEffect(() => {
     getHistory(projectId)
-      .then((v) => (setVersions(v), setError(null)))
-      .catch((e) => setError(String(e)));
+      .then((v) => {
+        setVersions(v);
+        setError(null);
+      })
+      .catch((e: unknown) => setError(String(e)));
   }, [projectId, refresh]);
 
   async function restore(version: number) {
@@ -62,7 +65,7 @@ export function HistoryPanel({ projectId, refresh, onRestore }: Props) {
                 {new Date(v.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </time>
               {v.version !== newest && (
-                <button disabled={busy} onClick={() => restore(v.version)}>
+                <button disabled={busy} onClick={() => void restore(v.version)}>
                   Restore
                 </button>
               )}

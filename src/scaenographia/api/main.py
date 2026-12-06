@@ -1,15 +1,21 @@
-"""HTTP API: projects, uploads, stage jobs on the RQ "gpu" queue, scene, artifacts."""
+"""HTTP API: projects, uploads, base scenes and variants (op log, undo/redo, resolve, diff),
+stage jobs on the RQ "gpu" queue with progress over server-sent events, artifacts.
+
+The legacy scene endpoints (/scene, /scene/versions, /prompt) still serve the current web
+editor. TODO: retire them once the editor works on variants."""
 
 import json
 import os
 import shutil
+import time
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from redis import Redis
@@ -17,11 +23,17 @@ from rq import Queue
 from rq.exceptions import NoSuchJobError
 from rq.job import Job, JobStatus
 
-from scaenographia import scene_store
+from scaenographia import scene_store, variant_store
+from scaenographia.design.ops import Op, OpError
+from scaenographia.design.variants import SceneDiff, Variant, diff, replay, resolve
 from scaenographia.placement.client import LLMError, plan_edits
 from scaenographia.placement.solver import PlacementError, apply_calls, load_catalog
-from scaenographia.scene import Project, Scene
-from scaenographia.storage import SUBDIRS, project_dir
+from scaenographia.prompting.region import SpatialPrompt
+from scaenographia.prompting.resolvers import RegionPlan, plan_prompt
+from scaenographia.scene.legacy import Project, Scene, to_design
+from scaenographia.scene.models import Scene as DesignScene
+from scaenographia.scene.resolved import ResolvedScene
+from scaenographia.storage import PROJECT_ID, SUBDIRS, data_root, project_dir
 from scaenographia.worker.stages import STAGES
 from scaenographia.worker.tasks import run_stage
 
@@ -32,6 +44,11 @@ JOB_TIMEOUT = 12 * 3600  # long videos through reconstruction can take hours
 KEEP_JOBS = (
     7 * 24 * 3600
 )  # RQ's default 500 s would make finished jobs vanish from /jobs
+FINAL_STATUSES = {"finished", "failed", "stopped", "canceled", "blocked"}
+EVENT_POLL = 0.5  # seconds between job status reads for /jobs/{id}/events
+EVENT_KEEPALIVE = (
+    15.0  # seconds; an idle stream sends a comment so proxies keep it open
+)
 
 app = FastAPI(title="scaenographia")
 app.add_middleware(
@@ -94,12 +111,84 @@ def create_project(body: CreateProject) -> Project:
     return project
 
 
+class ProjectInfo(BaseModel):
+    id: str
+    name: str
+
+
+class RenameBody(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+def _info(root: Path) -> ProjectInfo:
+    return ProjectInfo.model_validate_json((root / "project.json").read_text())
+
+
+@app.get("/projects")
+def list_projects() -> list[ProjectInfo]:
+    """Every project, most recently changed first."""
+    root = data_root()
+    found = [
+        p for p in (root.iterdir() if root.is_dir() else [])
+        if PROJECT_ID.fullmatch(p.name) and (p / "project.json").is_file()
+    ]  # fmt: skip
+    found.sort(key=lambda p: (p / "project.json").stat().st_mtime, reverse=True)
+    return [_info(p) for p in found]
+
+
+@app.get("/projects/{project_id}")
+def get_project(root: ProjectDir) -> ProjectInfo:
+    return _info(root)
+
+
+@app.patch("/projects/{project_id}")
+def rename_project(root: ProjectDir, body: RenameBody) -> ProjectInfo:
+    info = _info(root).model_copy(update={"name": body.name})
+    (root / "project.json").write_text(info.model_dump_json())
+    return info
+
+
+@app.delete("/projects/{project_id}", status_code=204)
+def delete_project(root: ProjectDir) -> None:
+    """Delete the project: its files, scene history and settings. Cannot be undone."""
+    scene_store.delete_project(root.name)
+    shutil.rmtree(root)
+
+
 @app.post("/projects/{project_id}/floorplan", status_code=201)
 def upload_floorplan(root: ProjectDir, file: UploadFile) -> dict[str, Any]:
     dest = _replace_input(root, "floorplan", file.filename, IMAGE_EXTS)
     with dest.open("wb") as out:
         shutil.copyfileobj(file.file, out, CHUNK)
     return {"path": str(dest.relative_to(root)), "bytes": dest.stat().st_size}
+
+
+@app.post("/projects/{project_id}/references", status_code=201)
+def upload_reference(root: ProjectDir, file: UploadFile) -> dict[str, Any]:
+    """A reference image ("a reading corner like this photo"); each upload is kept."""
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in IMAGE_EXTS:
+        raise HTTPException(
+            415,
+            f"unsupported file type {ext or '(none)'}; use one of {sorted(IMAGE_EXTS)}",
+        )
+    ref_id = uuid.uuid4().hex
+    dest = root / "inputs" / "references" / f"{ref_id}{ext}"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("wb") as out:
+        shutil.copyfileobj(file.file, out, CHUNK)
+    return {
+        "id": ref_id,
+        "path": str(dest.relative_to(root)),
+        "bytes": dest.stat().st_size,
+    }
+
+
+@app.get("/projects/{project_id}/references")
+def list_references(root: ProjectDir) -> list[dict[str, str]]:
+    folder = root / "inputs" / "references"
+    paths = sorted(folder.iterdir()) if folder.is_dir() else []
+    return [{"id": p.stem, "path": str(p.relative_to(root))} for p in paths]
 
 
 @app.post("/projects/{project_id}/video", status_code=201)
@@ -174,6 +263,32 @@ def job_status(job_id: str, redis: RedisDep) -> dict[str, Any]:
     }
 
 
+@app.get("/jobs/{job_id}/events")
+def job_events(job_id: str, redis: RedisDep) -> StreamingResponse:
+    """Server-sent events: the job's status (as GET /jobs/{id}) each time it changes, until
+    it is final."""
+    job_status(job_id, redis)  # 404 before the stream starts
+
+    def stream() -> Iterator[str]:
+        last, quiet = None, 0.0
+        while True:
+            status = job_status(job_id, redis)
+            if status != last:
+                yield f"data: {json.dumps(status, default=str)}\n\n"
+                last, quiet = status, 0.0
+            elif quiet >= EVENT_KEEPALIVE:
+                yield ": keep-alive\n\n"
+                quiet = 0.0
+            if status["status"] in FINAL_STATUSES:
+                return
+            time.sleep(EVENT_POLL)
+            quiet += EVENT_POLL
+
+    return StreamingResponse(
+        stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"}
+    )
+
+
 @app.get("/projects/{project_id}/scene")
 def get_scene(root: ProjectDir) -> Scene:
     return scene_store.load_scene(root.name)
@@ -196,6 +311,13 @@ class ProjectMeta(BaseModel):
     )  # plan image scale from the reference line
     mirrored: bool | None = None  # the home is the plan's mirror image
     jobs: list[str] | None = None  # this project's job ids, newest first
+    # Plan image underlay in the design editor: opacity, rotation about its top-left corner
+    # (degrees), and where that corner sits on the plan (metres).
+    underlayOpacity: float | None = Field(None, ge=0, le=1)
+    underlayRotation: float | None = None
+    underlayOffset: tuple[float, float] | None = None
+    # Manual dimension lines drawn in the design editor: [[x, y], [x, y]] in metres.
+    dimensions: list[tuple[tuple[float, float], tuple[float, float]]] | None = None
 
 
 @app.get("/projects/{project_id}/meta")
@@ -263,9 +385,185 @@ def prompt_scene(root: ProjectDir, body: PromptRequest) -> PromptResult:
     return PromptResult(scene=scene, applied=applied)
 
 
-@app.api_route(
-    "/projects/{project_id}/artifacts/{path:path}", methods=["GET", "HEAD"]
-)  # HEAD: "is it there?"
+@app.post("/projects/{project_id}/bases", status_code=201)
+def create_base(root: ProjectDir, scene: DesignScene) -> dict[str, int]:
+    """Store an as-built scene; variants are op logs over one of these."""
+    return {"version": variant_store.save_base(root.name, scene)}
+
+
+@app.post("/projects/{project_id}/bases/from-scene", status_code=201)
+def import_base(root: ProjectDir) -> dict[str, int]:
+    """A base scene from the project's latest legacy scene (vectorized and corrected plan)."""
+    scene = to_design(scene_store.load_scene(root.name))
+    return {"version": variant_store.save_base(root.name, scene)}
+
+
+@app.get("/projects/{project_id}/bases")
+def list_bases(root: ProjectDir) -> list[int]:
+    return variant_store.base_versions(root.name)
+
+
+@app.get("/projects/{project_id}/bases/{version}")
+def get_base(root: ProjectDir, version: int) -> DesignScene:
+    try:
+        return variant_store.load_base(root.name, version)
+    except KeyError as e:
+        raise HTTPException(404, str(e)) from None
+
+
+class NewVariant(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    base_version: int | None = None  # default: the latest base
+
+
+class DuplicateVariant(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=200)
+
+
+def _variant(root: Path, variant_id: str) -> Variant:
+    try:
+        return variant_store.get(root.name, variant_id)
+    except KeyError as e:
+        raise HTTPException(404, str(e)) from None
+
+
+def _resolve(root: Path, v: Variant, extra: list[Op] | None = None) -> ResolvedScene:
+    base = variant_store.load_base(root.name, v.base_version)
+    try:
+        return resolve(base, [*v.ops, *(extra or [])])
+    except OpError as e:
+        raise HTTPException(422, str(e)) from None
+
+
+@app.post("/projects/{project_id}/variants", status_code=201)
+def create_variant(root: ProjectDir, body: NewVariant) -> Variant:
+    versions = variant_store.base_versions(root.name)
+    version = (
+        body.base_version
+        if body.base_version is not None
+        else max(versions, default=None)
+    )
+    if version is None or version not in versions:
+        raise HTTPException(409, "no such base scene; POST /projects/{id}/bases first")
+    return variant_store.create(root.name, body.name, version)
+
+
+@app.get("/projects/{project_id}/variants")
+def list_variants(root: ProjectDir) -> list[Variant]:
+    return variant_store.list_variants(root.name)
+
+
+@app.get("/projects/{project_id}/variants/diff")
+def diff_variants(
+    root: ProjectDir, a: Annotated[str, Query()], b: Annotated[str, Query()]
+) -> SceneDiff:
+    """What variant b changes relative to variant a (added, removed, changed ids)."""
+    scenes = []
+    for vid in (a, b):
+        v = _variant(root, vid)
+        base = variant_store.load_base(root.name, v.base_version)
+        scenes.append(replay(base, v.ops))
+    return diff(*scenes)
+
+
+@app.get("/projects/{project_id}/variants/{variant_id}")
+def get_variant(root: ProjectDir, variant_id: str) -> Variant:
+    return _variant(root, variant_id)
+
+
+@app.post("/projects/{project_id}/variants/{variant_id}/duplicate", status_code=201)
+def duplicate_variant(
+    root: ProjectDir, variant_id: str, body: DuplicateVariant
+) -> Variant:
+    v = _variant(root, variant_id)
+    return variant_store.create(
+        root.name, body.name or f"{v.name} (copy)", v.base_version, v.ops
+    )
+
+
+@app.patch("/projects/{project_id}/variants/{variant_id}")
+def rename_variant(root: ProjectDir, variant_id: str, body: RenameBody) -> Variant:
+    _variant(root, variant_id)
+    return variant_store.rename(root.name, variant_id, body.name)
+
+
+@app.delete("/projects/{project_id}/variants/{variant_id}", status_code=204)
+def delete_variant(root: ProjectDir, variant_id: str) -> None:
+    _variant(root, variant_id)
+    variant_store.delete(root.name, variant_id)
+
+
+@app.post("/projects/{project_id}/variants/{variant_id}/ops")
+def apply_ops(
+    root: ProjectDir, variant_id: str, ops: Annotated[list[Op], Body(min_length=1)]
+) -> ResolvedScene:
+    """Append ops (all or nothing) and return the resolved scene with its warnings."""
+    v = _variant(root, variant_id)
+    resolved = _resolve(
+        root, v, ops
+    )  # an invalid op raises here, before anything is saved
+    variant_store.push(root.name, variant_id, ops)
+    return resolved
+
+
+@app.post("/projects/{project_id}/variants/{variant_id}/ops/preview")
+def preview_ops(
+    root: ProjectDir, variant_id: str, ops: Annotated[list[Op], Body(min_length=1)]
+) -> ResolvedScene:
+    """Resolve as if the ops were appended, without saving: for ghost previews."""
+    return _resolve(root, _variant(root, variant_id), ops)
+
+
+@app.post("/projects/{project_id}/variants/{variant_id}/undo")
+def undo_op(root: ProjectDir, variant_id: str) -> ResolvedScene:
+    _variant(root, variant_id)
+    v = variant_store.undo(root.name, variant_id)
+    if v is None:
+        raise HTTPException(409, "nothing to undo")
+    return _resolve(root, v)
+
+
+@app.post("/projects/{project_id}/variants/{variant_id}/redo")
+def redo_op(root: ProjectDir, variant_id: str) -> ResolvedScene:
+    _variant(root, variant_id)
+    v = variant_store.redo(root.name, variant_id)
+    if v is None:
+        raise HTTPException(409, "nothing to redo")
+    return _resolve(root, v)
+
+
+@app.post("/projects/{project_id}/region-prompt")
+def region_prompt(root: ProjectDir, body: SpatialPrompt) -> RegionPlan:
+    """Region + text + reference images -> candidate ops per tool call, for the editor to
+    preview (POST .../ops/preview) and the user to accept (POST .../ops). Saves nothing."""
+    resolved = _resolve(root, _variant(root, body.variant_id))
+    images = []
+    for ref in body.reference_image_ids:
+        if not PROJECT_ID.fullmatch(
+            ref
+        ):  # same uuid4-hex form; keeps the glob inside the folder
+            raise HTTPException(422, f"bad reference id {ref!r}")
+        found = sorted((root / "inputs" / "references").glob(f"{ref}.*"))
+        if not found:
+            raise HTTPException(404, f"no reference image {ref}")
+        images.append(found[0])
+    try:
+        return plan_prompt(body, resolved, load_catalog(), images)
+    except LLMError as e:
+        raise HTTPException(503, str(e)) from None
+    except ValueError as e:  # no region and nothing selected
+        raise HTTPException(422, str(e)) from None
+
+
+@app.get("/projects/{project_id}/variants/{variant_id}/resolved")
+def resolved_variant(root: ProjectDir, variant_id: str) -> ResolvedScene:
+    return _resolve(root, _variant(root, variant_id))
+
+
+@app.get("/projects/{project_id}/artifacts/{path:path}")
+@app.head(  # "is it there?"; its own route so the two get distinct OpenAPI operation ids
+    "/projects/{project_id}/artifacts/{path:path}", operation_id="head_artifact"
+)
 def get_artifact(root: ProjectDir, path: str) -> FileResponse:
     target = (root / path).resolve()
     if not target.is_relative_to(root.resolve()) or not target.is_file():

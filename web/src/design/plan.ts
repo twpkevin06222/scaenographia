@@ -1,0 +1,112 @@
+/** Drawing and pointer helpers for the plan editor. Geometry itself (wall outlines, joins, cut-outs,
+ * swings, rooms, poses) comes from the resolved scene; these only turn it into SVG and turn the
+ * pointer into op parameters. Plan units are metres; SVG y points down, same as plan y. */
+import type { Shape, Swing, Wall } from "../types/scene.ts";
+
+export type Vec2 = [number, number];
+
+export const GRID = 0.05; // metres
+export const ANGLE_STEP = 45; // degrees
+
+const fmt = (n: number) => +n.toFixed(4);
+const ringPath = (ring: Vec2[]) => ring.map(([x, y], i) => `${i ? "L" : "M"}${fmt(x)} ${fmt(y)}`).join("") + "Z";
+
+/** SVG path data for a polygon with holes (draw with fill-rule evenodd). */
+export const shapePath = (s: Shape) => [s.exterior, ...s.holes].map(ringPath).join("");
+
+const polar = (c: Vec2, r: number, deg: number): Vec2 => [
+  c[0] + r * Math.cos((deg * Math.PI) / 180),
+  c[1] + r * Math.sin((deg * Math.PI) / 180),
+];
+
+/** A door swing as drawn on plan: the arc and the open leaf. `closedEnd` is the jamb opposite the
+ * hinge; the leaf is drawn at the arc end away from it. */
+export function swingPaths(s: Swing, closedEnd: Vec2): { arc: string; leaf: [Vec2, Vec2] } {
+  const span = (((s.end_deg - s.start_deg) % 360) + 360) % 360;
+  const start = polar(s.hinge, s.radius, s.start_deg);
+  const end = polar(s.hinge, s.radius, s.end_deg);
+  const leafEnd = dist(start, closedEnd) < dist(end, closedEnd) ? end : start;
+  const arc = `M${fmt(start[0])} ${fmt(start[1])}A${fmt(s.radius)} ${fmt(s.radius)} 0 ${span > 180 ? 1 : 0} 1 ${fmt(end[0])} ${fmt(end[1])}`;
+  return { arc, leaf: [s.hinge, leafEnd] };
+}
+
+export const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+export const add = (a: Vec2, b: Vec2): Vec2 => [a[0] + b[0], a[1] + b[1]];
+export const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
+
+/** Where p falls on segment a-b: distance along it (unclamped), the clamped foot, distance off. */
+export function project(p: Vec2, a: Vec2, b: Vec2) {
+  const length = dist(a, b);
+  const u: Vec2 = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  const along = (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1];
+  const t = Math.min(Math.max(along, 0), length);
+  const foot: Vec2 = [a[0] + u[0] * t, a[1] + u[1] * t];
+  return { along, foot, off: dist(p, foot), length };
+}
+
+export type Snap = { p: Vec2; kind: "end" | "wall" | "angle" | "grid" };
+
+const grid = (v: number) => Math.round(v / GRID) * GRID;
+
+/** Snap a pointer position for wall drawing: wall ends, then a point on a wall (T-junction),
+ * then (when drawing from `from`) 45-degree angles with a grid length, else the grid. */
+export function snapPoint(p: Vec2, walls: Wall[], tol: number, from: Vec2 | null = null): Snap {
+  let best: Snap | null = null;
+  let bestD = tol;
+  for (const w of walls)
+    for (const end of [w.a, w.b]) {
+      const d = dist(p, end);
+      if (d <= bestD) [best, bestD] = [{ p: end, kind: "end" }, d];
+    }
+  if (best) return best;
+  for (const w of walls) {
+    const { foot, off } = project(p, w.a, w.b);
+    if (off <= bestD) [best, bestD] = [{ p: foot, kind: "wall" }, off];
+  }
+  if (best) return best;
+  if (from) {
+    const d = sub(p, from);
+    const step = (ANGLE_STEP * Math.PI) / 180;
+    const angle = Math.round(Math.atan2(d[1], d[0]) / step) * step;
+    const length = grid(Math.hypot(d[0], d[1]));
+    return { p: [from[0] + length * Math.cos(angle), from[1] + length * Math.sin(angle)], kind: "angle" };
+  }
+  return { p: [grid(p[0]), grid(p[1])], kind: "grid" };
+}
+
+/** The wall nearest p within tol, and the opening offset that centres an opening of `width` on p. */
+export function snapOpening(p: Vec2, walls: Wall[], tol: number, width: number) {
+  let best: { wall: Wall; offset: number } | null = null;
+  let bestD = tol;
+  for (const wall of walls) {
+    const { along, off, length } = project(p, wall.a, wall.b);
+    if (off > bestD || length < width) continue;
+    bestD = off;
+    best = { wall, offset: +Math.min(Math.max(along - width / 2, 0), length - width).toFixed(3) };
+  }
+  return best;
+}
+
+/** A dimension label: the line offset to one side of a-b, and the text position and angle (kept
+ * upright). */
+export function dimension(a: Vec2, b: Vec2, offset: number) {
+  const length = dist(a, b);
+  const n: Vec2 = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
+  const shift: Vec2 = [n[0] * offset, n[1] * offset];
+  const [p, q] = [add(a, shift), add(b, shift)];
+  let angle = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+  if (angle > 90) angle -= 180;
+  if (angle <= -90) angle += 180;
+  const mid: Vec2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  return { p, q, mid, angle, text: `${length.toFixed(2)} m` };
+}
+
+export const bounds = (pts: Vec2[]) => {
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+};
+
+let counter = 0;
+/** A fresh id for a new wall, opening, room or object. */
+export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${(counter++).toString(36)}`;

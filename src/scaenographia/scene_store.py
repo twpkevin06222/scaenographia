@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from scaenographia.scene import Scene
+from scaenographia.scene.legacy import Scene
 from scaenographia.storage import data_root, project_dir
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS scene_versions (
@@ -215,3 +215,11 @@ def update_meta(project_id: str, patch: dict[str, Any]) -> dict[str, Any]:
             (project_id, json.dumps(meta)),
         )
     return meta
+
+
+def delete_project(project_id: str) -> None:
+    """Drop the project's scene history and settings."""
+    project_dir(project_id)  # validates the id
+    with _session() as query:
+        query("DELETE FROM scene_versions WHERE project_id = %s", (project_id,))
+        query("DELETE FROM project_meta WHERE project_id = %s", (project_id,))

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { mirror, normalize, rescale } from "./lib/geometry";
-import type { Scene } from "./types/scene";
+import type { Scene } from "./types/legacy_scene";
 
 export type Tool = "select" | "wall" | "door" | "window" | "reference";
 export type Selection = { kind: "wall" | "opening" | "room" | "object"; id: string } | null;

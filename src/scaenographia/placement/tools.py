@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
-from scaenographia.scene import Scene
+from scaenographia.scene.legacy import Scene
 
 Relation = Literal["against_wall", "center", "facing", "next_to", "around", "corner"]
 WALLS = ("n", "s", "e", "w")

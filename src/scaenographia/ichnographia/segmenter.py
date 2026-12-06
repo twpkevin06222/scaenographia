@@ -22,7 +22,7 @@ from shapely.geometry import LineString
 from shapely.ops import polygonize, unary_union
 from skimage import draw
 
-from scaenographia.scene import Opening, Room, Scene, Wall
+from scaenographia.scene.legacy import Opening, Room, Scene, Wall
 
 ROOT = Path(__file__).resolve().parents[3]
 # Non-commercial (CC-BY-NC-4.0, like all of CubiCasa5k); see third_party/LICENSES.md.

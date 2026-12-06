@@ -18,8 +18,12 @@ export function EditorPage({ projectId }: { projectId: string }) {
 
   useEffect(() => {
     Promise.all([getScene(projectId), loadMeta(projectId)])
-      .then(([s, m]) => (setMeta(m), load(s, m.metresPerPx, m.mirrored ?? false), setLoaded(true)))
-      .catch((e) => setStatus(String(e)));
+      .then(([s, m]) => {
+        setMeta(m);
+        load(s, m.metresPerPx, m.mirrored ?? false);
+        setLoaded(true);
+      })
+      .catch((e: unknown) => setStatus(String(e)));
   }, [projectId, load]);
 
   useEffect(() => {
@@ -33,7 +37,7 @@ export function EditorPage({ projectId }: { projectId: string }) {
     if (!loaded || !meta || (metresPerPx === meta.metresPerPx && mirrored === (meta.mirrored ?? false))) return;
     saveMeta(projectId, { metresPerPx, mirrored })
       .then(setMeta)
-      .catch((e) => setStatus(`settings not saved: ${e}`));
+      .catch((e: unknown) => setStatus(`settings not saved: ${String(e)}`));
   }, [loaded, meta, projectId, metresPerPx, mirrored]);
 
   useEffect(() => {
@@ -85,10 +89,16 @@ export function EditorPage({ projectId }: { projectId: string }) {
         <button onClick={redo} disabled={future.length === 0} title="Ctrl+Shift+Z">
           Redo
         </button>
-        <button onClick={save} disabled={!loaded} className={dirty ? "primary" : ""}>
+        <button onClick={() => void save()} disabled={!loaded} className={dirty ? "primary" : ""}>
           Save{dirty ? " *" : ""}
         </button>
-        <form className="row prompt" onSubmit={(e) => (e.preventDefault(), runPrompt())}>
+        <form
+          className="row prompt"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void runPrompt();
+          }}
+        >
           <input
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

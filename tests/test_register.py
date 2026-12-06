@@ -5,10 +5,10 @@ import numpy as np
 import pytest
 
 from scaenographia.reconstruction import register as rg
-from scaenographia.scene import Scene
+from scaenographia.scene.legacy import Scene
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PLAN = Scene.model_validate_json((FIXTURES / "simple_apartment.json").read_text())
+PLAN = Scene.model_validate_json((FIXTURES / "legacy_apartment.json").read_text())
 
 
 def plan_points(scene=PLAN):

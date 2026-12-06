@@ -1,0 +1,9 @@
+#!/bin/sh
+# web/src is TypeScript only: refuse staged .js/.jsx files there.
+# Enabled by `pnpm install` in web/ (its prepare script sets core.hooksPath to .githooks).
+bad=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^web/src/.*\.(js|jsx|mjs|cjs)$')
+if [ -n "$bad" ]; then
+  echo "pre-commit: web/src must be TypeScript; rename or remove:" >&2
+  echo "$bad" | sed 's/^/  /' >&2
+  exit 1
+fi

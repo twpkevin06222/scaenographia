@@ -1,7 +1,7 @@
-import type { Project, Scene } from "./types/scene";
+import type { Project, Scene } from "./types/legacy_scene";
 
 // 8080: port 8000 belongs to the local vLLM server (infra/llm/serve.sh).
-export const API = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+export const API = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8080";
 
 export type JobStatus = {
   id: string;
@@ -22,7 +22,7 @@ async function json<T>(res: Response): Promise<T> {
     const body = await res.text();
     let detail = body;
     try {
-      const parsed = JSON.parse(body).detail;
+      const parsed = (JSON.parse(body) as { detail?: unknown }).detail;
       detail = typeof parsed === "string" ? parsed : JSON.stringify(parsed, null, 1);
     } catch {
       // not JSON: keep the raw text
@@ -89,7 +89,7 @@ export function uploadVideo(projectId: string, file: File, onProgress: (fraction
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onload = () =>
       xhr.status < 300
-        ? resolve(JSON.parse(xhr.responseText))
+        ? resolve(JSON.parse(xhr.responseText) as { path: string; bytes: number })
         : reject(new Error(`${xhr.status}: ${xhr.responseText}`));
     xhr.onerror = () => reject(new Error("network error during upload"));
     xhr.send(file);

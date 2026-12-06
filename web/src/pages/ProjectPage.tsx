@@ -36,7 +36,13 @@ export function HomePage() {
   return (
     <main className="page">
       <h1>scaenographia</h1>
-      <form onSubmit={(e) => (e.preventDefault(), create())} className="row">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void create();
+        }}
+        className="row"
+      >
         <input placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} />
         <button type="submit">Create project</button>
       </form>
@@ -59,7 +65,7 @@ export function ProjectPage({ projectId }: { projectId: string }) {
   useEffect(() => {
     loadMeta(projectId)
       .then(setMeta)
-      .catch((e) => setError(String(e)));
+      .catch((e: unknown) => setError(String(e)));
   }, [projectId]);
   if (!meta) return <ProjectLoading error={error} />;
   return <ProjectView projectId={projectId} meta={meta} setMeta={setMeta} />;
@@ -92,11 +98,11 @@ function ProjectView({ projectId, meta, setMeta }: ViewProps) {
       if (stop) return;
       setJobs((prev) => {
         const next = { ...prev };
-        results.forEach((r) => r.status === "fulfilled" && (next[r.value.id] = r.value));
+        for (const r of results) if (r.status === "fulfilled") next[r.value.id] = r.value;
         return next;
       });
     };
-    poll();
+    void poll();
     const timer = setInterval(poll, 1000);
     return () => {
       stop = true;
@@ -112,7 +118,7 @@ function ProjectView({ projectId, meta, setMeta }: ViewProps) {
   async function queue(stages: readonly string[]) {
     const ids: string[] = [];
     for (const stage of stages) ids.push((await startJob(projectId, stage, paramsFor(stage), ids.at(-1))).job_id);
-    update({ jobs: [...ids.reverse(), ...meta.jobs] });
+    await update({ jobs: [...ids.reverse(), ...meta.jobs] });
   }
 
   async function run<T>(action: () => Promise<T>) {
@@ -135,6 +141,9 @@ function ProjectView({ projectId, meta, setMeta }: ViewProps) {
       <p>
         <a className="button" href={`#/p/${projectId}/edit`}>
           Open plan editor + 3D view →
+        </a>{" "}
+        <a className="button" href={`#/p/${projectId}/design`}>
+          Open design editor (variants) →
         </a>
       </p>
       {error && <pre className="error">{error}</pre>}
@@ -148,7 +157,7 @@ function ProjectView({ projectId, meta, setMeta }: ViewProps) {
             accept="image/*"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) run(async () => update({ floorplan: (await uploadFloorplan(projectId, f)).path }));
+              if (f) void run(async () => update({ floorplan: (await uploadFloorplan(projectId, f)).path }));
             }}
           />
           {meta.floorplan && <code>{meta.floorplan}</code>}
@@ -161,9 +170,9 @@ function ProjectView({ projectId, meta, setMeta }: ViewProps) {
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (!f) return;
-              run(async () => {
+              void run(async () => {
                 setVideoProgress(0);
-                update({ video: (await uploadVideo(projectId, f, setVideoProgress)).path });
+                await update({ video: (await uploadVideo(projectId, f, setVideoProgress)).path });
               }).finally(() => setVideoProgress(null));
             }}
           />
@@ -178,7 +187,7 @@ function ProjectView({ projectId, meta, setMeta }: ViewProps) {
           <button
             className="primary"
             disabled={!meta.video}
-            onClick={() => run(() => queue(calibrated ? VIDEO_PIPELINE : VIDEO_PIPELINE.slice(0, -1)))}
+            onClick={() => void run(() => queue(calibrated ? VIDEO_PIPELINE : VIDEO_PIPELINE.slice(0, -1)))}
           >
             Run video pipeline ({(calibrated ? VIDEO_PIPELINE : VIDEO_PIPELINE.slice(0, -1)).join(" → ")})
           </button>
@@ -194,7 +203,7 @@ function ProjectView({ projectId, meta, setMeta }: ViewProps) {
             <button
               key={stage}
               disabled={stage === "register" && !calibrated}
-              onClick={() => run(() => queue([stage]))}
+              onClick={() => void run(() => queue([stage]))}
             >
               Run {stage}
             </button>
