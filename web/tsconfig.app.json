@@ -16,6 +16,8 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "allowJs": false,
 
     /* Linting */
     "noUnusedLocals": true,

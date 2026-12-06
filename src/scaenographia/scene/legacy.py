@@ -14,6 +14,9 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from shapely.geometry import Polygon
+from shapely.ops import unary_union
+
+from scaenographia.scene import models
 
 Point2 = tuple[float, float]
 Point3 = tuple[float, float, float]
@@ -158,3 +161,40 @@ class Project(Model):
     id: str
     name: str
     scene: Scene = Field(default_factory=Scene)
+
+
+# Room labels -> room types for to_design(); first match wins.
+_ROOM_WORDS = [
+    ("living", "living"), ("lounge", "living"), ("dining", "dining"), ("kitchen", "kitchen"),
+    ("bed", "bedroom"), ("bath", "bathroom"), ("shower", "bathroom"), ("toilet", "toilet"),
+    ("wc", "toilet"), ("study", "study"), ("office", "study"), ("entry", "entry"),
+    ("hall", "corridor"), ("corridor", "corridor"), ("laundry", "laundry"),
+    ("balcony", "balcony"), ("storage", "storage"), ("closet", "storage"),
+]  # fmt: skip
+
+
+def to_design(scene: Scene) -> models.Scene:
+    """The plan part of a legacy scene (walls, openings, rooms) as a design-model base scene.
+    Room polygons become seed points; walls on the outline of all rooms become exterior.
+    Objects and the video capture are left out: re-place objects in the new editor."""
+    outline = unary_union([Polygon(r.polygon) for r in scene.rooms]).boundary
+    walls = [
+        models.Wall(
+            id=w.id, a=w.a, b=w.b, thickness=w.thickness, height=w.height,
+            kind="exterior"
+            if scene.rooms
+            and outline.distance(Polygon([w.a, w.b, w.b]).centroid) <= w.thickness
+            else "partition",
+        )
+        for w in scene.walls
+    ]  # fmt: skip
+    rooms = []
+    for r in scene.rooms:
+        seed = Polygon(r.polygon).representative_point()
+        label = r.label.lower()
+        kind = next((t for word, t in _ROOM_WORDS if word in label), "other")
+        rooms.append(
+            models.Room(id=r.id, label=r.label, type=kind, seed=(seed.x, seed.y))
+        )
+    openings = [models.Opening.model_validate(o.model_dump()) for o in scene.openings]
+    return models.Scene(walls=walls, openings=openings, rooms=rooms)

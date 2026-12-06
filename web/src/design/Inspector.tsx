@@ -1,0 +1,200 @@
+import type { ReactNode } from "react";
+import { dist } from "./plan";
+import { removeOp, updateOpening } from "./ops";
+import { OPENING_TYPES, ROOM_TYPES, WALL_KINDS } from "./schema";
+import { useDesign } from "./store";
+
+/** A number input that sends its value when you press Enter or leave it. */
+function NumberField(props: { label: string; value: number; step?: number; onCommit: (v: number) => void }) {
+  return (
+    <label className="field">
+      {props.label}
+      <input
+        key={props.value}
+        type="number"
+        step={props.step ?? 0.01}
+        defaultValue={+props.value.toFixed(3)}
+        onBlur={(e) => {
+          const v = Number(e.currentTarget.value);
+          if (Number.isFinite(v) && v !== props.value) props.onCommit(v);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+      />
+    </label>
+  );
+}
+
+function TextField(props: { label: string; value: string; onCommit: (v: string) => void }) {
+  return (
+    <label className="field">
+      {props.label}
+      <input
+        key={props.value}
+        defaultValue={props.value}
+        onBlur={(e) => {
+          const v = e.currentTarget.value.trim();
+          if (v && v !== props.value) props.onCommit(v);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+      />
+    </label>
+  );
+}
+
+/** Properties of the selected item; every change is an op. */
+export function Inspector() {
+  const { resolved, selection, apply, select } = useDesign();
+  if (!resolved || !selection) return <p className="hint">Select a wall, opening, room, object or warning.</p>;
+  const s = resolved.scene;
+  const send = (op: Parameters<typeof apply>[0][number]) => void apply([op]);
+  const remove = removeOp(selection.kind, selection.id);
+  const del = remove && (
+    <button className="danger" onClick={() => void apply([remove]).then((ok) => ok && select(null))} title="Delete">
+      Delete
+    </button>
+  );
+  let body: ReactNode = null;
+
+  if (selection.kind === "wall") {
+    const w = s.walls.find((x) => x.id === selection.id);
+    if (!w) return null;
+    body = (
+      <>
+        <label className="field">
+          Kind
+          <select
+            value={w.kind}
+            onChange={(e) => send({ op: "set_wall_kind", wall_id: w.id, kind: e.target.value as typeof w.kind })}
+          >
+            {WALL_KINDS.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+        </label>
+        <p>
+          {dist(w.a, w.b).toFixed(2)} m long, {w.thickness.toFixed(2)} m thick, {w.height.toFixed(2)} m high
+        </p>
+      </>
+    );
+  } else if (selection.kind === "opening") {
+    const o = s.openings.find((x) => x.id === selection.id);
+    if (!o) return null;
+    body = (
+      <>
+        <label className="field">
+          Type
+          <select value={o.type} onChange={(e) => send(updateOpening(o.id, { type: e.target.value as typeof o.type }))}>
+            {OPENING_TYPES.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <NumberField label="Width (m)" value={o.width} onCommit={(width) => send(updateOpening(o.id, { width }))} />
+        <NumberField label="Height (m)" value={o.height} onCommit={(height) => send(updateOpening(o.id, { height }))} />
+        <NumberField label="Sill (m)" value={o.sill} onCommit={(sill) => send(updateOpening(o.id, { sill }))} />
+        {o.type === "door" && (
+          <div className="row">
+            <button
+              title="F"
+              onClick={() => send(updateOpening(o.id, { hinge_side: o.hinge_side === "left" ? "right" : "left" }))}
+            >
+              Flip hinge
+            </button>
+            <button
+              title="Shift+F"
+              onClick={() => send(updateOpening(o.id, { opens: o.opens === "in" ? "out" : "in" }))}
+            >
+              Flip side
+            </button>
+          </div>
+        )}
+      </>
+    );
+  } else if (selection.kind === "room") {
+    const r = s.rooms.find((x) => x.id === selection.id);
+    const derived = resolved.rooms.find((x) => x.id === selection.id);
+    if (!r) return null;
+    body = (
+      <>
+        <TextField
+          label="Label"
+          value={r.label}
+          onCommit={(label) => send({ op: "rename_room", room_id: r.id, label })}
+        />
+        <label className="field">
+          Type
+          <select
+            value={r.type}
+            onChange={(e) => send({ op: "set_room_type", room_id: r.id, type: e.target.value as typeof r.type })}
+          >
+            {ROOM_TYPES.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <p>{derived?.polygon ? `${derived.area.toFixed(2)} m²` : "Not enclosed by walls"}</p>
+      </>
+    );
+  } else if (selection.kind === "object") {
+    const o = s.objects.find((x) => x.id === selection.id);
+    if (!o) return null;
+    const yaw = o.anchor.kind === "wall" ? o.anchor.yaw_rel : o.anchor.yaw;
+    const resize = (k: "w" | "d" | "h") => (v: number) =>
+      v > 0 && send({ op: "resize_object", object_id: o.id, dims: { ...o.dims, [k]: v } });
+    body = (
+      <>
+        <p>
+          {o.category} in {o.anchor.room_id}
+          {o.anchor.kind === "wall" ? ` against ${o.anchor.wall_id}` : ""}
+        </p>
+        <NumberField label="Width (m)" value={o.dims.w} onCommit={resize("w")} />
+        <NumberField label="Depth (m)" value={o.dims.d} onCommit={resize("d")} />
+        <NumberField label="Height (m)" value={o.dims.h} onCommit={resize("h")} />
+        <NumberField
+          label="Rotation (°)"
+          value={yaw}
+          step={15}
+          onCommit={(v) => send({ op: "rotate_object", object_id: o.id, yaw: v })}
+        />
+      </>
+    );
+  } else if (selection.kind === "issue") {
+    const w = resolved.warnings[Number(selection.id)];
+    if (!w) return null;
+    body = (
+      <>
+        <p className={w.severity}>{w.message}</p>
+        <p>
+          <code>{w.code}</code>
+        </p>
+        <div className="row">
+          {w.ids.map((id) => (
+            <button key={id} onClick={() => select(kindOf(id) ?? null)}>
+              {id}
+            </button>
+          ))}
+        </div>
+      </>
+    );
+
+    function kindOf(id: string) {
+      if (s.walls.some((x) => x.id === id)) return { kind: "wall" as const, id };
+      if (s.openings.some((x) => x.id === id)) return { kind: "opening" as const, id };
+      if (s.objects.some((x) => x.id === id)) return { kind: "object" as const, id };
+      if (s.rooms.some((x) => x.id === id)) return { kind: "room" as const, id };
+      return undefined;
+    }
+  }
+
+  return (
+    <div className="inspector-panel">
+      <strong>{selection.kind === "issue" ? "Warning" : selection.kind}</strong> <code>{selection.id}</code>
+      {body}
+      {del}
+    </div>
+  );
+}

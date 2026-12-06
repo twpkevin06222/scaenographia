@@ -287,3 +287,13 @@ def test_dxf_layers(base, tmp_path):
         ("DIMENSIONS", "DIMENSION"): 9,
     }
     assert {b.name for b in doc.blocks if b.name.startswith("BED")} == {"BED_1400x2000"}
+
+
+RESOLVED = FIXTURE.with_name("simple_apartment.resolved.json")
+
+
+def test_web_fixture_is_current(base):
+    """The web tests parse this file with their zod schema; regenerate it with
+    `just gen-fixtures` after a schema change."""
+    resolved = resolve(base, []).model_dump_json(indent=1) + "\n"
+    assert RESOLVED.read_text() == resolved, "stale: see the docstring"

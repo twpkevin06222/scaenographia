@@ -1009,6 +1009,50 @@
     }
    }
   },
+  "/projects/{project_id}/bases/from-scene": {
+   "post": {
+    "summary": "Import Base",
+    "description": "A base scene from the project's latest legacy scene (vectorized and corrected plan).",
+    "operationId": "import_base_projects__project_id__bases_from_scene_post",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "integer"
+         },
+         "title": "Response Import Base Projects  Project Id  Bases From Scene Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/projects/{project_id}/bases/{version}": {
    "get": {
     "summary": "Get Base",
@@ -3057,6 +3101,95 @@
        }
       ],
       "title": "Jobs"
+     },
+     "underlayOpacity": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Underlayopacity"
+     },
+     "underlayRotation": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Underlayrotation"
+     },
+     "underlayOffset": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Underlayoffset"
+     },
+     "dimensions": {
+      "anyOf": [
+       {
+        "items": {
+         "prefixItems": [
+          {
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "type": "array",
+           "maxItems": 2,
+           "minItems": 2
+          },
+          {
+           "prefixItems": [
+            {
+             "type": "number"
+            },
+            {
+             "type": "number"
+            }
+           ],
+           "type": "array",
+           "maxItems": 2,
+           "minItems": 2
+          }
+         ],
+         "type": "array",
+         "maxItems": 2,
+         "minItems": 2
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dimensions"
      }
     },
     "additionalProperties": false,

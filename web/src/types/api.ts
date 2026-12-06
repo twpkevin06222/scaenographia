@@ -301,6 +301,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/bases/from-scene": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Base
+         * @description A base scene from the project's latest legacy scene (vectorized and corrected plan).
+         */
+        post: operations["import_base_projects__project_id__bases_from_scene_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/bases/{version}": {
         parameters: {
             query?: never;
@@ -929,6 +949,26 @@ export interface components {
             mirrored?: boolean | null;
             /** Jobs */
             jobs?: string[] | null;
+            /** Underlayopacity */
+            underlayOpacity?: number | null;
+            /** Underlayrotation */
+            underlayRotation?: number | null;
+            /** Underlayoffset */
+            underlayOffset?: [
+                number,
+                number
+            ] | null;
+            /** Dimensions */
+            dimensions?: [
+                [
+                    number,
+                    number
+                ],
+                [
+                    number,
+                    number
+                ]
+            ][] | null;
         };
         /** PromptRequest */
         PromptRequest: {
@@ -2717,6 +2757,39 @@ export interface operations {
                 "application/json": components["schemas"]["scaenographia__scene__models__Scene-Input"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_base_projects__project_id__bases_from_scene_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             201: {

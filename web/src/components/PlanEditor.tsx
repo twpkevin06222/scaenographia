@@ -53,8 +53,10 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
 
   // Keep the viewBox aspect equal to the element's, so 1 screen px = `px` metres on both axes.
   useLayoutEffect(() => {
-    const el = svgRef.current!;
+    const el = svgRef.current;
+    if (!el) return;
     const ro = new ResizeObserver(([e]) => {
+      if (!e) return;
       const { width, height } = e.contentRect;
       if (width && height) {
         setSize({ width, height });
@@ -97,7 +99,8 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
 
   // Wheel zoom around the cursor (non-passive so the page does not scroll).
   useEffect(() => {
-    const el = svgRef.current!;
+    const el = svgRef.current;
+    if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const p = toPlan(e);
@@ -152,14 +155,15 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
   }, [selection, commit, select, setTool, undo, redo, cancel]);
 
   function toPlan(e: { clientX: number; clientY: number }): Vec2 {
-    const svg = svgRef.current!;
-    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+    const ctm = svgRef.current?.getScreenCTM();
+    if (!ctm) return [0, 0];
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
     return [pt.x, pt.y];
   }
 
   function startDrag(e: React.PointerEvent, d: Drag) {
     e.stopPropagation();
-    svgRef.current!.setPointerCapture(e.pointerId);
+    svgRef.current?.setPointerCapture(e.pointerId);
     drag.current = d;
   }
 
@@ -167,7 +171,8 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
     const p = toPlan(e);
     if (e.button === 1 || (e.button === 0 && tool === "select")) {
       select(null);
-      return startDrag(e, { kind: "pan", client: [e.clientX, e.clientY], view });
+      startDrag(e, { kind: "pan", client: [e.clientX, e.clientY], view });
+      return;
     }
     if (e.button !== 0) return;
     if (tool === "wall") {
@@ -192,7 +197,11 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
         select({ kind: "opening", id: o.id });
       }
     } else if (tool === "reference") {
-      if (!draft) return (setRefLine(null), setDraft(p));
+      if (!draft) {
+        setRefLine(null);
+        setDraft(p);
+        return;
+      }
       setDraft(null);
       if (dist(draft, p) > 1e-6) setRefLine([draft, p]); // the toolbar now asks for its real length
     }
@@ -233,7 +242,8 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
     if (!d) return;
     if (d.kind === "pan") {
       const [dx, dy] = [(e.clientX - d.client[0]) * px, (e.clientY - d.client[1]) * px];
-      return setView({ ...d.view, x: d.view.x - dx, y: d.view.y - dy });
+      setView({ ...d.view, x: d.view.x - dx, y: d.view.y - dy });
+      return;
     }
     if (!d.started) {
       beginDrag(); // one undo step per drag, and none for a plain click
@@ -254,12 +264,13 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
           o.id === d.id ? { ...o, pos: [d.pos[0] + dx, d.pos[1] + dy, o.pos[2]] as [number, number, number] } : o,
         ),
       }));
-    } else if (d.kind === "opening") {
+    } else {
       preview((s) => ({
         ...s,
         openings: s.openings.map((o) => {
           if (o.id !== d.id) return o;
-          const w = s.walls.find((x) => x.id === o.wall_id)!;
+          const w = s.walls.find((x) => x.id === o.wall_id);
+          if (!w) return o;
           return { ...o, offset: projectOnSegment(p, w.a, w.b).along - o.width / 2 };
         }),
       }));
@@ -330,7 +341,15 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
     <div className="plan">
       <div className="toolbar">
         {TOOLS.map(([t, label]) => (
-          <button key={t} className={tool === t ? "active" : ""} title={label} onClick={() => (cancel(), setTool(t))}>
+          <button
+            key={t}
+            className={tool === t ? "active" : ""}
+            title={label}
+            onClick={() => {
+              cancel();
+              setTool(t);
+            }}
+          >
             {label.split(" (")[0]}
           </button>
         ))}
@@ -390,7 +409,10 @@ export function PlanEditor({ imageUrl, videoFit }: Props) {
         onPointerMove={onPointerMove}
         onPointerUp={() => (drag.current = null)}
         onPointerLeave={() => setCursor(null)}
-        onContextMenu={(e) => (e.preventDefault(), setDraft(null))}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          setDraft(null);
+        }}
         className={`tool-${tool}`}
       >
         {img && imageUrl && (
@@ -641,7 +663,7 @@ function Inspector() {
     );
   return (
     <div className="inspector">
-      <strong>{wall ? "Wall" : opening!.type}</strong> <code>{item.id}</code>
+      <strong>{wall ? "Wall" : opening?.type}</strong> <code>{item.id}</code>
       {fields.map((f) => {
         const value = (item as unknown as Record<string, number>)[f];
         return (

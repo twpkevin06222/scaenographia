@@ -1,0 +1,335 @@
+import { useEffect, useState } from "react";
+import { loadMeta, saveMeta, type MetaPatch, type ProjectMeta } from "../meta";
+import * as api from "./api";
+import "./design.css";
+import { Inspector } from "./Inspector";
+import { removeOp, updateOpening } from "./ops";
+import { PlanCanvas } from "./PlanCanvas";
+import { WALL_KINDS } from "./schema";
+import { useDesign, type OpeningType, type Tool } from "./store";
+
+const TOOLS: [Tool | OpeningType, string, string][] = [
+  ["select", "Select / move", "V"],
+  ["wall", "Wall", "W"],
+  ["door", "Door", "D"],
+  ["window", "Window", "N"],
+  ["sliding", "Sliding door", ""],
+  ["pocket", "Pocket door", ""],
+  ["archway", "Archway", ""],
+  ["room", "Room label", "M"],
+  ["dimension", "Dimension", "L"],
+  ["calibrate", "Calibrate image", ""],
+];
+const KEYS: Record<string, Tool | OpeningType> = {
+  v: "select",
+  w: "wall",
+  d: "door",
+  n: "window",
+  m: "room",
+  l: "dimension",
+};
+const isOpening = (t: string): t is OpeningType => ["door", "sliding", "pocket", "window", "archway"].includes(t);
+
+/** 2D design editor: a variant's resolved plan, edited only through ops. */
+export function DesignPage({ projectId }: { projectId: string }) {
+  const d = useDesign();
+  const [meta, setMeta] = useState<ProjectMeta | null>(null);
+  const [catalog, setCatalog] = useState<Record<string, api.CatalogItem>>({});
+
+  useEffect(() => {
+    void d.init(projectId);
+    loadMeta(projectId)
+      .then(setMeta)
+      .catch((e: unknown) => d.setError(String(e)));
+    api
+      .loadCatalog()
+      .then(setCatalog)
+      .catch(() => setCatalog({})); // objects fall back to labelled boxes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId]);
+
+  const patchMeta = (patch: MetaPatch) => {
+    if (meta) setMeta({ ...meta, ...patch }); // show it at once; the server copy follows
+    saveMeta(projectId, patch)
+      .then(setMeta)
+      .catch((e: unknown) => d.setError(`settings not saved: ${String(e)}`));
+  };
+
+  const activeTool = d.tool === "opening" ? d.openingType : d.tool;
+  const pick = (t: Tool | OpeningType) => {
+    if (isOpening(t)) d.setOpeningType(t);
+    else d.setTool(t);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      const s = useDesign.getState();
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      const sel = s.selection;
+      const scene = s.resolved?.scene;
+      if (mod && (k === "y" || (k === "z" && e.shiftKey))) {
+        e.preventDefault();
+        void s.redo();
+      } else if (mod && k === "z") {
+        e.preventDefault();
+        void s.undo();
+      } else if (mod) {
+        return;
+      } else if (e.key === "Escape") {
+        s.select(null);
+      } else if ((e.key === "Delete" || e.key === "Backspace") && sel) {
+        const op = removeOp(sel.kind, sel.id);
+        if (op) void s.apply([op]).then((ok) => ok && s.select(null));
+      } else if (k === "r" && sel?.kind === "object" && scene) {
+        const o = scene.objects.find((x) => x.id === sel.id);
+        if (!o) return;
+        const yaw = o.anchor.kind === "wall" ? o.anchor.yaw_rel : o.anchor.yaw;
+        void s.apply([{ op: "rotate_object", object_id: o.id, yaw: (yaw + (e.shiftKey ? 15 : 90)) % 360 }]);
+      } else if (k === "f" && sel?.kind === "opening" && scene) {
+        const o = scene.openings.find((x) => x.id === sel.id);
+        if (!o) return;
+        const change = e.shiftKey
+          ? { opens: o.opens === "in" ? ("out" as const) : ("in" as const) }
+          : { hinge_side: o.hinge_side === "left" ? ("right" as const) : ("left" as const) };
+        void s.apply([updateOpening(o.id, change)]);
+      } else if (KEYS[k]) {
+        pick(KEYS[k]);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const variant = d.variants.find((v) => v.id === d.variantId);
+
+  async function startBase(from: "plan" | "empty") {
+    try {
+      await api.createBase(projectId, from);
+      const v = await api.createVariant(projectId, "Option A");
+      await d.refreshVariants();
+      await d.selectVariant(v.id);
+    } catch (e) {
+      d.setError(String(e));
+    }
+  }
+
+  async function variantAction(action: "new" | "duplicate" | "rename" | "delete") {
+    try {
+      if (action === "delete") {
+        if (!variant || !confirm(`Delete variant "${variant.name}"? Its ops are lost.`)) return;
+        await api.deleteVariant(projectId, variant.id);
+        await d.init(projectId);
+        return;
+      }
+      const name = prompt(
+        "Variant name",
+        action === "rename" ? variant?.name : action === "duplicate" ? `${variant?.name ?? ""} (copy)` : "",
+      )?.trim();
+      if (!name) return;
+      let id = variant?.id;
+      if (action === "new") id = (await api.createVariant(projectId, name)).id;
+      else if (action === "duplicate" && variant) id = (await api.duplicateVariant(projectId, variant.id, name)).id;
+      else if (variant) await api.renameVariant(projectId, variant.id, name);
+      await d.refreshVariants();
+      if (id && id !== d.variantId) await d.selectVariant(id);
+    } catch (e) {
+      d.setError(String(e));
+    }
+  }
+
+  const scene = d.resolved?.scene;
+  return (
+    <div className="design">
+      <header className="toolbar">
+        <a href={`#/p/${projectId}`}>← project</a>
+        <select
+          value={d.variantId ?? ""}
+          onChange={(e) => void d.selectVariant(e.target.value)}
+          disabled={d.variants.length === 0}
+          title="Variant"
+        >
+          {d.variants.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.name} ({v.ops.length} ops)
+            </option>
+          ))}
+        </select>
+        <button onClick={() => void variantAction("new")} disabled={d.bases.length === 0}>
+          New
+        </button>
+        <button onClick={() => void variantAction("duplicate")} disabled={!variant}>
+          Duplicate
+        </button>
+        <button onClick={() => void variantAction("rename")} disabled={!variant}>
+          Rename
+        </button>
+        <button onClick={() => void variantAction("delete")} disabled={!variant}>
+          Delete
+        </button>
+        <span className="sep" />
+        <button onClick={() => void d.undo()} disabled={!variant || variant.ops.length === 0} title="Ctrl+Z">
+          Undo
+        </button>
+        <button onClick={() => void d.redo()} disabled={!variant} title="Ctrl+Shift+Z">
+          Redo
+        </button>
+        <span className="sep" />
+        {TOOLS.map(([t, label, key]) => (
+          <button
+            key={t}
+            className={activeTool === t ? "active" : ""}
+            title={key ? `${label} (${key})` : label}
+            onClick={() => pick(t)}
+          >
+            {label}
+          </button>
+        ))}
+        {d.tool === "wall" && (
+          <select
+            value={d.wallKind}
+            onChange={(e) => d.setWallKind(e.target.value as typeof d.wallKind)}
+            title="Wall kind"
+          >
+            {WALL_KINDS.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+        )}
+        {d.busy && <span className="hint">saving…</span>}
+      </header>
+      {d.error && (
+        <p className="error" onClick={() => d.setError(null)} title="Click to dismiss">
+          {d.error}
+        </p>
+      )}
+      <div className="design-body">
+        {d.bases.length === 0 ? (
+          <div className="empty">
+            <p>This project has no design base yet.</p>
+            <button className="primary" onClick={() => void startBase("plan")}>
+              Start from the current plan
+            </button>
+            <button onClick={() => void startBase("empty")}>Start empty</button>
+          </div>
+        ) : (
+          meta && <PlanCanvas projectId={projectId} meta={meta} saveMeta={patchMeta} catalog={catalog} />
+        )}
+        {scene && (
+          <div
+            className="north"
+            title={`North: ${scene.north_deg}° from plan up`}
+            style={{ transform: `rotate(${scene.north_deg}deg)` }}
+          >
+            <svg viewBox="-12 -16 24 32" width="28" height="36">
+              <path d="M0 -14 L8 10 L0 5 L-8 10 Z" />
+              <text y="15" textAnchor="middle" fontSize="7">
+                N
+              </text>
+            </svg>
+          </div>
+        )}
+        <aside className="side">
+          <section>
+            <h3>Selection</h3>
+            <Inspector />
+          </section>
+          <section>
+            <h3>Warnings ({d.resolved?.warnings.length ?? 0})</h3>
+            <ul className="warnings">
+              {(d.resolved?.warnings ?? []).map((w, i) => (
+                <li
+                  key={i}
+                  className={`${w.severity}${d.selection?.kind === "issue" && d.selection.id === String(i) ? " selected" : ""}`}
+                  onClick={() => d.select({ kind: "issue", id: String(i) })}
+                >
+                  {w.message}
+                </li>
+              ))}
+            </ul>
+          </section>
+          {scene && (
+            <section>
+              <h3>Plan</h3>
+              <label className="field">
+                North (° from plan up)
+                <input
+                  key={scene.north_deg}
+                  type="number"
+                  step={1}
+                  defaultValue={scene.north_deg}
+                  onBlur={(e) => {
+                    const deg = Number(e.currentTarget.value);
+                    if (Number.isFinite(deg) && deg !== scene.north_deg) void d.apply([{ op: "set_north", deg }]);
+                  }}
+                />
+              </label>
+            </section>
+          )}
+          {meta?.floorplan && (
+            <section>
+              <h3>Plan image</h3>
+              <label className="field">
+                Opacity
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={meta.underlayOpacity ?? 0.4}
+                  onChange={(e) => patchMeta({ underlayOpacity: Number(e.target.value) })}
+                />
+              </label>
+              <label className="field">
+                Rotation (°)
+                <input
+                  type="number"
+                  step={0.5}
+                  value={meta.underlayRotation ?? 0}
+                  onChange={(e) => patchMeta({ underlayRotation: Number(e.target.value) })}
+                />
+              </label>
+              {(["x", "y"] as const).map((axis, i) => (
+                <label className="field" key={axis}>
+                  Offset {axis} (m)
+                  <input
+                    type="number"
+                    step={0.01}
+                    value={(meta.underlayOffset ?? [0, 0])[i]}
+                    onChange={(e) => {
+                      const off: [number, number] = [...(meta.underlayOffset ?? [0, 0])];
+                      off[i] = Number(e.target.value);
+                      patchMeta({ underlayOffset: off });
+                    }}
+                  />
+                </label>
+              ))}
+              <p className="hint">
+                Scale: {(meta.metresPerPx * 1000).toFixed(2)} mm/px. Use “Calibrate image” and draw over a known length.
+              </p>
+            </section>
+          )}
+          {(meta?.dimensions?.length ?? 0) > 0 && (
+            <section>
+              <h3>Dimension lines</h3>
+              <ul className="warnings">
+                {(meta?.dimensions ?? []).map(([a, b], i) => (
+                  <li key={i}>
+                    {Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(2)} m{" "}
+                    <button
+                      onClick={() => patchMeta({ dimensions: (meta?.dimensions ?? []).filter((_, j) => j !== i) })}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

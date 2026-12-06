@@ -28,7 +28,7 @@ from scaenographia.design.ops import Op, OpError
 from scaenographia.design.variants import SceneDiff, Variant, diff, replay, resolve
 from scaenographia.placement.client import LLMError, plan_edits
 from scaenographia.placement.solver import PlacementError, apply_calls, load_catalog
-from scaenographia.scene.legacy import Project, Scene
+from scaenographia.scene.legacy import Project, Scene, to_design
 from scaenographia.scene.models import Scene as DesignScene
 from scaenographia.scene.resolved import ResolvedScene
 from scaenographia.storage import PROJECT_ID, SUBDIRS, data_root, project_dir
@@ -309,6 +309,13 @@ class ProjectMeta(BaseModel):
     )  # plan image scale from the reference line
     mirrored: bool | None = None  # the home is the plan's mirror image
     jobs: list[str] | None = None  # this project's job ids, newest first
+    # Plan image underlay in the design editor: opacity, rotation about its top-left corner
+    # (degrees), and where that corner sits on the plan (metres).
+    underlayOpacity: float | None = Field(None, ge=0, le=1)
+    underlayRotation: float | None = None
+    underlayOffset: tuple[float, float] | None = None
+    # Manual dimension lines drawn in the design editor: [[x, y], [x, y]] in metres.
+    dimensions: list[tuple[tuple[float, float], tuple[float, float]]] | None = None
 
 
 @app.get("/projects/{project_id}/meta")
@@ -379,6 +386,13 @@ def prompt_scene(root: ProjectDir, body: PromptRequest) -> PromptResult:
 @app.post("/projects/{project_id}/bases", status_code=201)
 def create_base(root: ProjectDir, scene: DesignScene) -> dict[str, int]:
     """Store an as-built scene; variants are op logs over one of these."""
+    return {"version": variant_store.save_base(root.name, scene)}
+
+
+@app.post("/projects/{project_id}/bases/from-scene", status_code=201)
+def import_base(root: ProjectDir) -> dict[str, int]:
+    """A base scene from the project's latest legacy scene (vectorized and corrected plan)."""
+    scene = to_design(scene_store.load_scene(root.name))
     return {"version": variant_store.save_base(root.name, scene)}
 
 

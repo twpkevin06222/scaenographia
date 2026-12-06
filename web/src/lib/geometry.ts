@@ -135,6 +135,9 @@ export function wallElevation(w: Wall, openings: Opening[]): { outline: Vec2[]; 
   }
   outline.push([L, 0], [L, H], [0, H]);
   // A notch flush with either wall end would duplicate a corner; earcut dislikes repeats.
-  const deduped = outline.filter((p, i) => i === 0 || dist(p, outline[i - 1]) > 1e-9);
+  const deduped = outline.filter((p, i) => {
+    const prev = outline[i - 1];
+    return !prev || dist(p, prev) > 1e-9;
+  });
   return { outline: deduped, holes };
 }

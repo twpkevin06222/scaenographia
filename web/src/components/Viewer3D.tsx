@@ -42,7 +42,10 @@ function WallMesh({ wall, openings, selected }: { wall: Wall; openings: Opening[
       geometry={geometry}
       castShadow
       receiveShadow
-      onClick={(e) => (e.stopPropagation(), select({ kind: "wall", id: wall.id }))}
+      onClick={(e) => {
+        e.stopPropagation();
+        select({ kind: "wall", id: wall.id });
+      }}
     >
       <meshStandardMaterial color={selected ? "#f0a030" : "#e8e4dc"} />
     </mesh>
@@ -176,13 +179,20 @@ function usePlacedSplat(projectId: string, capture: unknown): PlacedSplat | null
       fetch(artifactUrl(projectId, "scene/splat.json"), { cache: "no-store" }),
     ])
       .then(async ([ply, info]) => {
-        if (!ply.ok || !info.ok) return setSplat(null);
-        const { camera_height, start, toward } = await info.json();
+        if (!ply.ok || !info.ok) {
+          setSplat(null);
+          return;
+        }
+        const { camera_height, start, toward } = (await info.json()) as {
+          camera_height: number;
+          start: [number, number, number];
+          toward: [number, number, number];
+        };
         setSplat({
           url: `${base}?v=${encodeURIComponent(ply.headers.get("etag") ?? "")}`,
           cameraHeight: camera_height,
-          start: new THREE.Vector3(...(start as [number, number, number])),
-          toward: new THREE.Vector3(...(toward as [number, number, number])),
+          start: new THREE.Vector3(...start),
+          toward: new THREE.Vector3(...toward),
         });
       })
       .catch(() => setSplat(null));
@@ -229,7 +239,13 @@ export function Viewer3D({ projectId }: { projectId: string }) {
   const splat = usePlacedSplat(projectId, scene.capture);
   const [photoreal, setPhotoreal] = useState(false);
   const [splatError, setSplatError] = useState<string | null>(null);
-  const onSplatError = useMemo(() => (e: unknown) => (setSplatError(String(e)), setPhotoreal(false)), []);
+  const onSplatError = useMemo(
+    () => (e: unknown) => {
+      setSplatError(String(e));
+      setPhotoreal(false);
+    },
+    [],
+  );
 
   // Frame the plan once, from the scene at mount time.
   const [center, radius] = useMemo(() => {
@@ -249,7 +265,7 @@ export function Viewer3D({ projectId }: { projectId: string }) {
   // Walk from the capture's first pose along its path, else from the plan centre facing +x.
   const [walkStart, walkToward] = useMemo(
     () =>
-      trajectory.length > 1
+      trajectory[0] && trajectory[1]
         ? [world(trajectory[0][0], trajectory[0][1]), world(trajectory[1][0], trajectory[1][1])]
         : [center, center.clone().add(new THREE.Vector3(1, 0, 0))],
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -274,7 +290,10 @@ export function Viewer3D({ projectId }: { projectId: string }) {
           <button
             className={photoreal ? "active" : ""}
             title="The house as filmed (Gaussian splat), with your furniture in it. Walk goes at the filmed height, where it is sharpest."
-            onClick={() => (setSplatError(null), setPhotoreal((v) => !v))}
+            onClick={() => {
+              setSplatError(null);
+              setPhotoreal((v) => !v);
+            }}
           >
             Photoreal
           </button>

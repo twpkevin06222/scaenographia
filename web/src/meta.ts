@@ -8,6 +8,11 @@ export type ProjectMeta = {
   metresPerPx: number; // floor plan image scale, set by the reference-line calibration
   mirrored?: boolean; // the home is the plan's mirror image: plan and image are shown flipped
   jobs: string[]; // newest first
+  // Design editor: plan image underlay and manual dimension lines (metres).
+  underlayOpacity?: number;
+  underlayRotation?: number; // degrees, about the image's top-left corner
+  underlayOffset?: [number, number]; // where that corner sits on the plan
+  dimensions?: [[number, number], [number, number]][];
 };
 export type MetaPatch = Partial<Omit<ProjectMeta, "name">>;
 

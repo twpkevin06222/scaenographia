@@ -374,3 +374,40 @@ def test_job_events_stream_until_final(client, project, redis, monkeypatch):
         ("finished", {"echo": {"x": 1}})
     ]
     assert client.get("/jobs/nope/events").status_code == 404
+
+
+def test_base_from_legacy_scene(client, project):
+    client.put(f"/projects/{project}/scene", json=json.loads(FIXTURE.read_text()))
+    r = client.post(f"/projects/{project}/bases/from-scene")
+    assert r.status_code == 201 and r.json() == {"version": 1}
+    base = client.get(f"/projects/{project}/bases/1").json()
+    kinds = {w["id"]: w["kind"] for w in base["walls"]}
+    assert kinds["w7"] == "partition" and {kinds[w] for w in ("w1", "w3", "w6")} == {
+        "exterior"
+    }
+    assert [(r["id"], r["type"]) for r in base["rooms"]] == [
+        ("living", "living"),
+        ("bedroom", "bedroom"),
+    ]
+    assert len(base["openings"]) == 4 and base["objects"] == []
+    variant = client.post(f"/projects/{project}/variants", json={"name": "A"}).json()
+    resolved = client.get(
+        f"/projects/{project}/variants/{variant['id']}/resolved"
+    ).json()
+    assert {r["id"] for r in resolved["rooms"]} == {"living", "bedroom"}
+
+
+def test_meta_keeps_underlay_and_dimensions(client, project):
+    patch = {
+        "underlayOpacity": 0.4,
+        "underlayOffset": [1, 2],
+        "dimensions": [[[0, 0], [3, 0]]],
+    }
+    meta = client.patch(f"/projects/{project}/meta", json=patch).json()
+    assert meta["underlayOpacity"] == 0.4 and meta["dimensions"] == [[[0, 0], [3, 0]]]
+    assert (
+        client.patch(
+            f"/projects/{project}/meta", json={"underlayOpacity": 2}
+        ).status_code
+        == 422
+    )
