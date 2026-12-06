@@ -3,7 +3,7 @@ import { dist, newId, projectOnSegment, snapOpening, snapToEndpoint, type Vec2 }
 import { pointAlong } from "../lib/geometry";
 import type { Fit, VideoOpening } from "../api";
 import { useStore, type Tool } from "../store";
-import type { Opening, Wall } from "../types/scene";
+import type { Opening, Wall } from "../types/legacy_scene";
 
 type View = { x: number; y: number; w: number; h: number };
 type Drag =

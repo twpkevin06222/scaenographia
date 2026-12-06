@@ -25,10 +25,10 @@ from scaenographia.placement.tools import (
     build_tools,
     parse_call,
 )
-from scaenographia.scene import Scene
+from scaenographia.scene.legacy import Scene
 from scaenographia.worker import models as mm
 
-FIXTURE = Path(__file__).parent / "fixtures" / "simple_apartment.json"
+FIXTURE = Path(__file__).parent / "fixtures" / "legacy_apartment.json"
 CATALOG = load_catalog()
 LIVING = Polygon([(0, 0), (5, 0), (5, 4), (0, 4)])
 INSET = 0.1 + 0.02  # half the thickest wall (0.2 m) + gap

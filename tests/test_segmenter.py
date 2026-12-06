@@ -6,12 +6,12 @@ import pytest
 from PIL import Image
 
 from scaenographia.ichnographia import segmenter as sg
-from scaenographia.scene import Scene
+from scaenographia.scene.legacy import Scene
 from scaenographia.storage import project_dir
 from scaenographia.worker.stages import STAGES
 
 FIXTURES = Path(__file__).parent / "fixtures"
-TRUTH = Scene.model_validate_json((FIXTURES / "simple_apartment.json").read_text())
+TRUTH = Scene.model_validate_json((FIXTURES / "legacy_apartment.json").read_text())
 MARGIN = 0.6  # scripts/render_plan.py: 60 px at 1 px = 1 cm
 
 
@@ -105,7 +105,7 @@ def test_to_scene_scales_with_metres_per_px_and_drops_stray_openings():
 
 @pytest.mark.parametrize("scale", [1, 3])
 def test_wall_thickness_is_measured_and_normalised(scale):
-    img = Image.open(FIXTURES / "simple_apartment.png")
+    img = Image.open(FIXTURES / "legacy_apartment.png")
     rgb = np.asarray(
         img.resize((img.width * scale, img.height * scale), Image.NEAREST).convert(
             "RGB"
@@ -130,7 +130,7 @@ def test_vectorize_stage_writes_a_valid_draft(tmp_path, monkeypatch):
     pid = "0" * 32
     (project_dir(pid) / "inputs").mkdir(parents=True)
     (project_dir(pid) / "scene").mkdir()
-    Image.open(FIXTURES / "simple_apartment.png").save(
+    Image.open(FIXTURES / "legacy_apartment.png").save(
         project_dir(pid) / "inputs" / "floorplan.png"
     )
     monkeypatch.setattr(sg, "load_model", lambda: "model")
@@ -152,7 +152,7 @@ def test_vectorize_stage_reads_a_transparent_png_as_white_paper(tmp_path, monkey
     pid = "0" * 32
     (project_dir(pid) / "inputs").mkdir(parents=True)
     (project_dir(pid) / "scene").mkdir()
-    grey = np.asarray(Image.open(FIXTURES / "simple_apartment.png").convert("L"))
+    grey = np.asarray(Image.open(FIXTURES / "legacy_apartment.png").convert("L"))
     rgba = np.zeros((*grey.shape, 4), np.uint8)
     rgba[grey < 128, 3] = 255  # opaque black walls on a fully transparent background
     Image.fromarray(rgba, "RGBA").save(project_dir(pid) / "inputs" / "floorplan.png")
@@ -187,7 +187,7 @@ def test_vectorize_stage_rejects_a_non_image(tmp_path, monkeypatch):
     "scale", [1, 4]
 )  # 4x: walls 80 px thick, unreadable without normalising
 def test_real_model_reads_the_fixture_plan(scale):
-    img = Image.open(FIXTURES / "simple_apartment.png")
+    img = Image.open(FIXTURES / "legacy_apartment.png")
     rgb = np.asarray(
         img.resize((img.width * scale, img.height * scale), Image.NEAREST).convert(
             "RGB"

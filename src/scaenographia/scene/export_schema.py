@@ -7,7 +7,12 @@ import json
 import subprocess
 from pathlib import Path
 
-from scaenographia.scene.models import Project
+from pydantic import BaseModel
+
+from scaenographia.design.variants import Variant
+from scaenographia.scene import legacy
+from scaenographia.scene.models import Model, Project
+from scaenographia.scene.resolved import ResolvedScene
 
 TYPES_DIR = Path(__file__).resolve().parents[3] / "web" / "src" / "types"
 
@@ -39,14 +44,19 @@ def _for_json2ts(node, keep_title: bool = False):
     return out
 
 
-def main() -> None:
-    TYPES_DIR.mkdir(parents=True, exist_ok=True)
-    schema_path = TYPES_DIR / "scene.schema.json"
+class SceneTypes(Model):
+    """Root that pulls every type the web app reads into one schema."""
+
+    project: Project
+    resolved: ResolvedScene
+    variant: Variant
+
+
+def export(root: type[BaseModel], stem: str) -> None:
+    schema_path = TYPES_DIR / f"{stem}.schema.json"
     schema_path.write_text(
         json.dumps(
-            _for_json2ts(
-                Project.model_json_schema(mode="serialization"), keep_title=True
-            ),
+            _for_json2ts(root.model_json_schema(mode="serialization"), keep_title=True),
             indent=2,
         )
         + "\n"
@@ -60,12 +70,19 @@ def main() -> None:
             "--input",
             str(schema_path),
             "--output",
-            str(TYPES_DIR / "scene.ts"),
+            str(TYPES_DIR / f"{stem}.ts"),
             "--additionalProperties=false",
         ],
         check=True,
     )
-    print(f"wrote {schema_path} and {TYPES_DIR / 'scene.ts'}")
+    print(f"wrote {schema_path} and {TYPES_DIR / f'{stem}.ts'}")
+
+
+def main() -> None:
+    TYPES_DIR.mkdir(parents=True, exist_ok=True)
+    export(SceneTypes, "scene")
+    # TODO: the web app still edits the legacy scene; drop this once it reads ResolvedScene.
+    export(legacy.Project, "legacy_scene")
 
 
 if __name__ == "__main__":

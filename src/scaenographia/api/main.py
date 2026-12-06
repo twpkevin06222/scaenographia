@@ -20,7 +20,7 @@ from rq.job import Job, JobStatus
 from scaenographia import scene_store
 from scaenographia.placement.client import LLMError, plan_edits
 from scaenographia.placement.solver import PlacementError, apply_calls, load_catalog
-from scaenographia.scene import Project, Scene
+from scaenographia.scene.legacy import Project, Scene
 from scaenographia.storage import SUBDIRS, project_dir
 from scaenographia.worker.stages import STAGES
 from scaenographia.worker.tasks import run_stage

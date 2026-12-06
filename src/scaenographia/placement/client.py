@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from scaenographia.placement.solver import CatalogItem
 from scaenographia.placement.tools import build_tools, parse_call
-from scaenographia.scene import Scene
+from scaenographia.scene.legacy import Scene
 
 log = logging.getLogger(__name__)
 

@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from scaenographia.scene import Scene
+from scaenographia.scene.legacy import Scene
 from scaenographia.storage import data_root, project_dir
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS scene_versions (

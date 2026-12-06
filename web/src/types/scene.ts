@@ -5,6 +5,14 @@
  * and run json-schema-to-typescript to regenerate this file.
  */
 
+/**
+ * Root that pulls every type the web app reads into one schema.
+ */
+export interface SceneTypes {
+  project: Project;
+  resolved: ResolvedScene;
+  variant: Variant;
+}
 export interface Project {
   id: string;
   name: string;
@@ -12,11 +20,15 @@ export interface Project {
 }
 export interface Scene {
   units: "m";
+  north_deg: number;
   walls: Wall[];
   openings: Opening[];
   rooms: Room[];
-  capture: Capture | null;
   objects: SceneObject[];
+  annotations: Annotation[];
+  materials: Material[];
+  styles: StyleSpec[];
+  lights: Light[];
   version: number;
 }
 export interface Wall {
@@ -33,13 +45,14 @@ export interface Wall {
   b: [number, number];
   thickness: number;
   height: number;
+  kind: "exterior" | "structural" | "partition" | "half_wall" | "glass";
 }
 export interface Opening {
   id: string;
   wall_id: string;
-  type: "door" | "window";
+  type: "door" | "sliding" | "pocket" | "window" | "archway";
   /**
-   * Distance from wall.a to the opening's near edge.
+   * Distance along the wall from wall.a to the near jamb.
    */
   offset: number;
   width: number;
@@ -48,52 +61,410 @@ export interface Opening {
    * Height of the opening's bottom above the floor.
    */
   sill: number;
+  /**
+   * Standing on the side the door swings into, facing the wall: the jamb the leaf hangs on.
+   */
+  hinge_side: "left" | "right";
+  /**
+   * in: swings to the wall's left side (left of a->b); out: to its right.
+   */
+  opens: "in" | "out";
 }
+/**
+ * A room is a seed point; its polygon is the wall face the seed lands in.
+ */
 export interface Room {
   id: string;
   label: string;
+  type:
+    | "living"
+    | "dining"
+    | "kitchen"
+    | "bedroom"
+    | "bathroom"
+    | "toilet"
+    | "study"
+    | "entry"
+    | "corridor"
+    | "laundry"
+    | "balcony"
+    | "storage"
+    | "other";
   /**
-   * @minItems 3
+   * @minItems 2
+   * @maxItems 2
    */
-  polygon: [[number, number], [number, number], [number, number], ...[number, number][]];
+  seed: [number, number];
 }
-export interface Capture {
-  /**
-   * @minItems 4
-   * @maxItems 4
-   */
-  T_video_to_plan: [
-    [number, number, number, number],
-    [number, number, number, number],
-    [number, number, number, number],
-    [number, number, number, number]
-  ];
-  /**
-   * Camera path as [x, y, t].
-   */
-  trajectory: [number, number, number][];
-  /**
-   * Video frame for each trajectory point.
-   */
-  frame_index: number[];
-}
+/**
+ * Its pose is derived from the anchor (which also holds its rotation), so it follows
+ * wall edits.
+ */
 export interface SceneObject {
   id: string;
   category: string;
-  asset: string | null;
-  room_id: string | null;
+  asset_id: string | null;
+  anchor: WallAnchor | RoomAnchor;
+  dims: Dims;
+  source: "plan" | "prompt" | "reference" | "solver";
+}
+export interface WallAnchor {
+  kind: "wall";
+  room_id: string;
+  wall_id: string;
   /**
-   * @minItems 3
-   * @maxItems 3
+   * Side of the wall, looking from a to b.
    */
-  pos: [number, number, number];
-  yaw_deg: number;
+  side: "left" | "right";
   /**
-   * Box size (dx, dy, dz) in metres.
+   * Distance from wall.a to the object's centre, along the wall.
+   */
+  offset_m: number;
+  /**
+   * Gap between the wall face and the object's back.
+   */
+  distance_from_wall_m: number;
+  /**
+   * Degrees CCW from facing straight out of the wall.
+   */
+  yaw_rel: number;
+}
+export interface RoomAnchor {
+  kind: "room";
+  room_id: string;
+  /**
+   * 0..1 across the room's x extent.
+   */
+  u: number;
+  /**
+   * 0..1 across the room's y extent.
+   */
+  v: number;
+  /**
+   * Degrees CCW; 0 faces plan +y.
+   */
+  yaw: number;
+}
+/**
+ * Object box: w along its local x, d along its local y (front faces +y), h up.
+ */
+export interface Dims {
+  w: number;
+  d: number;
+  h: number;
+}
+export interface Annotation {
+  id: string;
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  position: [number, number];
+  text: string;
+  status: "open" | "resolved";
+}
+export interface Material {
+  id: string;
+}
+export interface StyleSpec {
+  id: string;
+}
+export interface Light {
+  id: string;
+}
+export interface ResolvedScene {
+  scene: Scene;
+  rooms: DerivedRoom[];
+  /**
+   * Object id -> pose; missing if unresolvable.
+   */
+  poses: {
+    [k: string]: Pose;
+  };
+  walls: WallGeometry[];
+  /**
+   * Union of all wall outlines.
+   */
+  plan_outline: Shape[];
+  openings: OpeningGeometry[];
+  meshes: WallMesh[];
+  warnings: Issue[];
+}
+export interface DerivedRoom {
+  id: string;
+  label: string;
+  type:
+    | "living"
+    | "dining"
+    | "kitchen"
+    | "bedroom"
+    | "bathroom"
+    | "toilet"
+    | "study"
+    | "entry"
+    | "corridor"
+    | "laundry"
+    | "balcony"
+    | "storage"
+    | "other";
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  seed: [number, number];
+  /**
+   * Face of the wall centrelines the seed lands in; None if in none.
+   */
+  polygon: Shape | null;
+  area: number;
+  /**
+   * A face no seed claimed, given an id of its own.
+   */
+  auto: boolean;
+}
+/**
+ * A polygon: CCW exterior ring and CW holes, not closed (last point != first).
+ */
+export interface Shape {
+  exterior: [number, number][];
+  holes: [number, number][][];
+}
+export interface Pose {
+  x: number;
+  y: number;
+  /**
+   * Degrees CCW; the object's front faces this rotated +y.
+   */
+  yaw: number;
+}
+export interface WallGeometry {
+  wall_id: string;
+  footprint: Shape1;
+  /**
+   * Footprint with the openings cut out.
+   */
+  outline: Shape[];
+}
+/**
+ * A polygon: CCW exterior ring and CW holes, not closed (last point != first).
+ */
+export interface Shape1 {
+  exterior: [number, number][];
+  holes: [number, number][][];
+}
+export interface OpeningGeometry {
+  opening_id: string;
+  wall_id: string;
+  /**
+   * Jamb nearer wall.a, on the centreline.
    *
-   * @minItems 3
-   * @maxItems 3
+   * @minItems 2
+   * @maxItems 2
    */
-  bbox: [number, number, number];
-  source: "plan" | "video" | "prompt";
+  a: [number, number];
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  b: [number, number];
+  /**
+   * Hinged doors only.
+   */
+  swing: Swing | null;
+}
+export interface Swing {
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  hinge: [number, number];
+  radius: number;
+  /**
+   * Arc runs CCW from start_deg to end_deg.
+   */
+  start_deg: number;
+  end_deg: number;
+}
+/**
+ * Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z).
+ */
+export interface WallMesh {
+  wall_id: string;
+  /**
+   * Flat x, y, z triples.
+   */
+  vertices: number[];
+  /**
+   * Flat vertex-index triples, CCW seen from outside.
+   */
+  faces: number[];
+}
+export interface Issue {
+  code:
+    | "door_swing_blocked"
+    | "walkway_narrow"
+    | "object_overlaps_wall"
+    | "object_overlap"
+    | "object_outside_room"
+    | "window_blocked"
+    | "structural_wall_edited"
+    | "structural_wall_removed"
+    | "room_seed_outside"
+    | "room_seed_shared"
+    | "anchor_wall_missing"
+    | "anchor_room_missing"
+    | "anchor_off_wall"
+    | "opening_off_wall";
+  severity: "warning" | "error";
+  message: string;
+  /**
+   * Walls, openings, rooms or objects involved.
+   */
+  ids: string[];
+  /**
+   * Where to show it on the plan.
+   */
+  at: [number, number] | null;
+}
+export interface Variant {
+  id: string;
+  name: string;
+  base_version: number;
+  ops: (
+    | SetRoomType
+    | RenameRoom
+    | AddRoom
+    | SetNorth
+    | AddWall
+    | MoveWall
+    | RemoveWall
+    | SetWallKind
+    | AddOpening
+    | UpdateOpening
+    | RemoveOpening
+    | PlaceObject
+    | MoveObject
+    | RotateObject
+    | ResizeObject
+    | RemoveObject
+    | AddAnnotation
+    | UpdateAnnotation
+  )[];
+}
+export interface SetRoomType {
+  op: "set_room_type";
+  room_id: string;
+  type:
+    | "living"
+    | "dining"
+    | "kitchen"
+    | "bedroom"
+    | "bathroom"
+    | "toilet"
+    | "study"
+    | "entry"
+    | "corridor"
+    | "laundry"
+    | "balcony"
+    | "storage"
+    | "other";
+}
+export interface RenameRoom {
+  op: "rename_room";
+  room_id: string;
+  label: string;
+}
+/**
+ * Name a space: a seed point, e.g. for the "other" room a new wall split off.
+ */
+export interface AddRoom {
+  op: "add_room";
+  room: Room;
+}
+export interface SetNorth {
+  op: "set_north";
+  deg: number;
+}
+export interface AddWall {
+  op: "add_wall";
+  wall: Wall;
+}
+/**
+ * Move one or both ends. Walls that met the moved ends follow them; walls that butted
+ * into the wall's side are extended or trimmed to its new line.
+ */
+export interface MoveWall {
+  op: "move_wall";
+  wall_id: string;
+  a: [number, number] | null;
+  b: [number, number] | null;
+}
+export interface RemoveWall {
+  op: "remove_wall";
+  wall_id: string;
+}
+export interface SetWallKind {
+  op: "set_wall_kind";
+  wall_id: string;
+  kind: "exterior" | "structural" | "partition" | "half_wall" | "glass";
+}
+export interface AddOpening {
+  op: "add_opening";
+  opening: Opening;
+}
+/**
+ * Change the given fields; fields left out stay as they are.
+ */
+export interface UpdateOpening {
+  op: "update_opening";
+  opening_id: string;
+  wall_id: string | null;
+  type: ("door" | "sliding" | "pocket" | "window" | "archway") | null;
+  offset: number | null;
+  width: number | null;
+  height: number | null;
+  sill: number | null;
+  hinge_side: ("left" | "right") | null;
+  opens: ("in" | "out") | null;
+}
+export interface RemoveOpening {
+  op: "remove_opening";
+  opening_id: string;
+}
+export interface PlaceObject {
+  op: "place_object";
+  object: SceneObject;
+}
+export interface MoveObject {
+  op: "move_object";
+  object_id: string;
+  anchor: WallAnchor | RoomAnchor;
+}
+/**
+ * Set the rotation: relative to the wall for wall anchors, absolute for room anchors.
+ */
+export interface RotateObject {
+  op: "rotate_object";
+  object_id: string;
+  yaw: number;
+}
+export interface ResizeObject {
+  op: "resize_object";
+  object_id: string;
+  dims: Dims;
+}
+export interface RemoveObject {
+  op: "remove_object";
+  object_id: string;
+}
+export interface AddAnnotation {
+  op: "add_annotation";
+  annotation: Annotation;
+}
+export interface UpdateAnnotation {
+  op: "update_annotation";
+  annotation_id: string;
+  position: [number, number] | null;
+  text: string | null;
+  status: ("open" | "resolved") | null;
 }

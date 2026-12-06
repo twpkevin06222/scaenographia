@@ -1,4 +1,4 @@
-import type { Project, Scene } from "./types/scene";
+import type { Project, Scene } from "./types/legacy_scene";
 
 // 8080: port 8000 belongs to the local vLLM server (infra/llm/serve.sh).
 export const API = import.meta.env.VITE_API_URL ?? "http://localhost:8080";

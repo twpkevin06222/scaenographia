@@ -2,11 +2,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import type { Scene, Wall } from "../types/scene.ts";
+import type { Scene, Wall } from "../types/legacy_scene.ts";
 import { mirror, normalize, rescale, snapOpening, snapToEndpoint, wallElevation } from "./geometry.ts";
 
 const fixture: Scene = JSON.parse(
-  readFileSync(new URL("../../../tests/fixtures/simple_apartment.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../../../tests/fixtures/legacy_apartment.json", import.meta.url), "utf8"),
 );
 const wall = (id: string, a: [number, number], b: [number, number]): Wall => ({
   id,

@@ -203,7 +203,7 @@ def register_scene(scene, layout: dict, centres: np.ndarray, names: list[str], t
     from shapely.geometry import Point, Polygon
 
     from scaenographia.placement.solver import load_catalog
-    from scaenographia.scene import Capture, SceneObject
+    from scaenographia.scene.legacy import Capture, SceneObject
 
     if not scene.walls:
         raise ValueError(

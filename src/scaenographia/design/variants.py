@@ -1,0 +1,109 @@
+"""Variants: named op logs over one base scene, stored as JSONL, resolved by replay.
+
+A variant file is one JSON header line ({"id", "name", "base_version"}) followed by one op per
+line, so appending an op is appending a line. replay() caches every intermediate scene under
+a hash of (base, ops[:i]), so undo (dropping the last op) or a sibling variant that shares a
+prefix replays only what differs.
+"""
+
+import hashlib
+from collections import OrderedDict
+from pathlib import Path
+
+from pydantic import Field, TypeAdapter
+
+from scaenographia.design.anchors import resolve_poses
+from scaenographia.design.ops import Op
+from scaenographia.design.rooms import derive_rooms
+from scaenographia.design.validate import WALKWAY_WIDTH, validate
+from scaenographia.geometry.joins import build_graph
+from scaenographia.geometry.meshes import wall_mesh
+from scaenographia.geometry.openings import opening_geometry
+from scaenographia.geometry.walls import footprints, wall_geometry
+from scaenographia.scene.models import Model, Scene
+from scaenographia.scene.resolved import ResolvedScene
+
+OP = TypeAdapter[Op](Op)
+CACHE_SIZE = 512
+_scenes: OrderedDict[str, Scene] = OrderedDict()
+
+
+class Variant(Model):
+    id: str
+    name: str
+    base_version: int
+    ops: list[Op] = Field(default_factory=list)
+
+
+def save_variant(v: Variant, path: Path) -> None:
+    header = v.model_dump_json(exclude={"ops"})
+    lines = [header, *(OP.dump_json(op).decode() for op in v.ops)]
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text("\n".join(lines) + "\n")
+    tmp.replace(path)
+
+
+def load_variant(path: Path) -> Variant:
+    header, *ops = path.read_text().splitlines()
+    v = Variant.model_validate_json(header)
+    v.ops = [OP.validate_json(line) for line in ops if line.strip()]
+    return v
+
+
+def append_op(path: Path, op: Op) -> None:
+    with path.open("a") as f:
+        f.write(OP.dump_json(op).decode() + "\n")
+
+
+def _prefix_keys(base: Scene, ops: list[Op]) -> list[str]:
+    h = hashlib.sha256(base.model_dump_json().encode())
+    keys = [h.hexdigest()]
+    for op in ops:
+        h.update(b"\n" + OP.dump_json(op))
+        keys.append(h.hexdigest())
+    return keys
+
+
+def replay(base: Scene, ops: list[Op]) -> Scene:
+    """The scene after applying ops to base in order; base is never modified."""
+    keys = _prefix_keys(base, ops)
+    start = next((i for i in range(len(ops), 0, -1) if keys[i] in _scenes), 0)
+    scene = (_scenes[keys[start]] if start else base).model_copy(deep=True)
+    if start:
+        _scenes.move_to_end(keys[start])
+    for i in range(start, len(ops)):
+        ops[i].apply(scene)
+        _scenes[keys[i + 1]] = scene.model_copy(deep=True)
+        if len(_scenes) > CACHE_SIZE:
+            _scenes.popitem(last=False)
+    return scene
+
+
+def resolve(
+    base: Scene, ops: list[Op], walkway_width: float = WALKWAY_WIDTH
+) -> ResolvedScene:
+    """replay(base, ops) with its derived rooms, poses, wall geometry and warnings."""
+    scene = replay(base, ops)
+    g = build_graph(scene.walls)
+    rooms, room_issues = derive_rooms(scene, g)
+    poses, pose_issues = resolve_poses(scene, rooms)
+    feet = footprints(scene, g)
+    walls, outline = wall_geometry(scene, feet)
+    by_wall = {w.id: w for w in scene.walls}
+    openings = [opening_geometry(o, by_wall[o.wall_id]) for o in scene.openings]
+    meshes = [
+        wall_mesh(by_wall[wid], foot, [o for o in scene.openings if o.wall_id == wid])
+        for wid, foot in feet.items()
+    ]
+    resolved = ResolvedScene(
+        scene=scene,
+        rooms=rooms,
+        poses=poses,
+        walls=walls,
+        plan_outline=outline,
+        openings=openings,
+        meshes=meshes,
+        warnings=room_issues + pose_issues,
+    )
+    resolved.warnings += validate(resolved, base, walkway_width)
+    return resolved

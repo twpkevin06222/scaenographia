@@ -1,7 +1,7 @@
 """Render a scene JSON as a floor plan image (black walls, door gaps with swing arcs, windows as
 three thin lines), at 1 px = 1 cm with a margin. Makes the floor plan fixture for the segmenter:
 
-    uv run python scripts/render_plan.py tests/fixtures/simple_apartment.json tests/fixtures/simple_apartment.png
+    uv run python scripts/render_plan.py tests/fixtures/legacy_apartment.json tests/fixtures/legacy_apartment.png
 """
 
 import sys
@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from scaenographia.scene import Scene
+from scaenographia.scene.legacy import Scene
 
 PX_PER_M, MARGIN = 100, 60
 

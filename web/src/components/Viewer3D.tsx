@@ -7,7 +7,7 @@ import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader.js";
 import { artifactUrl, assetUrl } from "../api";
 import { wallElevation, wallLength } from "../lib/geometry";
 import { useStore } from "../store";
-import type { Opening, Room, SceneObject, Wall } from "../types/scene";
+import type { Opening, Room, SceneObject, Wall } from "../types/legacy_scene";
 
 const EYE_HEIGHT = 1.6;
 const WALK_SPEED = 1.4; // m/s, doubled with Shift

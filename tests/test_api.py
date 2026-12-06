@@ -11,7 +11,7 @@ from rq import SimpleWorker
 from scaenographia.api.main import app, get_redis
 from scaenographia.worker.models import ModelManager
 
-FIXTURE = Path(__file__).parent / "fixtures" / "simple_apartment.json"
+FIXTURE = Path(__file__).parent / "fixtures" / "legacy_apartment.json"
 
 
 @pytest.fixture
@@ -121,7 +121,7 @@ def test_vectorize_job_writes_scene_draft(client, project, redis, monkeypatch):
 
     monkeypatch.setattr(segmenter, "load_model", lambda: "model")
     monkeypatch.setattr(segmenter, "predict", lambda model, rgb: cubicasa_output(TRUTH))
-    plan = (FIXTURE.parent / "simple_apartment.png").read_bytes()
+    plan = (FIXTURE.parent / "legacy_apartment.png").read_bytes()
     client.post(f"/projects/{project}/floorplan", files={"file": ("plan.png", plan)})
     job_id = client.post(f"/projects/{project}/jobs/vectorize_floorplan").json()[
         "job_id"

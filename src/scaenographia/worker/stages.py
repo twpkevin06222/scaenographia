@@ -18,7 +18,7 @@ from scaenographia.ichnographia import segmenter
 from scaenographia.reconstruction import spatiallm_layout, vggt_recon
 from scaenographia.reconstruction import splat as splatting
 from scaenographia.reconstruction.register import RegistrationRejected, register_scene
-from scaenographia.scene import Scene
+from scaenographia.scene.legacy import Scene
 from scaenographia.storage import find_input, project_dir
 from scaenographia.worker.models import models
 from scaenographia.worker.progress import report

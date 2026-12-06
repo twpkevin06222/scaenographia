@@ -1,5 +1,5 @@
 // Pure plan geometry, in metres. Plan (x, y) maps to three.js world (x, z); y is up in 3D.
-import type { Opening, Scene, Wall } from "../types/scene.ts";
+import type { Opening, Scene, Wall } from "../types/legacy_scene.ts";
 
 export type Vec2 = [number, number];
 

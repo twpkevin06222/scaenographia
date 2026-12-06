@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getHistory, restoreVersion, type SceneVersion } from "../api";
-import type { Scene } from "../types/scene";
+import type { Scene } from "../types/legacy_scene";
 
 const SOURCES: Record<string, string> = {
   editor: "saved in editor",
