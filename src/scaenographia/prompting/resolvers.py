@@ -37,6 +37,8 @@ from scaenographia.prompting.tools import (
     AddOpeningInRegion,
     AddPartition,
     ApplyStyle,
+    FurnishZone,
+    GenerateBuiltIn,
     LightGrid,
     LightsOver,
     LightStrip,
@@ -726,9 +728,15 @@ def resolve_call(
         if isinstance(a, LightStrip):
             return lp.light_strip(a, r, region, selected)
         return lp.place_light(a, r, region)
-    raise ResolveError(
-        "furnishing a zone is not available yet (prompt 14)"
-    )  # TODO(prompt 14)
+    from scaenographia.fixtures import (
+        prompting as fp,
+    )  # it builds on this module's Candidate
+
+    if isinstance(a, FurnishZone):
+        return fp.furnish_zone(a, r, region, catalog)
+    if isinstance(a, GenerateBuiltIn):
+        return fp.generate_builtin(a, r, region)
+    raise ResolveError(f"no resolver for {call.name}")
 
 
 def plan_prompt(

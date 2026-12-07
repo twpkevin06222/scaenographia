@@ -2,12 +2,14 @@
  * pydantic models, so a schema change that is not mirrored here fails `tsc`. */
 import { z } from "zod";
 import type {
+  BuiltInRun,
   DerivedRoom,
   Issue,
   Light,
   Material,
   Opening,
   OpeningGeometry,
+  ResolvedBuiltIn,
   ResolvedLight,
   ResolvedScene,
   ResolvedSurface,
@@ -219,6 +221,38 @@ const resolvedLight = z.object({
   length_m: z.number(),
 }) satisfies z.ZodType<ResolvedLight>;
 
+export const BUILTIN_FAMILIES = ["kitchen", "wardrobe", "vanity", "shelving", "tv_unit", "window_seat"] as const;
+
+const builtin = z.object({
+  id: z.string(),
+  family: z.enum(BUILTIN_FAMILIES),
+  room_id: z.string(),
+  wall_id: z.string(),
+  side: z.enum(["left", "right"]),
+  start_m: z.number(),
+  length_m: z.number(),
+  modules: z.array(z.object({ kind: z.string(), width: z.number() })),
+  upper: z.boolean(),
+}) satisfies z.ZodType<BuiltInRun>;
+
+const resolvedBuiltIn = z.object({
+  family: z.string(),
+  room_id: z.string(),
+  modules: z.array(
+    z.object({
+      kind: z.string(),
+      x: z.number(),
+      y: z.number(),
+      yaw: z.number(),
+      w: z.number(),
+      d: z.number(),
+      h: z.number(),
+      z: z.number(),
+      symbol: z.array(z.array(point)),
+    }),
+  ),
+}) satisfies z.ZodType<ResolvedBuiltIn>;
+
 const sceneObject = z.object({
   id: z.string(),
   category: z.string(),
@@ -244,6 +278,7 @@ export const sceneSchema = z.object({
   surface_materials: z.record(z.string(), z.string()),
   surface_styles: z.record(z.string(), z.string()),
   surface_roles: z.record(z.string(), z.enum(ROLES)),
+  builtins: z.array(builtin),
   lights: z.array(light),
   site: site.nullable(),
   version: z.number(),
@@ -307,6 +342,7 @@ export const resolvedSchema = z.object({
   warnings: z.array(issue),
   surfaces: z.record(z.string(), surfaceSchema),
   materials: z.record(z.string(), materialSchema),
+  builtins: z.record(z.string(), resolvedBuiltIn),
   lights: z.record(z.string(), resolvedLight),
 }) satisfies z.ZodType<ResolvedScene>;
 

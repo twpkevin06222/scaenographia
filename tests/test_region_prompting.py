@@ -233,7 +233,7 @@ def test_plan_prompt_with_a_mocked_vlm(base, monkeypatch):
                 "add_partition",
                 AddPartition(kind="partition", thickness=None, opening=None),
             ),
-            ToolCall("furnish_zone", tools[5].args(purpose="reading", style_id=None)),
+            ToolCall("furnish_zone", tools[5].args(purpose="reading")),
         ]
 
     monkeypatch.setattr("scaenographia.prompting.resolvers.call_tools", fake_call_tools)
@@ -243,9 +243,10 @@ def test_plan_prompt_with_a_mocked_vlm(base, monkeypatch):
     plan = plan_prompt(prompt, r, CATALOG, [])
     assert plan.region.kind == "lasso"  # the selected room stands in for a drawn region
     assert "split this room here" in seen["text"] and "Region:" in seen["text"]
-    wall, stub = plan.calls
+    wall, furnish = plan.calls
     assert len(wall.candidates) == 1 and wall.error is None
-    assert stub.candidates == [] and stub.error and "prompt 14" in stub.error
+    assert furnish.error is None and len(furnish.candidates) == 1
+    assert "reading zone" in furnish.candidates[0].label
 
 
 APARTMENT = Path(__file__).parent / "fixtures" / "simple_apartment.json"

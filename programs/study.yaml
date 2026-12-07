@@ -1,0 +1,39 @@
+# Study program.
+items:
+  - id: desk
+    category: desk
+    required: true
+    front_clearance: desk_chair
+    relations:
+      - {type: against_wall}
+  - id: chair
+    category: office_chair
+    relations:
+      - {type: facing, target: desk, min_m: 0.0, max_m: 0.3}
+      - {type: centred_on, target: desk}
+  - id: bookshelf
+    category: bookshelf
+    front_clearance: shelf_front
+    relations:
+      - {type: against_wall}
+      - {type: near, target: desk, max_m: 1.5, weight: 0.5}
+  - id: armchair
+    category: armchair
+    relations:
+      - {type: near, target: bookshelf, max_m: 1.0, weight: 0.5}
+  - id: lamp
+    category: floor_lamp
+    relations:
+      - {type: beside, target: armchair, max_m: 0.3}
+clearances:
+  walkway: 0.9      # ADA 2010 Standards §403.5.1: 36 in (915 mm) minimum clear width of a route
+  door: 0.9         # Neufert, Architects' Data (4th ed.): ~90 cm free landing inside a door
+  desk_chair: 0.9   # Panero & Zelnik, Human Dimension & Interior Space: 30-36 in behind a desk for the chair
+  shelf_front: 0.75 # Panero & Zelnik, Human Dimension & Interior Space: ~30 in to stand at a shelf
+zones:
+  work:
+    items: [desk, chair, bookshelf]
+    words: [work, desk, office, study, workspace]
+  reading:
+    items: [armchair, lamp]
+    words: [reading, read, book]

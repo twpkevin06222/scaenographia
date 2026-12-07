@@ -279,6 +279,37 @@ class Light(Model):
     fixture_asset_id: str | None = None
 
 
+BuiltInFamily = Literal[
+    "kitchen", "wardrobe", "vanity", "shelving", "tv_unit", "window_seat"
+]
+BUILTIN_FAMILIES: tuple[BuiltInFamily, ...] = get_args(BuiltInFamily)
+
+
+class BuiltInModule(Model):
+    kind: str = Field(
+        description="One of its family's module kinds (fixtures/constants.py)."
+    )
+    width: Positive
+
+
+class BuiltInRun(Model):
+    """A fitted run of modules along one face of a wall, from start_m to start_m + length_m
+    (measured from wall.a). Its modules fill the length exactly (fillers take the rest);
+    fixtures/builtins.py lays them out, and again when the length changes."""
+
+    id: str
+    family: BuiltInFamily
+    room_id: str
+    wall_id: str
+    side: Side = Field(description="Face of the wall, looking from a to b.")
+    start_m: float = Field(ge=0)
+    length_m: Positive
+    modules: list[BuiltInModule]
+    upper: bool = Field(
+        default=False, description="Kitchens: wall units above the base run."
+    )
+
+
 class Site(Model):
     """Where the house is, for the sun."""
 
@@ -320,6 +351,7 @@ class Scene(Model):
         default_factory=dict, description="Surface key -> role, e.g. an accent wall."
     )
     lights: list[Light] = Field(default_factory=list)
+    builtins: list[BuiltInRun] = Field(default_factory=list)
     site: Site | None = None
     version: int = 1
 
@@ -334,6 +366,7 @@ class Scene(Model):
             self.objects,
             self.annotations,
             self.lights,
+            self.builtins,
         )
         ids = [x.id for group in groups for x in group]
         dupes = sorted(i for i, n in Counter(ids).items() if n > 1)

@@ -82,6 +82,19 @@ def room_pose(
     return Pose(x=x, y=y, yaw=anchor.yaw % 360)
 
 
+def room_anchor(room: DerivedRoom, x: float, y: float, yaw: float = 0.0) -> RoomAnchor:
+    """The anchor that room_pose turns back into (x, y, yaw): fractions of the room's box."""
+    xs = [p[0] for p in room.polygon.exterior] if room.polygon else [x]
+    ys = [p[1] for p in room.polygon.exterior] if room.polygon else [y]
+    w, h = max(xs) - min(xs) or 1.0, max(ys) - min(ys) or 1.0
+    return RoomAnchor(
+        room_id=room.id,
+        u=round((x - min(xs)) / w, 7),
+        v=round((y - min(ys)) / h, 7),
+        yaw=round(yaw % 360, 4),
+    )
+
+
 def resolve_poses(
     scene: Scene, rooms: list[DerivedRoom]
 ) -> tuple[dict[str, Pose], list[Issue]]:

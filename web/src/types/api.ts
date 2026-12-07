@@ -768,6 +768,30 @@ export interface components {
             op: "add_annotation";
             annotation: components["schemas"]["Annotation-Output"];
         };
+        /**
+         * AddBuiltIn
+         * @description A built-in run; with no modules, they are laid out for its length.
+         */
+        "AddBuiltIn-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "add_builtin";
+            run: components["schemas"]["BuiltInRun-Input"];
+        };
+        /**
+         * AddBuiltIn
+         * @description A built-in run; with no modules, they are laid out for its length.
+         */
+        "AddBuiltIn-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "add_builtin";
+            run: components["schemas"]["BuiltInRun-Output"];
+        };
         /** AddLight */
         "AddLight-Input": {
             /**
@@ -967,6 +991,90 @@ export interface components {
             /** File */
             file: string;
         };
+        /** BuiltInModule */
+        BuiltInModule: {
+            /**
+             * Kind
+             * @description One of its family's module kinds (fixtures/constants.py).
+             */
+            kind: string;
+            /** Width */
+            width: number;
+        };
+        /**
+         * BuiltInRun
+         * @description A fitted run of modules along one face of a wall, from start_m to start_m + length_m
+         *     (measured from wall.a). Its modules fill the length exactly (fillers take the rest);
+         *     fixtures/builtins.py lays them out, and again when the length changes.
+         */
+        "BuiltInRun-Input": {
+            /** Id */
+            id: string;
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "kitchen" | "wardrobe" | "vanity" | "shelving" | "tv_unit" | "window_seat";
+            /** Room Id */
+            room_id: string;
+            /** Wall Id */
+            wall_id: string;
+            /**
+             * Side
+             * @description Face of the wall, looking from a to b.
+             * @enum {string}
+             */
+            side: "left" | "right";
+            /** Start M */
+            start_m: number;
+            /** Length M */
+            length_m: number;
+            /** Modules */
+            modules: components["schemas"]["BuiltInModule"][];
+            /**
+             * Upper
+             * @description Kitchens: wall units above the base run.
+             * @default false
+             */
+            upper: boolean;
+        };
+        /**
+         * BuiltInRun
+         * @description A fitted run of modules along one face of a wall, from start_m to start_m + length_m
+         *     (measured from wall.a). Its modules fill the length exactly (fillers take the rest);
+         *     fixtures/builtins.py lays them out, and again when the length changes.
+         */
+        "BuiltInRun-Output": {
+            /** Id */
+            id: string;
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "kitchen" | "wardrobe" | "vanity" | "shelving" | "tv_unit" | "window_seat";
+            /** Room Id */
+            room_id: string;
+            /** Wall Id */
+            wall_id: string;
+            /**
+             * Side
+             * @description Face of the wall, looking from a to b.
+             * @enum {string}
+             */
+            side: "left" | "right";
+            /** Start M */
+            start_m: number;
+            /** Length M */
+            length_m: number;
+            /** Modules */
+            modules: components["schemas"]["BuiltInModule"][];
+            /**
+             * Upper
+             * @description Kitchens: wall units above the base run.
+             * @default false
+             */
+            upper: boolean;
+        };
         /** CallPlan */
         CallPlan: {
             /** Tool */
@@ -985,7 +1093,7 @@ export interface components {
             /** Label */
             label: string;
             /** Ops */
-            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
+            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddBuiltIn-Output"] | components["schemas"]["UpdateBuiltIn-Output"] | components["schemas"]["RemoveBuiltIn-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
             /** Confirm */
             confirm: string | null;
         };
@@ -1630,6 +1738,26 @@ export interface components {
             /** Calls */
             calls: components["schemas"]["CallPlan"][];
         };
+        /** RemoveBuiltIn */
+        "RemoveBuiltIn-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "remove_builtin";
+            /** Run Id */
+            run_id: string;
+        };
+        /** RemoveBuiltIn */
+        "RemoveBuiltIn-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "remove_builtin";
+            /** Run Id */
+            run_id: string;
+        };
         /** RemoveLight */
         "RemoveLight-Input": {
             /**
@@ -1761,6 +1889,18 @@ export interface components {
             object_id: string;
             dims: components["schemas"]["Dims"];
         };
+        /** ResolvedBuiltIn */
+        ResolvedBuiltIn: {
+            /** Family */
+            family: string;
+            /** Room Id */
+            room_id: string;
+            /**
+             * Modules
+             * @description Base run first, then wall units.
+             */
+            modules: components["schemas"]["ResolvedModule"][];
+        };
         /**
          * ResolvedLight
          * @description A light where it ends up: plan x, y, height z above the floor (metres).
@@ -1795,6 +1935,34 @@ export interface components {
             beam_deg: number;
             /** Length M */
             length_m: number;
+        };
+        /**
+         * ResolvedModule
+         * @description One module of a built-in run, placed: a box w wide, d deep, h high, its bottom z above
+         *     the floor, its front facing rotated +y. symbol: plan polylines, in plan coordinates.
+         */
+        ResolvedModule: {
+            /** Kind */
+            kind: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Yaw */
+            yaw: number;
+            /** W */
+            w: number;
+            /** D */
+            d: number;
+            /** H */
+            h: number;
+            /** Z */
+            z: number;
+            /** Symbol */
+            symbol: [
+                number,
+                number
+            ][][];
         };
         /** ResolvedScene */
         ResolvedScene: {
@@ -1832,6 +2000,13 @@ export interface components {
              */
             materials: {
                 [key: string]: components["schemas"]["Material-Output"];
+            };
+            /**
+             * Builtins
+             * @description Built-in run id -> its placed modules.
+             */
+            builtins: {
+                [key: string]: components["schemas"]["ResolvedBuiltIn"];
             };
             /**
              * Lights
@@ -2613,6 +2788,62 @@ export interface components {
             status: ("open" | "resolved") | null;
         };
         /**
+         * UpdateBuiltIn
+         * @description Change the given fields. A new length or family lays the modules out again unless
+         *     modules are given too.
+         */
+        "UpdateBuiltIn-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "update_builtin";
+            /** Run Id */
+            run_id: string;
+            /** Family */
+            family?: ("kitchen" | "wardrobe" | "vanity" | "shelving" | "tv_unit" | "window_seat") | null;
+            /** Wall Id */
+            wall_id?: string | null;
+            /** Side */
+            side?: ("left" | "right") | null;
+            /** Start M */
+            start_m?: number | null;
+            /** Length M */
+            length_m?: number | null;
+            /** Modules */
+            modules?: components["schemas"]["BuiltInModule"][] | null;
+            /** Upper */
+            upper?: boolean | null;
+        };
+        /**
+         * UpdateBuiltIn
+         * @description Change the given fields. A new length or family lays the modules out again unless
+         *     modules are given too.
+         */
+        "UpdateBuiltIn-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "update_builtin";
+            /** Run Id */
+            run_id: string;
+            /** Family */
+            family: ("kitchen" | "wardrobe" | "vanity" | "shelving" | "tv_unit" | "window_seat") | null;
+            /** Wall Id */
+            wall_id: string | null;
+            /** Side */
+            side: ("left" | "right") | null;
+            /** Start M */
+            start_m: number | null;
+            /** Length M */
+            length_m: number | null;
+            /** Modules */
+            modules: components["schemas"]["BuiltInModule"][] | null;
+            /** Upper */
+            upper: boolean | null;
+        };
+        /**
          * UpdateLight
          * @description Change the given fields; fields left out stay as they are.
          */
@@ -2752,7 +2983,7 @@ export interface components {
             /** Views */
             views: components["schemas"]["SavedView-Output"][];
             /** Ops */
-            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
+            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddBuiltIn-Output"] | components["schemas"]["UpdateBuiltIn-Output"] | components["schemas"]["RemoveBuiltIn-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
         };
         /** WallAnchor */
         "WallAnchor-Input": {
@@ -3237,6 +3468,8 @@ export interface components {
             };
             /** Lights */
             lights?: components["schemas"]["Light-Input"][];
+            /** Builtins */
+            builtins?: components["schemas"]["BuiltInRun-Input"][];
             site?: components["schemas"]["Site-Input"] | null;
             /**
              * Version
@@ -3296,6 +3529,8 @@ export interface components {
             };
             /** Lights */
             lights: components["schemas"]["Light-Output"][];
+            /** Builtins */
+            builtins: components["schemas"]["BuiltInRun-Output"][];
             site: components["schemas"]["Site-Output"] | null;
             /**
              * Version
@@ -4652,7 +4887,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
+                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddBuiltIn-Input"] | components["schemas"]["UpdateBuiltIn-Input"] | components["schemas"]["RemoveBuiltIn-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
             };
         };
         responses: {
@@ -4688,7 +4923,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
+                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddBuiltIn-Input"] | components["schemas"]["UpdateBuiltIn-Input"] | components["schemas"]["RemoveBuiltIn-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
             };
         };
         responses: {

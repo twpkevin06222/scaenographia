@@ -1,0 +1,22 @@
+# Kitchen program: the loose furniture. The table may stand with one side to a wall. Fitted units come from generate_builtin (kitchen family).
+items:
+  - id: table
+    category: dining_table
+    required: true
+    front_clearance: chair_pull_out
+    side_clearance: chair_pull_out
+    relations: []
+  - id: chair
+    category: dining_chair
+    count: 2
+    relations:
+      - {type: facing, target: table, min_m: 0.0, max_m: 0.15}
+clearances:
+  walkway: 0.9     # ADA 2010 Standards §403.5.1: 36 in (915 mm) minimum clear width of a route
+  door: 0.9        # Neufert, Architects' Data (4th ed.): ~90 cm free landing inside a door
+  chair_pull_out: 0.75 # Neufert, Architects' Data: 75 cm from the table edge to sit down and get up
+  work_aisle: 1.05 # NKBA Kitchen Planning Guidelines, guideline 6: work aisle at least 42 in (1067 mm) for one cook
+zones:
+  breakfast:
+    items: [table, chair]
+    words: [breakfast, eat-in, dining, table]

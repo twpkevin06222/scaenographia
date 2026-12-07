@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { dist } from "./plan";
-import { removeOp, updateLight, updateOpening } from "./ops";
-import type { Light } from "../types/scene";
-import { LIGHT_KINDS, OPENING_TYPES, ROOM_TYPES, WALL_KINDS } from "./schema";
+import { removeOp, updateBuiltIn, updateLight, updateOpening } from "./ops";
+import type { BuiltInRun, Light } from "../types/scene";
+import { BUILTIN_FAMILIES, LIGHT_KINDS, OPENING_TYPES, ROOM_TYPES, WALL_KINDS } from "./schema";
 import { useDesign } from "./store";
 
 /** A number input that sends its value when you press Enter or leave it. */
@@ -197,6 +197,33 @@ export function Inspector() {
         </p>
       </>
     );
+  } else if (selection.kind === "builtin") {
+    const b = s.builtins.find((x) => x.id === selection.id);
+    if (!b) return null;
+    const update = (change: Parameters<typeof updateBuiltIn>[1]) => send(updateBuiltIn(b.id, change));
+    body = (
+      <>
+        <label className="field">
+          Family
+          <select value={b.family} onChange={(e) => update({ family: e.target.value as BuiltInRun["family"] })}>
+            {BUILTIN_FAMILIES.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+        </label>
+        <NumberField label="Start (m)" value={b.start_m} onCommit={(start_m) => update({ start_m })} />
+        <NumberField label="Length (m)" value={b.length_m} step={0.05} onCommit={(length_m) => update({ length_m })} />
+        {b.family === "kitchen" && (
+          <label className="field">
+            <input type="checkbox" checked={b.upper} onChange={(e) => update({ upper: e.target.checked })} /> Wall units
+          </label>
+        )}
+        <p>
+          in {b.room_id} on {b.wall_id}
+        </p>
+        <p>{b.modules.map((m) => `${m.kind} ${m.width}`).join(" · ")}</p>
+      </>
+    );
   } else if (selection.kind === "issue") {
     const w = resolved.warnings[Number(selection.id)];
     if (!w) return null;
@@ -222,6 +249,7 @@ export function Inspector() {
       if (s.objects.some((x) => x.id === id)) return { kind: "object" as const, id };
       if (s.rooms.some((x) => x.id === id)) return { kind: "room" as const, id };
       if (s.lights.some((x) => x.id === id)) return { kind: "light" as const, id };
+      if (s.builtins.some((x) => x.id === id)) return { kind: "builtin" as const, id };
       return undefined;
     }
   }

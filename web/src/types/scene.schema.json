@@ -19,6 +19,26 @@
       "title": "AddAnnotation",
       "type": "object"
     },
+    "AddBuiltIn": {
+      "additionalProperties": false,
+      "description": "A built-in run; with no modules, they are laid out for its length.",
+      "properties": {
+        "op": {
+          "const": "add_builtin",
+          "default": "add_builtin",
+          "type": "string"
+        },
+        "run": {
+          "$ref": "#/$defs/BuiltInRun"
+        }
+      },
+      "required": [
+        "op",
+        "run"
+      ],
+      "title": "AddBuiltIn",
+      "type": "object"
+    },
     "AddLight": {
       "additionalProperties": false,
       "properties": {
@@ -209,6 +229,91 @@
         "surfaces"
       ],
       "title": "ApplyStyle",
+      "type": "object"
+    },
+    "BuiltInModule": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "description": "One of its family's module kinds (fixtures/constants.py).",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "width"
+      ],
+      "title": "BuiltInModule",
+      "type": "object"
+    },
+    "BuiltInRun": {
+      "additionalProperties": false,
+      "description": "A fitted run of modules along one face of a wall, from start_m to start_m + length_m\n(measured from wall.a). Its modules fill the length exactly (fillers take the rest);\nfixtures/builtins.py lays them out, and again when the length changes.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "family": {
+          "enum": [
+            "kitchen",
+            "wardrobe",
+            "vanity",
+            "shelving",
+            "tv_unit",
+            "window_seat"
+          ],
+          "type": "string"
+        },
+        "room_id": {
+          "type": "string"
+        },
+        "wall_id": {
+          "type": "string"
+        },
+        "side": {
+          "description": "Face of the wall, looking from a to b.",
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        },
+        "start_m": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "length_m": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "modules": {
+          "items": {
+            "$ref": "#/$defs/BuiltInModule"
+          },
+          "type": "array"
+        },
+        "upper": {
+          "default": false,
+          "description": "Kitchens: wall units above the base run.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "family",
+        "room_id",
+        "wall_id",
+        "side",
+        "start_m",
+        "length_m",
+        "modules",
+        "upper"
+      ],
+      "title": "BuiltInRun",
       "type": "object"
     },
     "DerivedRoom": {
@@ -922,6 +1027,25 @@
       "title": "Project",
       "type": "object"
     },
+    "RemoveBuiltIn": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "remove_builtin",
+          "default": "remove_builtin",
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "run_id"
+      ],
+      "title": "RemoveBuiltIn",
+      "type": "object"
+    },
     "RemoveLight": {
       "additionalProperties": false,
       "properties": {
@@ -1044,6 +1168,31 @@
       "title": "ResizeObject",
       "type": "object"
     },
+    "ResolvedBuiltIn": {
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "type": "string"
+        },
+        "room_id": {
+          "type": "string"
+        },
+        "modules": {
+          "description": "Base run first, then wall units.",
+          "items": {
+            "$ref": "#/$defs/ResolvedModule"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "family",
+        "room_id",
+        "modules"
+      ],
+      "title": "ResolvedBuiltIn",
+      "type": "object"
+    },
     "ResolvedLight": {
       "additionalProperties": false,
       "description": "A light where it ends up: plan x, y, height z above the floor (metres).",
@@ -1105,6 +1254,68 @@
       "title": "ResolvedLight",
       "type": "object"
     },
+    "ResolvedModule": {
+      "additionalProperties": false,
+      "description": "One module of a built-in run, placed: a box w wide, d deep, h high, its bottom z above\nthe floor, its front facing rotated +y. symbol: plan polylines, in plan coordinates.",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "yaw": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number"
+        },
+        "d": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        },
+        "z": {
+          "type": "number"
+        },
+        "symbol": {
+          "items": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "items": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "x",
+        "y",
+        "yaw",
+        "w",
+        "d",
+        "h",
+        "z",
+        "symbol"
+      ],
+      "title": "ResolvedModule",
+      "type": "object"
+    },
     "ResolvedScene": {
       "additionalProperties": false,
       "properties": {
@@ -1163,6 +1374,13 @@
           "description": "Every material the surfaces use.",
           "type": "object"
         },
+        "builtins": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ResolvedBuiltIn"
+          },
+          "description": "Built-in run id -> its placed modules.",
+          "type": "object"
+        },
         "lights": {
           "additionalProperties": {
             "$ref": "#/$defs/ResolvedLight"
@@ -1187,6 +1405,7 @@
         "meshes",
         "surfaces",
         "materials",
+        "builtins",
         "lights",
         "warnings"
       ],
@@ -1648,6 +1867,12 @@
           },
           "type": "array"
         },
+        "builtins": {
+          "items": {
+            "$ref": "#/$defs/BuiltInRun"
+          },
+          "type": "array"
+        },
         "site": {
           "anyOf": [
             {
@@ -1679,6 +1904,7 @@
         "surface_styles",
         "surface_roles",
         "lights",
+        "builtins",
         "site",
         "version"
       ],
@@ -2312,6 +2538,125 @@
       "title": "UpdateAnnotation",
       "type": "object"
     },
+    "UpdateBuiltIn": {
+      "additionalProperties": false,
+      "description": "Change the given fields. A new length or family lays the modules out again unless\nmodules are given too.",
+      "properties": {
+        "op": {
+          "const": "update_builtin",
+          "default": "update_builtin",
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "family": {
+          "anyOf": [
+            {
+              "enum": [
+                "kitchen",
+                "wardrobe",
+                "vanity",
+                "shelving",
+                "tv_unit",
+                "window_seat"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "wall_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "side": {
+          "anyOf": [
+            {
+              "enum": [
+                "left",
+                "right"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "start_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "length_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "modules": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/BuiltInModule"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "upper": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "op",
+        "run_id",
+        "family",
+        "wall_id",
+        "side",
+        "start_m",
+        "length_m",
+        "modules",
+        "upper"
+      ],
+      "title": "UpdateBuiltIn",
+      "type": "object"
+    },
     "UpdateLight": {
       "additionalProperties": false,
       "description": "Change the given fields; fields left out stay as they are.",
@@ -2604,6 +2949,7 @@
             "discriminator": {
               "mapping": {
                 "add_annotation": "#/$defs/AddAnnotation",
+                "add_builtin": "#/$defs/AddBuiltIn",
                 "add_light": "#/$defs/AddLight",
                 "add_material": "#/$defs/AddMaterial",
                 "add_opening": "#/$defs/AddOpening",
@@ -2613,6 +2959,7 @@
                 "move_object": "#/$defs/MoveObject",
                 "move_wall": "#/$defs/MoveWall",
                 "place_object": "#/$defs/PlaceObject",
+                "remove_builtin": "#/$defs/RemoveBuiltIn",
                 "remove_light": "#/$defs/RemoveLight",
                 "remove_object": "#/$defs/RemoveObject",
                 "remove_opening": "#/$defs/RemoveOpening",
@@ -2630,6 +2977,7 @@
                 "set_wall_kind": "#/$defs/SetWallKind",
                 "swap_object_design": "#/$defs/SwapObjectDesign",
                 "update_annotation": "#/$defs/UpdateAnnotation",
+                "update_builtin": "#/$defs/UpdateBuiltIn",
                 "update_light": "#/$defs/UpdateLight",
                 "update_opening": "#/$defs/UpdateOpening"
               },
@@ -2689,6 +3037,15 @@
               },
               {
                 "$ref": "#/$defs/SwapObjectDesign"
+              },
+              {
+                "$ref": "#/$defs/AddBuiltIn"
+              },
+              {
+                "$ref": "#/$defs/UpdateBuiltIn"
+              },
+              {
+                "$ref": "#/$defs/RemoveBuiltIn"
               },
               {
                 "$ref": "#/$defs/AddLight"

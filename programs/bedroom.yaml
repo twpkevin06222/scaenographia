@@ -1,0 +1,41 @@
+# Bedroom program. The bed's head goes against a wall with room to walk round both sides.
+items:
+  - id: bed
+    category: bed_double
+    required: true
+    front_clearance: bed_foot
+    side_clearance: bed_side
+    relations:
+      - {type: against_wall}
+  - id: nightstand
+    category: nightstand
+    count: 2
+    relations:
+      - {type: beside, target: bed, max_m: 0.1}
+  - id: wardrobe
+    category: wardrobe
+    front_clearance: wardrobe_front
+    relations:
+      - {type: against_wall}
+  - id: desk
+    category: desk
+    front_clearance: desk_chair
+    relations:
+      - {type: against_wall}
+clearances:
+  walkway: 0.9         # ADA 2010 Standards §403.5.1: 36 in (915 mm) minimum clear width of a route
+  door: 0.9            # Neufert, Architects' Data (4th ed.): ~90 cm free landing inside a door
+  bed_foot: 0.6        # Neufert, Architects' Data: 60-70 cm beside and at the foot of a bed to make it
+  bed_side: 0.45       # DIN 18011: 50 cm movement area beside a bed; 45 cm so a 1.6 m bed fits a 2.6 m room
+  wardrobe_front: 0.9  # Neufert, Architects' Data: ~90 cm in front of hinged wardrobe doors
+  desk_chair: 0.9      # Panero & Zelnik, Human Dimension & Interior Space: 30-36 in behind a desk for the chair
+zones:
+  sleeping:
+    items: [bed, nightstand]
+    words: [sleep, sleeping, bed]
+  storage:
+    items: [wardrobe]
+    words: [storage, wardrobe, clothes, closet]
+  work:
+    items: [desk]
+    words: [work, desk, office, study]

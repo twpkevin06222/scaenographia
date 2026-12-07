@@ -413,6 +413,7 @@
   "surface_styles": {},
   "surface_roles": {},
   "lights": [],
+  "builtins": [],
   "site": null,
   "version": 1
  },
@@ -2345,6 +2346,7 @@
    "source": "curated"
   }
  },
+ "builtins": {},
  "lights": {},
  "warnings": []
 }

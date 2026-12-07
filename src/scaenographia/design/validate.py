@@ -1,18 +1,30 @@
 """Located warnings for a resolved scene; run on every resolve, so after every op."""
 
+from typing import NamedTuple
+
 from shapely import Polygon
+from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
 from scaenographia.design.anchors import footprint
+from scaenographia.geometry.builtins import floor_footprint, module_footprint
 from scaenographia.geometry.openings import swing_polygon
 from scaenographia.geometry.walls import from_shape, opening_rect, polygons
-from scaenographia.scene.models import EPS, Point2, Scene, SceneObject, Wall
+from scaenographia.scene.models import EPS, Point2, Scene, Wall
 from scaenographia.scene.resolved import Issue, ResolvedScene
 
 WALKWAY_WIDTH = 0.8  # metres
 WINDOW_CLEARANCE = 0.3  # depth in front of a window a tall item must stay out of
 AREA_EPS = 1e-3  # m^2; touching is not overlapping
 STRUCTURAL = ("structural", "exterior")
+
+
+class Item(NamedTuple):
+    """What validation needs of an object or a built-in run."""
+
+    label: str
+    room_id: str
+    h: float
 
 
 def _at(geom: Polygon) -> Point2:
@@ -61,25 +73,30 @@ def _doors(
     return out
 
 
-def _windows(s: Scene, objs: dict[str, Polygon]) -> list[Issue]:
+def _windows(s: Scene, parts: list[tuple[str, Polygon, "Item"]]) -> list[Issue]:
+    """parts: (id, footprint, item); a built-in run gives one part per base module, so only a
+    module taller than the sill (a tall unit, not the worktop) blocks a window."""
     walls = {w.id: w for w in s.walls}
-    tall = {o.id: o for o in s.objects}
     out: list[Issue] = []
     for o in s.openings:
         if o.type != "window":
             continue
         zone = opening_rect(walls[o.wall_id], o, margin=WINDOW_CLEARANCE)
-        for oid, shape in objs.items():
+        hits: dict[str, list[BaseGeometry]] = {}
+        for oid, shape, item in parts:
             hit = zone.intersection(shape)
-            if tall[oid].dims.h > o.sill and hit.area > AREA_EPS:
-                out.append(
-                    Issue(
-                        code="window_blocked",
-                        message=f"{tall[oid].category} {oid} stands in front of window {o.id}",
-                        ids=[o.id, oid],
-                        at=_at(hit),
-                    )
+            if item.h > o.sill and hit.area > AREA_EPS:
+                hits.setdefault(oid, []).append(hit)
+        for oid, hit in hits.items():
+            label = next(item.label for i, _, item in parts if i == oid)
+            out.append(
+                Issue(
+                    code="window_blocked",
+                    message=f"{label} {oid} stands in front of window {o.id}",
+                    ids=[o.id, oid],
+                    at=_at(unary_union(hit)),  # type: ignore[arg-type]
                 )
+            )
     return out
 
 
@@ -88,19 +105,19 @@ def _objects(
     walls: dict[str, Polygon],
     objs: dict[str, Polygon],
     rooms: dict[str, Polygon],
+    info: dict[str, "Item"],
 ) -> list[Issue]:
-    by_id: dict[str, SceneObject] = {o.id: o for o in r.scene.objects}
     out: list[Issue] = []
     ids = list(objs)
     for i, oid in enumerate(ids):
-        shape, obj = objs[oid], by_id[oid]
+        shape, obj = objs[oid], info[oid]
         for wid, wall in walls.items():
             hit = shape.intersection(wall)
             if hit.area > AREA_EPS:
                 out.append(
                     Issue(
                         code="object_overlaps_wall",
-                        message=f"{obj.category} {oid} runs into wall {wid}",
+                        message=f"{obj.label} {oid} runs into wall {wid}",
                         ids=[oid, wid],
                         at=_at(hit),
                     )
@@ -111,18 +128,18 @@ def _objects(
                 out.append(
                     Issue(
                         code="object_overlap",
-                        message=f"{obj.category} {oid} overlaps {by_id[other].category} {other}",
+                        message=f"{obj.label} {oid} overlaps {info[other].label} {other}",
                         ids=[oid, other],
                         at=_at(hit),
                     )
                 )
-        room = rooms.get(obj.anchor.room_id)
+        room = rooms.get(obj.room_id)
         if room is not None and shape.difference(room).area > AREA_EPS:
             out.append(
                 Issue(
                     code="object_outside_room",
-                    message=f"{obj.category} {oid} is not inside room {obj.anchor.room_id}",
-                    ids=[oid, obj.anchor.room_id],
+                    message=f"{obj.label} {oid} is not inside room {obj.room_id}",
+                    ids=[oid, obj.room_id],
                     at=_at(shape),
                 )
             )
@@ -205,6 +222,23 @@ def validate(
         for o in r.scene.objects
         if o.id in r.poses
     }
+    info = {o.id: Item(o.category, o.anchor.room_id, o.dims.h) for o in r.scene.objects}
+    for bid, b in r.builtins.items():  # the base run stands on the floor like furniture
+        objs[bid] = floor_footprint(b)
+        info[bid] = Item(
+            b.family.replace("_", " "),
+            b.room_id,
+            max(m.h for m in b.modules if m.z == 0),
+        )
+    parts = [
+        (oid, shape, info[oid]) for oid, shape in objs.items() if oid not in r.builtins
+    ]
+    for bid, b in r.builtins.items():
+        parts += [
+            (bid, module_footprint(m), info[bid]._replace(h=m.h))
+            for m in b.modules
+            if m.z == 0
+        ]
     rooms = {
         room.id: from_shape(room.polygon)
         for room in r.rooms
@@ -213,8 +247,8 @@ def validate(
     return [
         *_openings(r.scene),
         *_doors(r, walls, objs),
-        *_windows(r.scene, objs),
-        *_objects(r, walls, objs, rooms),
+        *_windows(r.scene, parts),
+        *_objects(r, walls, objs, rooms, info),
         *_walkways(r, walls, objs, rooms, walkway_width),
         *(_structural(r.scene, base) if base is not None else []),
     ]

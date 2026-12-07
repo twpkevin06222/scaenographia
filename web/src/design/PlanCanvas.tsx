@@ -18,6 +18,7 @@ import {
   type Vec2,
 } from "./plan";
 import type { Op, Region } from "./schema";
+import { BuiltInSymbols } from "./BuiltInsLayer";
 import { LightLegend, LightSymbols } from "./LightsLayer";
 import { useDesign } from "./store";
 
@@ -369,6 +370,11 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
             </g>
           );
         })}
+        <BuiltInSymbols
+          r={r}
+          selection={selection}
+          onSelect={interactive && selectable ? (id) => select({ kind: "builtin", id }) : null}
+        />
         {r.scene.objects.map((obj) => {
           const pose = r.poses[obj.id];
           if (!pose) return null;

@@ -1,0 +1,49 @@
+# Living room program. Edit freely: the solver reads it on every request.
+# Items: catalogue categories; relations: against_wall, facing, centred_on, beside, near
+# (gaps in metres between footprints). Clearances in metres, each with its source.
+items:
+  - id: sofa
+    category: sofa
+    required: true
+    front_clearance: seat_front
+    relations:
+      - {type: against_wall}
+  - id: coffee_table
+    category: coffee_table
+    relations:
+      - {type: facing, target: sofa, min_m: 0.4, max_m: 0.5}
+      - {type: centred_on, target: sofa}
+  - id: tv
+    category: tv_stand
+    relations:
+      - {type: against_wall}
+      - {type: facing, target: sofa, min_m: tv_viewing, max_m: 3.5}
+      - {type: centred_on, target: sofa}
+  - id: armchair
+    category: armchair
+    relations:
+      - {type: facing, target: coffee_table, min_m: 0.3, max_m: 0.8}
+      - {type: near, target: sofa, max_m: 1.2, weight: 0.5}
+  - id: lamp
+    category: floor_lamp
+    relations:
+      - {type: beside, target: sofa, max_m: 0.3}
+  - id: plant
+    category: plant
+    relations:
+      - {type: against_wall, weight: 0.3}
+clearances:
+  walkway: 0.9      # ADA 2010 Standards §403.5.1: 36 in (915 mm) minimum clear width of a route
+  door: 0.9         # Neufert, Architects' Data (4th ed.): ~90 cm free landing inside a door
+  seat_front: 0.4   # Panero & Zelnik, Human Dimension & Interior Space: 14-18 in sofa to coffee table
+  tv_viewing: 1.8   # SMPTE EG-18-1994: ~30 degree field of view puts a 55 in screen ~1.8-2.3 m away
+zones:
+  seating:
+    items: [sofa, coffee_table, armchair, lamp]
+    words: [seating, sitting, lounge, conversation]
+  media:
+    items: [tv, sofa]
+    words: [tv, television, media, movie, film]
+  reading:
+    items: [armchair, lamp]
+    words: [reading, read, book]

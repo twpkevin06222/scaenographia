@@ -6,6 +6,7 @@ from shapely.geometry.base import BaseGeometry
 
 from scaenographia.design.anchors import footprint
 from scaenographia.design.ops import AddMaterial, ApplyStyle, Op, SetMaterial, SetStyle
+from scaenographia.geometry.builtins import floor_footprint
 from scaenographia.geometry.walls import from_shape
 from scaenographia.prompting.region import Region, surface_target
 from scaenographia.prompting.resolvers import Candidate, ResolveError
@@ -42,6 +43,9 @@ def _geometry(r: ResolvedScene, key: str) -> BaseGeometry | None:
     if kind == "door_frame":
         o = next((o for o in r.openings if o.opening_id == target), None)
         return LineString([o.a, o.b]) if o else None
+    if kind == "builtin":
+        b = r.builtins.get(target)
+        return floor_footprint(b) if b else None
     obj = next((o for o in r.scene.objects if o.id == target), None)
     pose = r.poses.get(target)
     return footprint(pose, obj.dims) if obj and pose else None

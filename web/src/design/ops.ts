@@ -72,6 +72,24 @@ export const updateLight = (light_id: string, change: Partial<typeof LIGHT_UNCHA
   ...change,
 });
 
+const BUILTIN_UNCHANGED: Omit<Extract<Op, { op: "update_builtin" }>, "op" | "run_id"> = {
+  family: null,
+  wall_id: null,
+  side: null,
+  start_m: null,
+  length_m: null,
+  modules: null,
+  upper: null,
+};
+
+/** Change some of a built-in run's fields; a new length or family lays its modules out again. */
+export const updateBuiltIn = (run_id: string, change: Partial<typeof BUILTIN_UNCHANGED>): Op => ({
+  op: "update_builtin",
+  run_id,
+  ...BUILTIN_UNCHANGED,
+  ...change,
+});
+
 export const moveObject = (object_id: string, anchor: WallAnchor | RoomAnchor): Op => ({
   op: "move_object",
   object_id,
@@ -84,5 +102,6 @@ export function removeOp(kind: string, id: string): Op | null {
   if (kind === "opening") return { op: "remove_opening", opening_id: id };
   if (kind === "object") return { op: "remove_object", object_id: id };
   if (kind === "light") return { op: "remove_light", light_id: id };
+  if (kind === "builtin") return { op: "remove_builtin", run_id: id };
   return null;
 }

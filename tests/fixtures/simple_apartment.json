@@ -408,6 +408,7 @@
  "materials": [],
  "styles": [],
  "lights": [],
+ "builtins": [],
  "site": null,
  "version": 1,
  "house_style": null,

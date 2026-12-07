@@ -7,6 +7,7 @@ from pydantic import Field
 
 from scaenographia.prompting.client import Tool
 from scaenographia.scene.models import (
+    BuiltInFamily,
     Finish,
     Hex,
     MaterialKind,
@@ -83,8 +84,27 @@ class SetRoomTypeInRegion(Model):
 
 
 class FurnishZone(Model):
-    purpose: str
-    style_id: str | None = None
+    """Furnish the region from a room program (programs/<room_type>.yaml)."""
+
+    purpose: str = Field(
+        description="What the zone is for, in the user's words: reading, dining, ..."
+    )
+    program: RoomType | None = Field(
+        default=None, description="The room program to use; null: the room's own type."
+    )
+    zone: str | None = Field(
+        default=None,
+        description="A zone of that program (seating, media, ...); null: from the purpose.",
+    )
+
+
+class GenerateBuiltIn(Model):
+    """A fitted run along the wall the region follows: its modules are laid out for its length."""
+
+    family: BuiltInFamily
+    upper: bool = Field(
+        default=False, description="Kitchens: wall units above the worktop."
+    )
 
 
 class SetMaterial(Model):
@@ -193,7 +213,18 @@ TOOLS = [
         "Set the type of the room the region is in.",
         SetRoomTypeInRegion,
     ),
-    Tool("furnish_zone", "Furnish the region for a purpose.", FurnishZone),
+    Tool(
+        "furnish_zone",
+        "Furnish the region for a purpose with several pieces arranged together (a seating "
+        "area, a dining set, a bedroom).",
+        FurnishZone,
+    ),
+    Tool(
+        "generate_builtin",
+        "Fitted furniture along the wall the region follows: a kitchen run, wardrobe, vanity, "
+        "shelving, TV unit or window seat.",
+        GenerateBuiltIn,
+    ),
     Tool(
         "set_material",
         "Change a colour or material: describe it (kind, colour, finish), never name a material.",
@@ -242,6 +273,9 @@ a material. When the user clicked a surface or object ("this wall", "this chair"
 surfaces "selected". A look from attached photos is apply_style; furniture "like this" photo
 is swap_object_design with the photo's id.
 Lights: give the colour temperature and lumens a designer would pick when the user does not.
+Several pieces arranged together for a purpose (a seating area, a dining set, a reading corner)
+are furnish_zone, not repeated place_object_in_region. Fitted units along a wall (kitchen,
+wardrobe, vanity, shelving, TV unit, window seat) are generate_builtin.
 
 Furniture categories: {categories}.
 

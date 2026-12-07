@@ -1816,6 +1816,15 @@
            "$ref": "#/components/schemas/SwapObjectDesign-Input"
           },
           {
+           "$ref": "#/components/schemas/AddBuiltIn-Input"
+          },
+          {
+           "$ref": "#/components/schemas/UpdateBuiltIn-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RemoveBuiltIn-Input"
+          },
+          {
            "$ref": "#/components/schemas/AddLight-Input"
           },
           {
@@ -1870,6 +1879,9 @@
            "resize_object": "#/components/schemas/ResizeObject-Input",
            "remove_object": "#/components/schemas/RemoveObject-Input",
            "swap_object_design": "#/components/schemas/SwapObjectDesign-Input",
+           "add_builtin": "#/components/schemas/AddBuiltIn-Input",
+           "update_builtin": "#/components/schemas/UpdateBuiltIn-Input",
+           "remove_builtin": "#/components/schemas/RemoveBuiltIn-Input",
            "add_light": "#/components/schemas/AddLight-Input",
            "update_light": "#/components/schemas/UpdateLight-Input",
            "remove_light": "#/components/schemas/RemoveLight-Input",
@@ -2002,6 +2014,15 @@
            "$ref": "#/components/schemas/SwapObjectDesign-Input"
           },
           {
+           "$ref": "#/components/schemas/AddBuiltIn-Input"
+          },
+          {
+           "$ref": "#/components/schemas/UpdateBuiltIn-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RemoveBuiltIn-Input"
+          },
+          {
            "$ref": "#/components/schemas/AddLight-Input"
           },
           {
@@ -2056,6 +2077,9 @@
            "resize_object": "#/components/schemas/ResizeObject-Input",
            "remove_object": "#/components/schemas/RemoveObject-Input",
            "swap_object_design": "#/components/schemas/SwapObjectDesign-Input",
+           "add_builtin": "#/components/schemas/AddBuiltIn-Input",
+           "update_builtin": "#/components/schemas/UpdateBuiltIn-Input",
+           "remove_builtin": "#/components/schemas/RemoveBuiltIn-Input",
            "add_light": "#/components/schemas/AddLight-Input",
            "update_light": "#/components/schemas/UpdateLight-Input",
            "remove_light": "#/components/schemas/RemoveLight-Input",
@@ -2589,6 +2613,47 @@
     ],
     "title": "AddAnnotation"
    },
+   "AddBuiltIn-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_builtin",
+      "title": "Op",
+      "default": "add_builtin"
+     },
+     "run": {
+      "$ref": "#/components/schemas/BuiltInRun-Input"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "run"
+    ],
+    "title": "AddBuiltIn",
+    "description": "A built-in run; with no modules, they are laid out for its length."
+   },
+   "AddBuiltIn-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_builtin",
+      "title": "Op",
+      "default": "add_builtin"
+     },
+     "run": {
+      "$ref": "#/components/schemas/BuiltInRun-Output"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "run"
+    ],
+    "title": "AddBuiltIn",
+    "description": "A built-in run; with no modules, they are laid out for its length."
+   },
    "AddLight-Input": {
     "properties": {
      "op": {
@@ -3032,6 +3097,176 @@
     ],
     "title": "Body_upload_reference_projects__project_id__references_post"
    },
+   "BuiltInModule": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind",
+      "description": "One of its family's module kinds (fixtures/constants.py)."
+     },
+     "width": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Width"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "width"
+    ],
+    "title": "BuiltInModule"
+   },
+   "BuiltInRun-Input": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "family": {
+      "type": "string",
+      "enum": [
+       "kitchen",
+       "wardrobe",
+       "vanity",
+       "shelving",
+       "tv_unit",
+       "window_seat"
+      ],
+      "title": "Family"
+     },
+     "room_id": {
+      "type": "string",
+      "title": "Room Id"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "left",
+       "right"
+      ],
+      "title": "Side",
+      "description": "Face of the wall, looking from a to b."
+     },
+     "start_m": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Start M"
+     },
+     "length_m": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Length M"
+     },
+     "modules": {
+      "items": {
+       "$ref": "#/components/schemas/BuiltInModule"
+      },
+      "type": "array",
+      "title": "Modules"
+     },
+     "upper": {
+      "type": "boolean",
+      "title": "Upper",
+      "description": "Kitchens: wall units above the base run.",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "family",
+     "room_id",
+     "wall_id",
+     "side",
+     "start_m",
+     "length_m",
+     "modules"
+    ],
+    "title": "BuiltInRun",
+    "description": "A fitted run of modules along one face of a wall, from start_m to start_m + length_m\n(measured from wall.a). Its modules fill the length exactly (fillers take the rest);\nfixtures/builtins.py lays them out, and again when the length changes."
+   },
+   "BuiltInRun-Output": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "family": {
+      "type": "string",
+      "enum": [
+       "kitchen",
+       "wardrobe",
+       "vanity",
+       "shelving",
+       "tv_unit",
+       "window_seat"
+      ],
+      "title": "Family"
+     },
+     "room_id": {
+      "type": "string",
+      "title": "Room Id"
+     },
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "side": {
+      "type": "string",
+      "enum": [
+       "left",
+       "right"
+      ],
+      "title": "Side",
+      "description": "Face of the wall, looking from a to b."
+     },
+     "start_m": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Start M"
+     },
+     "length_m": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Length M"
+     },
+     "modules": {
+      "items": {
+       "$ref": "#/components/schemas/BuiltInModule"
+      },
+      "type": "array",
+      "title": "Modules"
+     },
+     "upper": {
+      "type": "boolean",
+      "title": "Upper",
+      "description": "Kitchens: wall units above the base run.",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "family",
+     "room_id",
+     "wall_id",
+     "side",
+     "start_m",
+     "length_m",
+     "modules",
+     "upper"
+    ],
+    "title": "BuiltInRun",
+    "description": "A fitted run of modules along one face of a wall, from start_m to start_m + length_m\n(measured from wall.a). Its modules fill the length exactly (fillers take the rest);\nfixtures/builtins.py lays them out, and again when the length changes."
+   },
    "CallPlan": {
     "properties": {
      "tool": {
@@ -3136,6 +3371,15 @@
          "$ref": "#/components/schemas/SwapObjectDesign-Output"
         },
         {
+         "$ref": "#/components/schemas/AddBuiltIn-Output"
+        },
+        {
+         "$ref": "#/components/schemas/UpdateBuiltIn-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveBuiltIn-Output"
+        },
+        {
          "$ref": "#/components/schemas/AddLight-Output"
         },
         {
@@ -3173,6 +3417,7 @@
         "propertyName": "op",
         "mapping": {
          "add_annotation": "#/components/schemas/AddAnnotation-Output",
+         "add_builtin": "#/components/schemas/AddBuiltIn-Output",
          "add_light": "#/components/schemas/AddLight-Output",
          "add_material": "#/components/schemas/AddMaterial-Output",
          "add_opening": "#/components/schemas/AddOpening-Output",
@@ -3182,6 +3427,7 @@
          "move_object": "#/components/schemas/MoveObject-Output",
          "move_wall": "#/components/schemas/MoveWall-Output",
          "place_object": "#/components/schemas/PlaceObject-Output",
+         "remove_builtin": "#/components/schemas/RemoveBuiltIn-Output",
          "remove_light": "#/components/schemas/RemoveLight-Output",
          "remove_object": "#/components/schemas/RemoveObject-Output",
          "remove_opening": "#/components/schemas/RemoveOpening-Output",
@@ -3199,6 +3445,7 @@
          "set_wall_kind": "#/components/schemas/SetWallKind-Output",
          "swap_object_design": "#/components/schemas/SwapObjectDesign-Output",
          "update_annotation": "#/components/schemas/UpdateAnnotation-Output",
+         "update_builtin": "#/components/schemas/UpdateBuiltIn-Output",
          "update_light": "#/components/schemas/UpdateLight-Output",
          "update_opening": "#/components/schemas/UpdateOpening-Output"
         }
@@ -5048,6 +5295,47 @@
     ],
     "title": "RegionPlan"
    },
+   "RemoveBuiltIn-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "remove_builtin",
+      "title": "Op",
+      "default": "remove_builtin"
+     },
+     "run_id": {
+      "type": "string",
+      "title": "Run Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "run_id"
+    ],
+    "title": "RemoveBuiltIn"
+   },
+   "RemoveBuiltIn-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "remove_builtin",
+      "title": "Op",
+      "default": "remove_builtin"
+     },
+     "run_id": {
+      "type": "string",
+      "title": "Run Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "run_id"
+    ],
+    "title": "RemoveBuiltIn"
+   },
    "RemoveLight-Input": {
     "properties": {
      "op": {
@@ -5327,6 +5615,34 @@
     ],
     "title": "ResizeObject"
    },
+   "ResolvedBuiltIn": {
+    "properties": {
+     "family": {
+      "type": "string",
+      "title": "Family"
+     },
+     "room_id": {
+      "type": "string",
+      "title": "Room Id"
+     },
+     "modules": {
+      "items": {
+       "$ref": "#/components/schemas/ResolvedModule"
+      },
+      "type": "array",
+      "title": "Modules",
+      "description": "Base run first, then wall units."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "family",
+     "room_id",
+     "modules"
+    ],
+    "title": "ResolvedBuiltIn"
+   },
    "ResolvedLight": {
     "properties": {
      "kind": {
@@ -5398,6 +5714,77 @@
     "title": "ResolvedLight",
     "description": "A light where it ends up: plan x, y, height z above the floor (metres)."
    },
+   "ResolvedModule": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "x": {
+      "type": "number",
+      "title": "X"
+     },
+     "y": {
+      "type": "number",
+      "title": "Y"
+     },
+     "yaw": {
+      "type": "number",
+      "title": "Yaw"
+     },
+     "w": {
+      "type": "number",
+      "title": "W"
+     },
+     "d": {
+      "type": "number",
+      "title": "D"
+     },
+     "h": {
+      "type": "number",
+      "title": "H"
+     },
+     "z": {
+      "type": "number",
+      "title": "Z"
+     },
+     "symbol": {
+      "items": {
+       "items": {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 2,
+        "minItems": 2
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Symbol"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "x",
+     "y",
+     "yaw",
+     "w",
+     "d",
+     "h",
+     "z",
+     "symbol"
+    ],
+    "title": "ResolvedModule",
+    "description": "One module of a built-in run, placed: a box w wide, d deep, h high, its bottom z above\nthe floor, its front facing rotated +y. symbol: plan polylines, in plan coordinates."
+   },
    "ResolvedScene": {
     "properties": {
      "scene": {
@@ -5463,6 +5850,14 @@
       "title": "Materials",
       "description": "Every material the surfaces use."
      },
+     "builtins": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/ResolvedBuiltIn"
+      },
+      "type": "object",
+      "title": "Builtins",
+      "description": "Built-in run id -> its placed modules."
+     },
      "lights": {
       "additionalProperties": {
        "$ref": "#/components/schemas/ResolvedLight"
@@ -5491,6 +5886,7 @@
      "meshes",
      "surfaces",
      "materials",
+     "builtins",
      "lights",
      "warnings"
     ],
@@ -7299,6 +7695,240 @@
     ],
     "title": "UpdateAnnotation"
    },
+   "UpdateBuiltIn-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "update_builtin",
+      "title": "Op",
+      "default": "update_builtin"
+     },
+     "run_id": {
+      "type": "string",
+      "title": "Run Id"
+     },
+     "family": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "kitchen",
+         "wardrobe",
+         "vanity",
+         "shelving",
+         "tv_unit",
+         "window_seat"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Family"
+     },
+     "wall_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wall Id"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "left",
+         "right"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side"
+     },
+     "start_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start M"
+     },
+     "length_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Length M"
+     },
+     "modules": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/BuiltInModule"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Modules"
+     },
+     "upper": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Upper"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "run_id"
+    ],
+    "title": "UpdateBuiltIn",
+    "description": "Change the given fields. A new length or family lays the modules out again unless\nmodules are given too."
+   },
+   "UpdateBuiltIn-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "update_builtin",
+      "title": "Op",
+      "default": "update_builtin"
+     },
+     "run_id": {
+      "type": "string",
+      "title": "Run Id"
+     },
+     "family": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "kitchen",
+         "wardrobe",
+         "vanity",
+         "shelving",
+         "tv_unit",
+         "window_seat"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Family"
+     },
+     "wall_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wall Id"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "left",
+         "right"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side"
+     },
+     "start_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start M"
+     },
+     "length_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Length M"
+     },
+     "modules": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/BuiltInModule"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Modules"
+     },
+     "upper": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Upper"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "run_id",
+     "family",
+     "wall_id",
+     "side",
+     "start_m",
+     "length_m",
+     "modules",
+     "upper"
+    ],
+    "title": "UpdateBuiltIn",
+    "description": "Change the given fields. A new length or family lays the modules out again unless\nmodules are given too."
+   },
    "UpdateLight-Input": {
     "properties": {
      "op": {
@@ -7946,6 +8576,15 @@
          "$ref": "#/components/schemas/SwapObjectDesign-Output"
         },
         {
+         "$ref": "#/components/schemas/AddBuiltIn-Output"
+        },
+        {
+         "$ref": "#/components/schemas/UpdateBuiltIn-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveBuiltIn-Output"
+        },
+        {
          "$ref": "#/components/schemas/AddLight-Output"
         },
         {
@@ -7983,6 +8622,7 @@
         "propertyName": "op",
         "mapping": {
          "add_annotation": "#/components/schemas/AddAnnotation-Output",
+         "add_builtin": "#/components/schemas/AddBuiltIn-Output",
          "add_light": "#/components/schemas/AddLight-Output",
          "add_material": "#/components/schemas/AddMaterial-Output",
          "add_opening": "#/components/schemas/AddOpening-Output",
@@ -7992,6 +8632,7 @@
          "move_object": "#/components/schemas/MoveObject-Output",
          "move_wall": "#/components/schemas/MoveWall-Output",
          "place_object": "#/components/schemas/PlaceObject-Output",
+         "remove_builtin": "#/components/schemas/RemoveBuiltIn-Output",
          "remove_light": "#/components/schemas/RemoveLight-Output",
          "remove_object": "#/components/schemas/RemoveObject-Output",
          "remove_opening": "#/components/schemas/RemoveOpening-Output",
@@ -8009,6 +8650,7 @@
          "set_wall_kind": "#/components/schemas/SetWallKind-Output",
          "swap_object_design": "#/components/schemas/SwapObjectDesign-Output",
          "update_annotation": "#/components/schemas/UpdateAnnotation-Output",
+         "update_builtin": "#/components/schemas/UpdateBuiltIn-Output",
          "update_light": "#/components/schemas/UpdateLight-Output",
          "update_opening": "#/components/schemas/UpdateOpening-Output"
         }
@@ -9118,6 +9760,13 @@
       "type": "array",
       "title": "Lights"
      },
+     "builtins": {
+      "items": {
+       "$ref": "#/components/schemas/BuiltInRun-Input"
+      },
+      "type": "array",
+      "title": "Builtins"
+     },
      "site": {
       "anyOf": [
        {
@@ -9256,6 +9905,13 @@
       "type": "array",
       "title": "Lights"
      },
+     "builtins": {
+      "items": {
+       "$ref": "#/components/schemas/BuiltInRun-Output"
+      },
+      "type": "array",
+      "title": "Builtins"
+     },
      "site": {
       "anyOf": [
        {
@@ -9289,6 +9945,7 @@
      "surface_styles",
      "surface_roles",
      "lights",
+     "builtins",
      "site",
      "version"
     ],
