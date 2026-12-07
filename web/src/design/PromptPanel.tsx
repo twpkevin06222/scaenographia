@@ -32,7 +32,10 @@ export function PromptPanel({
       .catch(() => setRefs([]));
   }, [projectId]);
 
-  const selected = selection && selection.kind !== "issue" && selection.kind !== "dimension" ? [selection.id] : [];
+  const selected =
+    selection && selection.kind !== "issue" && selection.kind !== "dimension"
+      ? [selection.surface ?? selection.id]
+      : [];
   const canAsk = !!variantId && !!text.trim() && (region !== null || selected.length > 0) && !asking;
 
   async function ask() {
@@ -82,7 +85,7 @@ export function PromptPanel({
         {region
           ? `Region: ${region.kind}.`
           : selected.length
-            ? `Region: the selected ${selection?.kind ?? ""}.`
+            ? `Region: the selected ${selection?.surface ?? selection?.kind ?? ""}.`
             : "Draw a box, lasso, line (double-click to finish) or point, or select something."}
         {region && (
           <button className="link" onClick={() => setRegion(null)}>

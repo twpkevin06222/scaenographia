@@ -1,0 +1,82 @@
+{
+ "_note": "Curated styles: role -> material id. 'default' is the last resort for every surface.",
+ "default": {
+  "id": "default",
+  "name": "Plain",
+  "palette": [
+   "#f2f0eb",
+   "#b8915f",
+   "#eeeeec"
+  ],
+  "tags": [
+   "neutral"
+  ],
+  "roles": {
+   "floor": "wood-oak",
+   "walls": "paint-white",
+   "ceiling": "paint-ceiling",
+   "accent_wall": "paint-warm-white",
+   "wet_wall": "tile-white",
+   "skirting": "satin-white",
+   "door_frame": "satin-white",
+   "sanitaryware": "ceramic-white"
+  }
+ },
+ "japandi": {
+  "id": "japandi",
+  "name": "Japandi",
+  "palette": [
+   "#ece4d6",
+   "#d2b48a",
+   "#a7b39a",
+   "#3e3f3d"
+  ],
+  "tags": [
+   "calm",
+   "natural",
+   "minimal"
+  ],
+  "roles": {
+   "floor": "wood-light-oak",
+   "walls": "paint-warm-white",
+   "ceiling": "paint-ceiling",
+   "accent_wall": "paint-sage",
+   "wet_wall": "stone-grey",
+   "skirting": "paint-warm-white",
+   "door_frame": "wood-light-oak",
+   "builtin_front": "wood-light-oak",
+   "builtin_top": "stone-grey",
+   "hardware": "steel-black",
+   "sanitaryware": "ceramic-white",
+   "textile": "fabric-oatmeal"
+  }
+ },
+ "industrial": {
+  "id": "industrial",
+  "name": "Industrial",
+  "palette": [
+   "#9c9a95",
+   "#5f4330",
+   "#2b2b2b",
+   "#f2f0eb"
+  ],
+  "tags": [
+   "raw",
+   "urban"
+  ],
+  "roles": {
+   "floor": "concrete-grey",
+   "walls": "paint-white",
+   "ceiling": "concrete-grey",
+   "accent_wall": "paint-charcoal",
+   "wet_wall": "concrete-grey",
+   "skirting": "steel-black",
+   "door_frame": "steel-black",
+   "builtin_front": "wood-walnut",
+   "builtin_top": "concrete-grey",
+   "hardware": "steel-black",
+   "sanitaryware": "ceramic-white",
+   "textile": "fabric-charcoal"
+  }
+ }
+}

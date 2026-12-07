@@ -27,8 +27,40 @@ export interface Scene {
   objects: SceneObject[];
   annotations: Annotation[];
   materials: Material[];
-  styles: StyleSpec[];
+  styles: Style[];
+  house_style: string | null;
+  /**
+   * Surface key -> material id: overrides any style.
+   */
+  surface_materials: {
+    [k: string]: string;
+  };
+  /**
+   * Surface key -> style id, from a style applied to a region.
+   */
+  surface_styles: {
+    [k: string]: string;
+  };
+  /**
+   * Surface key -> role, e.g. an accent wall.
+   */
+  surface_roles: {
+    [k: string]:
+      | "floor"
+      | "walls"
+      | "ceiling"
+      | "accent_wall"
+      | "wet_wall"
+      | "skirting"
+      | "door_frame"
+      | "builtin_front"
+      | "builtin_top"
+      | "hardware"
+      | "sanitaryware"
+      | "textile";
+  };
   lights: Light[];
+  site: Site | null;
   version: number;
 }
 export interface Wall {
@@ -95,6 +127,10 @@ export interface Room {
    * @maxItems 2
    */
   seed: [number, number];
+  /**
+   * Overrides the house style here.
+   */
+  style_id: string | null;
 }
 /**
  * Its pose is derived from the anchor (which also holds its rotation), so it follows
@@ -163,14 +199,141 @@ export interface Annotation {
   text: string;
   status: "open" | "resolved";
 }
+/**
+ * pbr: textured, its base_color the texture's mean (what colour matching uses); color: a
+ * plain colour; baked: textures with lighting baked in (renders, projections).
+ */
 export interface Material {
   id: string;
+  name: string;
+  kind: "pbr" | "color" | "baked";
+  /**
+   * sRGB, #rrggbb.
+   */
+  base_color: string;
+  maps: MaterialMaps;
+  roughness: number;
+  metalness: number;
+  /**
+   * Metres one texture repeat covers.
+   */
+  uv_scale_m: number;
+  tags: string[];
+  licence: string;
+  source: string;
 }
-export interface StyleSpec {
+/**
+ * Texture paths relative to the repo (assets/...), glTF conventions (normal map: OpenGL).
+ */
+export interface MaterialMaps {
+  base_color: string | null;
+  normal: string | null;
+  roughness: string | null;
+  metalness: string | null;
+  ao: string | null;
+}
+export interface Style {
   id: string;
+  name: string;
+  /**
+   * Role -> material id.
+   */
+  roles: {
+    [k: string]: string;
+  };
+  palette: string[];
+  tags: string[];
+  /**
+   * What it was mapped from, to edit.
+   */
+  spec: StyleSpec | null;
 }
+/**
+ * A look described from reference photos and text, before any material is chosen.
+ */
+export interface StyleSpec {
+  name: string;
+  /**
+   * 3-6 main colours, most used first.
+   */
+  palette: string[];
+  roles: RoleSpec[];
+  /**
+   * Furniture language: forms, woods, legs, fabrics.
+   */
+  furniture: string[];
+  /**
+   * Mood tags, e.g. calm, warm.
+   */
+  mood: string[];
+  /**
+   * Lighting hints, e.g. warm 2700K, indirect.
+   */
+  lighting: string[];
+}
+/**
+ * What a role should look like, in words a VLM can give: never a material id.
+ */
+export interface RoleSpec {
+  role:
+    | "floor"
+    | "walls"
+    | "ceiling"
+    | "accent_wall"
+    | "wet_wall"
+    | "skirting"
+    | "door_frame"
+    | "builtin_front"
+    | "builtin_top"
+    | "hardware"
+    | "sanitaryware"
+    | "textile";
+  kind:
+    "wood" | "tile" | "stone" | "concrete" | "plaster" | "paint" | "fabric" | "leather" | "metal" | "ceramic" | "glass";
+  /**
+   * sRGB, #rrggbb.
+   */
+  colour: string;
+  finish: "matte" | "satin" | "gloss" | "textured";
+  /**
+   * e.g. herringbone, plank, subway, hex, terrazzo; null for plain.
+   */
+  pattern: string | null;
+}
+/**
+ * A luminaire. Its anchor places it like an object, so it follows wall edits; a strip's
+ * anchor is its middle and it runs along the anchor's wall.
+ */
 export interface Light {
   id: string;
+  kind: "pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip";
+  anchor: WallAnchor | RoomAnchor;
+  /**
+   * Fixture height above the floor; None: its kind's default (downlights on the ceiling, pendants 0.8 m below it, strips 1.45 m: under wall cabinets).
+   */
+  height_m: number | null;
+  colour_temp_k: number;
+  lumens: number;
+  beam_deg: number;
+  /**
+   * Strips: their length; else 0.
+   */
+  length_m: number;
+  fixture_asset_id: string | null;
+}
+/**
+ * Where the house is, for the sun.
+ */
+export interface Site {
+  latitude: number;
+  /**
+   * Degrees east.
+   */
+  longitude: number;
+  /**
+   * IANA, e.g. Europe/Vienna.
+   */
+  timezone: string;
 }
 export interface ResolvedScene {
   scene: Scene;
@@ -188,6 +351,24 @@ export interface ResolvedScene {
   plan_outline: Shape[];
   openings: OpeningGeometry[];
   meshes: WallMesh[];
+  /**
+   * Surface key -> role and material: wall:<id>:a|b (a: left of a->b), floor|ceiling|skirting:<room>, door_frame:<opening>, object:<id>:body.
+   */
+  surfaces: {
+    [k: string]: ResolvedSurface;
+  };
+  /**
+   * Every material the surfaces use.
+   */
+  materials: {
+    [k: string]: Material;
+  };
+  /**
+   * Light id -> where it is; none for unplaceable ones.
+   */
+  lights: {
+    [k: string]: ResolvedLight;
+  };
   warnings: Issue[];
 }
 export interface DerivedRoom {
@@ -217,6 +398,10 @@ export interface DerivedRoom {
    */
   polygon: Shape | null;
   area: number;
+  /**
+   * Walls on the room's boundary or standing inside it.
+   */
+  wall_ids: string[];
   /**
    * A face no seed claimed, given an id of its own.
    */
@@ -286,18 +471,67 @@ export interface Swing {
   end_deg: number;
 }
 /**
- * Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z).
+ * Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z). Clients get only
+ * the key and fetch the mesh as GLB (GET .../walls/<key>.glb): the key is a hash of the
+ * wall's inputs, so an unchanged wall keeps its key, and its download, across edits.
  */
 export interface WallMesh {
   wall_id: string;
+  key: string;
+}
+/**
+ * A surface's role and the material the style hierarchy gave it.
+ */
+export interface ResolvedSurface {
   /**
-   * Flat x, y, z triples.
+   * None: an object no style recolours (a table).
    */
-  vertices: number[];
+  role:
+    | (
+        | "floor"
+        | "walls"
+        | "ceiling"
+        | "accent_wall"
+        | "wet_wall"
+        | "skirting"
+        | "door_frame"
+        | "builtin_front"
+        | "builtin_top"
+        | "hardware"
+        | "sanitaryware"
+        | "textile"
+      )
+    | null;
   /**
-   * Flat vertex-index triples, CCW seen from outside.
+   * The room it faces; None outside.
    */
-  faces: number[];
+  room_id: string | null;
+  /**
+   * None: keep the model's own look.
+   */
+  material_id: string | null;
+  source: "override" | "surface_style" | "room" | "house" | "default" | "none";
+}
+/**
+ * A light where it ends up: plan x, y, height z above the floor (metres).
+ */
+export interface ResolvedLight {
+  kind: "pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip";
+  room_id: string;
+  x: number;
+  y: number;
+  z: number;
+  /**
+   * Degrees CCW; a wall light or strip faces this rotated +y.
+   */
+  yaw: number;
+  /**
+   * Its colour temperature as sRGB.
+   */
+  colour: string;
+  lumens: number;
+  beam_deg: number;
+  length_m: number;
 }
 export interface Issue {
   code:
@@ -314,7 +548,10 @@ export interface Issue {
     | "anchor_wall_missing"
     | "anchor_room_missing"
     | "anchor_off_wall"
-    | "opening_off_wall";
+    | "opening_off_wall"
+    | "material_missing"
+    | "style_missing"
+    | "light_above_ceiling";
   severity: "warning" | "error";
   message: string;
   /**
@@ -330,6 +567,7 @@ export interface Variant {
   id: string;
   name: string;
   base_version: number;
+  views: SavedView[];
   ops: (
     | SetRoomType
     | RenameRoom
@@ -348,9 +586,37 @@ export interface Variant {
     | RotateObject
     | ResizeObject
     | RemoveObject
+    | SwapObjectDesign
+    | AddLight
+    | UpdateLight
+    | RemoveLight
+    | SetSite
+    | AddMaterial
+    | SetStyle
+    | SetMaterial
+    | SetSurfaceRole
+    | ApplyStyle
     | AddAnnotation
     | UpdateAnnotation
   )[];
+}
+/**
+ * A named camera of the 3D view, in plan metres with z up (x, y on the plan, z height),
+ * so renders and exports can use it without knowing three.js's axes.
+ */
+export interface SavedView {
+  name: string;
+  /**
+   * @minItems 3
+   * @maxItems 3
+   */
+  eye: [number, number, number];
+  /**
+   * @minItems 3
+   * @maxItems 3
+   */
+  target: [number, number, number];
+  fov_deg: number;
 }
 export interface SetRoomType {
   op: "set_room_type";
@@ -466,6 +732,103 @@ export interface ResizeObject {
 export interface RemoveObject {
   op: "remove_object";
   object_id: string;
+}
+/**
+ * Another design for the same object: a new asset in the same footprint and anchor, so it
+ * stays where it was on the plan. The height follows the new asset.
+ */
+export interface SwapObjectDesign {
+  op: "swap_object_design";
+  object_id: string;
+  asset_id: string;
+  category: string | null;
+  h: number | null;
+}
+export interface AddLight {
+  op: "add_light";
+  light: Light;
+}
+/**
+ * Change the given fields; fields left out stay as they are.
+ */
+export interface UpdateLight {
+  op: "update_light";
+  light_id: string;
+  kind: ("pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip") | null;
+  anchor: (WallAnchor | RoomAnchor) | null;
+  height_m: number | null;
+  colour_temp_k: number | null;
+  lumens: number | null;
+  beam_deg: number | null;
+  length_m: number | null;
+  fixture_asset_id: string | null;
+}
+export interface RemoveLight {
+  op: "remove_light";
+  light_id: string;
+}
+/**
+ * Where the house is, for daylight; None: the default site.
+ */
+export interface SetSite {
+  op: "set_site";
+  site: Site | null;
+}
+/**
+ * Add a material to the scene (an exact colour the mapper made); replaces one with its id.
+ */
+export interface AddMaterial {
+  op: "add_material";
+  material: Material;
+}
+/**
+ * Add a style to the scene, or replace the one with its id.
+ */
+export interface SetStyle {
+  op: "set_style";
+  style: Style;
+}
+/**
+ * Override one surface's material; None goes back to what the styles give it.
+ */
+export interface SetMaterial {
+  op: "set_material";
+  surface: string;
+  material_id: string | null;
+}
+/**
+ * Give a surface another role (e.g. make a wall face the accent wall); None: its own.
+ */
+export interface SetSurfaceRole {
+  op: "set_surface_role";
+  surface: string;
+  role:
+    | (
+        | "floor"
+        | "walls"
+        | "ceiling"
+        | "accent_wall"
+        | "wet_wall"
+        | "skirting"
+        | "door_frame"
+        | "builtin_front"
+        | "builtin_top"
+        | "hardware"
+        | "sanitaryware"
+        | "textile"
+      )
+    | null;
+}
+/**
+ * Use a style for the whole house, one room, or the surfaces of a region. None as the
+ * style id removes it at that scope.
+ */
+export interface ApplyStyle {
+  op: "apply_style";
+  style_id: string | null;
+  scope: "house" | "room" | "region";
+  room_id: string | null;
+  surfaces: string[];
 }
 export interface AddAnnotation {
   op: "add_annotation";

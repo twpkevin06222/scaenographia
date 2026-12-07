@@ -7,8 +7,10 @@ import { Inspector } from "./Inspector";
 import { removeOp, updateOpening } from "./ops";
 import { PlanCanvas } from "./PlanCanvas";
 import { PromptPanel } from "./PromptPanel";
+import { StylePanel } from "./StylePanel";
 import { WALL_KINDS } from "./schema";
 import { useDesign, type OpeningType, type Tool } from "./store";
+import { View3D } from "./View3D";
 
 const TOOLS: [Tool | OpeningType, string, string][] = [
   ["select", "Select / move", "V"],
@@ -45,6 +47,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
   const d = useDesign();
   const [meta, setMeta] = useState<ProjectMeta | null>(null);
   const [catalog, setCatalog] = useState<Record<string, api.CatalogItem>>({});
+  const [layout, setLayout] = useState<"2d" | "split" | "3d">("2d");
 
   const reloadCatalog = () =>
     void api
@@ -78,6 +81,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target;
       if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement) return;
+      if (document.pointerLockElement) return; // walking in the 3D view: WASD moves, not tools
       const s = useDesign.getState();
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
@@ -218,6 +222,12 @@ export function DesignPage({ projectId }: { projectId: string }) {
             ))}
           </select>
         )}
+        <span className="sep" />
+        {(["2d", "split", "3d"] as const).map((l) => (
+          <button key={l} className={layout === l ? "active" : ""} onClick={() => setLayout(l)}>
+            {l === "2d" ? "2D" : l === "split" ? "Split" : "3D"}
+          </button>
+        ))}
         {d.busy && <span className="hint">saving…</span>}
       </header>
       {d.error && (
@@ -235,9 +245,14 @@ export function DesignPage({ projectId }: { projectId: string }) {
             <button onClick={() => void startBase("empty")}>Start empty</button>
           </div>
         ) : (
-          meta && <PlanCanvas projectId={projectId} meta={meta} saveMeta={patchMeta} catalog={catalog} />
+          <>
+            {meta && layout !== "3d" && (
+              <PlanCanvas projectId={projectId} meta={meta} saveMeta={patchMeta} catalog={catalog} />
+            )}
+            {layout !== "2d" && <View3D projectId={projectId} catalog={catalog} />}
+          </>
         )}
-        {scene && (
+        {scene && layout !== "3d" && (
           <div
             className="north"
             title={`North: ${scene.north_deg}° from plan up`}
@@ -262,6 +277,12 @@ export function DesignPage({ projectId }: { projectId: string }) {
             <h3>Selection</h3>
             <Inspector />
           </section>
+          {d.variantId && (
+            <section>
+              <h3>Style</h3>
+              <StylePanel projectId={projectId} />
+            </section>
+          )}
           <section>
             <h3>Warnings ({d.resolved?.warnings.length ?? 0})</h3>
             <ul className="warnings">

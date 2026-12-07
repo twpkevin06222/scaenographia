@@ -12,3 +12,5 @@ real_data/
 # catalogue entries and models this machine added (fetched, retrieved, generated, imported)
 assets/local/
 assets/catalog.local.json
+assets/materials/
+assets/materials.local.json

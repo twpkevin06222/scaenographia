@@ -260,7 +260,8 @@
    "seed": [
     3,
     2.2
-   ]
+   ],
+   "style_id": null
   },
   {
    "id": "kitchen",
@@ -269,7 +270,8 @@
    "seed": [
     3,
     5.5
-   ]
+   ],
+   "style_id": null
   },
   {
    "id": "hall",
@@ -278,7 +280,8 @@
    "seed": [
     6.6,
     3.5
-   ]
+   ],
+   "style_id": null
   },
   {
    "id": "bed2",
@@ -287,7 +290,8 @@
    "seed": [
     8.6,
     1.75
-   ]
+   ],
+   "style_id": null
   },
   {
    "id": "bath",
@@ -296,7 +300,8 @@
    "seed": [
     8.6,
     4.1
-   ]
+   ],
+   "style_id": null
   },
   {
    "id": "bed1",
@@ -305,7 +310,8 @@
    "seed": [
     8.6,
     5.85
-   ]
+   ],
+   "style_id": null
   }
  ],
  "objects": [
@@ -402,5 +408,10 @@
  "materials": [],
  "styles": [],
  "lights": [],
- "version": 1
+ "site": null,
+ "version": 1,
+ "house_style": null,
+ "surface_materials": {},
+ "surface_styles": {},
+ "surface_roles": {}
 }

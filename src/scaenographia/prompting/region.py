@@ -62,9 +62,20 @@ class SpatialPrompt(Model):
     selected_ids: list[str] = Field(default_factory=list)
 
 
+SURFACE_KINDS = ("wall", "floor", "ceiling", "skirting", "door_frame", "object")
+
+
+def surface_target(key: str) -> str:
+    """The wall, room, opening or object a surface key names ("wall:w1:a" -> "w1"); any other
+    id unchanged."""
+    kind, _, rest = key.partition(":")
+    return rest.split(":", 1)[0] if kind in SURFACE_KINDS and rest else key
+
+
 def selection_region(r: ResolvedScene, ids: list[str]) -> Region:
     """The region a selection stands for: a wall or opening is its line, anything else the
     oriented box around the selected shapes."""
+    ids = [surface_target(i) for i in ids]
     walls = {w.id: w for w in r.scene.walls}
     openings = {o.opening_id: o for o in r.openings}
     if len(ids) == 1 and ids[0] in walls:

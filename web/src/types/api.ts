@@ -127,6 +127,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Materials
+         * @description The material library: curated plain colours plus fetched PBR materials (/assets/...).
+         */
+        get: operations["get_materials_materials_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/styles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Styles */
+        get: operations["get_styles_styles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/styles/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Map Style
+         * @description StyleSpec -> materials, deterministically (tag match + CIEDE2000); new exact colours
+         *     are returned for the caller to add with the style (add_material, set_style ops).
+         */
+        post: operations["map_style_styles_map_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/video": {
         parameters: {
             query?: never;
@@ -454,6 +512,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/variants/{variant_id}/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Views
+         * @description Replace the variant's saved views (named cameras of the 3D view).
+         */
+        put: operations["set_views_projects__project_id__variants__variant_id__views_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/variants/{variant_id}/walls/{key}.glb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wall Glb
+         * @description One wall's mesh as GLB, by the key the resolved scene gives it. The key is a hash of
+         *     the wall's inputs, so the response never changes: browsers keep it.
+         */
+        get: operations["wall_glb_projects__project_id__variants__variant_id__walls__key__glb_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/variants/{variant_id}/ops": {
         parameters: {
             query?: never;
@@ -528,6 +627,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/style-spec": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Style Spec
+         * @description Reference photos (+ a brief) -> a StyleSpec, read by the local VLM. Map it with
+         *     POST /styles/map to see which materials it gets; nothing is saved.
+         */
+        post: operations["style_spec_projects__project_id__style_spec_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/region-prompt": {
         parameters: {
             query?: never;
@@ -558,6 +678,27 @@ export interface paths {
         };
         /** Resolved Variant */
         get: operations["resolved_variant_projects__project_id__variants__variant_id__resolved_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/variants/{variant_id}/daylight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Variant Daylight
+         * @description The sun over one day (default today) at the scene's site, as plan directions, and the
+         *     presets' times. Without a site, a default one: set it with the set_site op.
+         */
+        get: operations["variant_daylight_projects__project_id__variants__variant_id__daylight_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -626,6 +767,48 @@ export interface components {
              */
             op: "add_annotation";
             annotation: components["schemas"]["Annotation-Output"];
+        };
+        /** AddLight */
+        "AddLight-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "add_light";
+            light: components["schemas"]["Light-Input"];
+        };
+        /** AddLight */
+        "AddLight-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "add_light";
+            light: components["schemas"]["Light-Output"];
+        };
+        /**
+         * AddMaterial
+         * @description Add a material to the scene (an exact colour the mapper made); replaces one with its id.
+         */
+        "AddMaterial-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "add_material";
+            material: components["schemas"]["Material-Input"];
+        };
+        /**
+         * AddMaterial
+         * @description Add a material to the scene (an exact colour the mapper made); replaces one with its id.
+         */
+        "AddMaterial-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "add_material";
+            material: components["schemas"]["Material-Output"];
         };
         /** AddOpening */
         "AddOpening-Input": {
@@ -723,6 +906,52 @@ export interface components {
              */
             status: "open" | "resolved";
         };
+        /**
+         * ApplyStyle
+         * @description Use a style for the whole house, one room, or the surfaces of a region. None as the
+         *     style id removes it at that scope.
+         */
+        "ApplyStyle-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "apply_style";
+            /** Style Id */
+            style_id: string | null;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "house" | "room" | "region";
+            /** Room Id */
+            room_id?: string | null;
+            /** Surfaces */
+            surfaces?: string[];
+        };
+        /**
+         * ApplyStyle
+         * @description Use a style for the whole house, one room, or the surfaces of a region. None as the
+         *     style id removes it at that scope.
+         */
+        "ApplyStyle-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "apply_style";
+            /** Style Id */
+            style_id: string | null;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "house" | "room" | "region";
+            /** Room Id */
+            room_id: string | null;
+            /** Surfaces */
+            surfaces: string[];
+        };
         /** Body_upload_floorplan_projects__project_id__floorplan_post */
         Body_upload_floorplan_projects__project_id__floorplan_post: {
             /** File */
@@ -756,7 +985,7 @@ export interface components {
             /** Label */
             label: string;
             /** Ops */
-            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
+            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
             /** Confirm */
             confirm: string | null;
         };
@@ -842,6 +1071,27 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Daylight */
+        Daylight: {
+            site: components["schemas"]["Site-Output"];
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Path
+             * @description Every 10 minutes of the day.
+             */
+            path: components["schemas"]["SunSample"][];
+            /**
+             * Presets
+             * @description Preset -> local minute; evening is None: artificial light only.
+             */
+            presets: {
+                [key: string]: number | null;
+            };
+        };
         /** DerivedRoom */
         DerivedRoom: {
             /** Id */
@@ -862,6 +1112,11 @@ export interface components {
             polygon: components["schemas"]["Shape"] | null;
             /** Area */
             area: number;
+            /**
+             * Wall Ids
+             * @description Walls on the room's boundary or standing inside it.
+             */
+            wall_ids: string[];
             /**
              * Auto
              * @description A face no seed claimed, given an id of its own.
@@ -896,7 +1151,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "door_swing_blocked" | "walkway_narrow" | "object_overlaps_wall" | "object_overlap" | "object_outside_room" | "window_blocked" | "structural_wall_edited" | "structural_wall_removed" | "room_seed_outside" | "room_seed_shared" | "anchor_wall_missing" | "anchor_room_missing" | "anchor_off_wall" | "opening_off_wall";
+            code: "door_swing_blocked" | "walkway_narrow" | "object_overlaps_wall" | "object_overlap" | "object_outside_room" | "window_blocked" | "structural_wall_edited" | "structural_wall_removed" | "room_seed_outside" | "room_seed_shared" | "anchor_wall_missing" | "anchor_room_missing" | "anchor_off_wall" | "opening_off_wall" | "material_missing" | "style_missing" | "light_above_ceiling";
             /**
              * Severity
              * @default warning
@@ -919,15 +1174,232 @@ export interface components {
                 number
             ] | null;
         };
-        /** Light */
-        Light: {
+        /**
+         * Light
+         * @description A luminaire. Its anchor places it like an object, so it follows wall edits; a strip's
+         *     anchor is its middle and it runs along the anchor's wall.
+         */
+        "Light-Input": {
             /** Id */
             id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip";
+            /** Anchor */
+            anchor: components["schemas"]["WallAnchor-Input"] | components["schemas"]["RoomAnchor-Input"];
+            /**
+             * Height M
+             * @description Fixture height above the floor; None: its kind's default (downlights on the ceiling, pendants 0.8 m below it, strips 1.45 m: under wall cabinets).
+             */
+            height_m?: number | null;
+            /**
+             * Colour Temp K
+             * @default 3000
+             */
+            colour_temp_k: number;
+            /**
+             * Lumens
+             * @default 800
+             */
+            lumens: number;
+            /**
+             * Beam Deg
+             * @default 60
+             */
+            beam_deg: number;
+            /**
+             * Length M
+             * @description Strips: their length; else 0.
+             * @default 0
+             */
+            length_m: number;
+            /** Fixture Asset Id */
+            fixture_asset_id?: string | null;
         };
-        /** Material */
-        Material: {
+        /**
+         * Light
+         * @description A luminaire. Its anchor places it like an object, so it follows wall edits; a strip's
+         *     anchor is its middle and it runs along the anchor's wall.
+         */
+        "Light-Output": {
             /** Id */
             id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip";
+            /** Anchor */
+            anchor: components["schemas"]["WallAnchor-Output"] | components["schemas"]["RoomAnchor-Output"];
+            /**
+             * Height M
+             * @description Fixture height above the floor; None: its kind's default (downlights on the ceiling, pendants 0.8 m below it, strips 1.45 m: under wall cabinets).
+             */
+            height_m: number | null;
+            /**
+             * Colour Temp K
+             * @default 3000
+             */
+            colour_temp_k: number;
+            /**
+             * Lumens
+             * @default 800
+             */
+            lumens: number;
+            /**
+             * Beam Deg
+             * @default 60
+             */
+            beam_deg: number;
+            /**
+             * Length M
+             * @description Strips: their length; else 0.
+             * @default 0
+             */
+            length_m: number;
+            /** Fixture Asset Id */
+            fixture_asset_id: string | null;
+        };
+        /** MapRequest */
+        MapRequest: {
+            spec: components["schemas"]["StyleSpec-Input"];
+            /** Project Id */
+            project_id?: string | null;
+            /** Variant Id */
+            variant_id?: string | null;
+        };
+        /** MappedStyle */
+        MappedStyle: {
+            style: components["schemas"]["Style-Output"];
+            /**
+             * New Materials
+             * @description Exact-colour materials to add.
+             */
+            new_materials: components["schemas"]["Material-Output"][];
+            /** Choices */
+            choices: components["schemas"]["RoleChoice"][];
+        };
+        /**
+         * Material
+         * @description pbr: textured, its base_color the texture's mean (what colour matching uses); color: a
+         *     plain colour; baked: textures with lighting baked in (renders, projections).
+         */
+        "Material-Input": {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pbr" | "color" | "baked";
+            /**
+             * Base Color
+             * @description sRGB, #rrggbb.
+             */
+            base_color: string;
+            maps?: components["schemas"]["MaterialMaps-Input"];
+            /**
+             * Roughness
+             * @default 0.8
+             */
+            roughness: number;
+            /**
+             * Metalness
+             * @default 0
+             */
+            metalness: number;
+            /**
+             * Uv Scale M
+             * @description Metres one texture repeat covers.
+             * @default 1
+             */
+            uv_scale_m: number;
+            /** Tags */
+            tags?: string[];
+            /** Licence */
+            licence: string;
+            /** Source */
+            source: string;
+        };
+        /**
+         * Material
+         * @description pbr: textured, its base_color the texture's mean (what colour matching uses); color: a
+         *     plain colour; baked: textures with lighting baked in (renders, projections).
+         */
+        "Material-Output": {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pbr" | "color" | "baked";
+            /**
+             * Base Color
+             * @description sRGB, #rrggbb.
+             */
+            base_color: string;
+            maps: components["schemas"]["MaterialMaps-Output"];
+            /**
+             * Roughness
+             * @default 0.8
+             */
+            roughness: number;
+            /**
+             * Metalness
+             * @default 0
+             */
+            metalness: number;
+            /**
+             * Uv Scale M
+             * @description Metres one texture repeat covers.
+             * @default 1
+             */
+            uv_scale_m: number;
+            /** Tags */
+            tags: string[];
+            /** Licence */
+            licence: string;
+            /** Source */
+            source: string;
+        };
+        /**
+         * MaterialMaps
+         * @description Texture paths relative to the repo (assets/...), glTF conventions (normal map: OpenGL).
+         */
+        "MaterialMaps-Input": {
+            /** Base Color */
+            base_color?: string | null;
+            /** Normal */
+            normal?: string | null;
+            /** Roughness */
+            roughness?: string | null;
+            /** Metalness */
+            metalness?: string | null;
+            /** Ao */
+            ao?: string | null;
+        };
+        /**
+         * MaterialMaps
+         * @description Texture paths relative to the repo (assets/...), glTF conventions (normal map: OpenGL).
+         */
+        "MaterialMaps-Output": {
+            /** Base Color */
+            base_color: string | null;
+            /** Normal */
+            normal: string | null;
+            /** Roughness */
+            roughness: string | null;
+            /** Metalness */
+            metalness: string | null;
+            /** Ao */
+            ao: string | null;
         };
         /** MoveObject */
         "MoveObject-Input": {
@@ -1158,6 +1630,26 @@ export interface components {
             /** Calls */
             calls: components["schemas"]["CallPlan"][];
         };
+        /** RemoveLight */
+        "RemoveLight-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "remove_light";
+            /** Light Id */
+            light_id: string;
+        };
+        /** RemoveLight */
+        "RemoveLight-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "remove_light";
+            /** Light Id */
+            light_id: string;
+        };
         /** RemoveObject */
         "RemoveObject-Input": {
             /**
@@ -1269,6 +1761,41 @@ export interface components {
             object_id: string;
             dims: components["schemas"]["Dims"];
         };
+        /**
+         * ResolvedLight
+         * @description A light where it ends up: plan x, y, height z above the floor (metres).
+         */
+        ResolvedLight: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip";
+            /** Room Id */
+            room_id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Z */
+            z: number;
+            /**
+             * Yaw
+             * @description Degrees CCW; a wall light or strip faces this rotated +y.
+             */
+            yaw: number;
+            /**
+             * Colour
+             * @description Its colour temperature as sRGB.
+             */
+            colour: string;
+            /** Lumens */
+            lumens: number;
+            /** Beam Deg */
+            beam_deg: number;
+            /** Length M */
+            length_m: number;
+        };
         /** ResolvedScene */
         ResolvedScene: {
             scene: components["schemas"]["scaenographia__scene__models__Scene-Output"];
@@ -1292,8 +1819,136 @@ export interface components {
             openings: components["schemas"]["OpeningGeometry"][];
             /** Meshes */
             meshes: components["schemas"]["WallMesh"][];
+            /**
+             * Surfaces
+             * @description Surface key -> role and material: wall:<id>:a|b (a: left of a->b), floor|ceiling|skirting:<room>, door_frame:<opening>, object:<id>:body.
+             */
+            surfaces: {
+                [key: string]: components["schemas"]["ResolvedSurface"];
+            };
+            /**
+             * Materials
+             * @description Every material the surfaces use.
+             */
+            materials: {
+                [key: string]: components["schemas"]["Material-Output"];
+            };
+            /**
+             * Lights
+             * @description Light id -> where it is; none for unplaceable ones.
+             */
+            lights: {
+                [key: string]: components["schemas"]["ResolvedLight"];
+            };
             /** Warnings */
             warnings: components["schemas"]["Issue"][];
+        };
+        /**
+         * ResolvedSurface
+         * @description A surface's role and the material the style hierarchy gave it.
+         */
+        ResolvedSurface: {
+            /**
+             * Role
+             * @description None: an object no style recolours (a table).
+             */
+            role: ("floor" | "walls" | "ceiling" | "accent_wall" | "wet_wall" | "skirting" | "door_frame" | "builtin_front" | "builtin_top" | "hardware" | "sanitaryware" | "textile") | null;
+            /**
+             * Room Id
+             * @description The room it faces; None outside.
+             */
+            room_id: string | null;
+            /**
+             * Material Id
+             * @description None: keep the model's own look.
+             */
+            material_id: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "override" | "surface_style" | "room" | "house" | "default" | "none";
+        };
+        /** RoleChoice */
+        RoleChoice: {
+            /** Role */
+            role: string;
+            /** Material Id */
+            material_id: string;
+            /**
+             * Delta E
+             * @description Colour difference to what was asked for.
+             */
+            delta_e: number;
+            /**
+             * Exact
+             * @description A new plain colour: nothing in the library was close.
+             */
+            exact: boolean;
+        };
+        /**
+         * RoleSpec
+         * @description What a role should look like, in words a VLM can give: never a material id.
+         */
+        "RoleSpec-Input": {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "floor" | "walls" | "ceiling" | "accent_wall" | "wet_wall" | "skirting" | "door_frame" | "builtin_front" | "builtin_top" | "hardware" | "sanitaryware" | "textile";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "wood" | "tile" | "stone" | "concrete" | "plaster" | "paint" | "fabric" | "leather" | "metal" | "ceramic" | "glass";
+            /**
+             * Colour
+             * @description sRGB, #rrggbb.
+             */
+            colour: string;
+            /**
+             * Finish
+             * @default matte
+             * @enum {string}
+             */
+            finish: "matte" | "satin" | "gloss" | "textured";
+            /**
+             * Pattern
+             * @description e.g. herringbone, plank, subway, hex, terrazzo; null for plain.
+             */
+            pattern?: string | null;
+        };
+        /**
+         * RoleSpec
+         * @description What a role should look like, in words a VLM can give: never a material id.
+         */
+        "RoleSpec-Output": {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "floor" | "walls" | "ceiling" | "accent_wall" | "wet_wall" | "skirting" | "door_frame" | "builtin_front" | "builtin_top" | "hardware" | "sanitaryware" | "textile";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "wood" | "tile" | "stone" | "concrete" | "plaster" | "paint" | "fabric" | "leather" | "metal" | "ceramic" | "glass";
+            /**
+             * Colour
+             * @description sRGB, #rrggbb.
+             */
+            colour: string;
+            /**
+             * Finish
+             * @default matte
+             * @enum {string}
+             */
+            finish: "matte" | "satin" | "gloss" | "textured";
+            /**
+             * Pattern
+             * @description e.g. herringbone, plank, subway, hex, terrazzo; null for plain.
+             */
+            pattern: string | null;
         };
         /** RoomAnchor */
         "RoomAnchor-Input": {
@@ -1378,6 +2033,58 @@ export interface components {
             yaw: number;
         };
         /**
+         * SavedView
+         * @description A named camera of the 3D view, in plan metres with z up (x, y on the plan, z height),
+         *     so renders and exports can use it without knowing three.js's axes.
+         */
+        "SavedView-Input": {
+            /** Name */
+            name: string;
+            /** Eye */
+            eye: [
+                number,
+                number,
+                number
+            ];
+            /** Target */
+            target: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Fov Deg
+             * @default 50
+             */
+            fov_deg: number;
+        };
+        /**
+         * SavedView
+         * @description A named camera of the 3D view, in plan metres with z up (x, y on the plan, z height),
+         *     so renders and exports can use it without knowing three.js's axes.
+         */
+        "SavedView-Output": {
+            /** Name */
+            name: string;
+            /** Eye */
+            eye: [
+                number,
+                number,
+                number
+            ];
+            /** Target */
+            target: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Fov Deg
+             * @default 50
+             */
+            fov_deg: number;
+        };
+        /**
          * ScalePlan
          * @description Scale calibration: everything on the plan scales about the origin by `factor` (a measured
          *     length over its drawn length), so a draft read at the wrong scale can be fixed after it was
@@ -1417,6 +2124,36 @@ export interface components {
             rooms: components["schemas"]["Changes"];
             objects: components["schemas"]["Changes"];
             annotations: components["schemas"]["Changes"];
+        };
+        /**
+         * SetMaterial
+         * @description Override one surface's material; None goes back to what the styles give it.
+         */
+        "SetMaterial-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set_material";
+            /** Surface */
+            surface: string;
+            /** Material Id */
+            material_id: string | null;
+        };
+        /**
+         * SetMaterial
+         * @description Override one surface's material; None goes back to what the styles give it.
+         */
+        "SetMaterial-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set_material";
+            /** Surface */
+            surface: string;
+            /** Material Id */
+            material_id: string | null;
         };
         /** SetNorth */
         "SetNorth-Input": {
@@ -1468,6 +2205,84 @@ export interface components {
              */
             type: "living" | "dining" | "kitchen" | "bedroom" | "bathroom" | "toilet" | "study" | "entry" | "corridor" | "laundry" | "balcony" | "storage" | "other";
         };
+        /**
+         * SetSite
+         * @description Where the house is, for daylight; None: the default site.
+         */
+        "SetSite-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set_site";
+            site: components["schemas"]["Site-Input"] | null;
+        };
+        /**
+         * SetSite
+         * @description Where the house is, for daylight; None: the default site.
+         */
+        "SetSite-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set_site";
+            site: components["schemas"]["Site-Output"] | null;
+        };
+        /**
+         * SetStyle
+         * @description Add a style to the scene, or replace the one with its id.
+         */
+        "SetStyle-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set_style";
+            style: components["schemas"]["Style-Input"];
+        };
+        /**
+         * SetStyle
+         * @description Add a style to the scene, or replace the one with its id.
+         */
+        "SetStyle-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set_style";
+            style: components["schemas"]["Style-Output"];
+        };
+        /**
+         * SetSurfaceRole
+         * @description Give a surface another role (e.g. make a wall face the accent wall); None: its own.
+         */
+        "SetSurfaceRole-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set_surface_role";
+            /** Surface */
+            surface: string;
+            /** Role */
+            role: ("floor" | "walls" | "ceiling" | "accent_wall" | "wet_wall" | "skirting" | "door_frame" | "builtin_front" | "builtin_top" | "hardware" | "sanitaryware" | "textile") | null;
+        };
+        /**
+         * SetSurfaceRole
+         * @description Give a surface another role (e.g. make a wall face the accent wall); None: its own.
+         */
+        "SetSurfaceRole-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set_surface_role";
+            /** Surface */
+            surface: string;
+            /** Role */
+            role: ("floor" | "walls" | "ceiling" | "accent_wall" | "wet_wall" | "skirting" | "door_frame" | "builtin_front" | "builtin_top" | "hardware" | "sanitaryware" | "textile") | null;
+        };
         /** SetWallKind */
         "SetWallKind-Input": {
             /**
@@ -1514,6 +2329,44 @@ export interface components {
                 number
             ][][];
         };
+        /**
+         * Site
+         * @description Where the house is, for the sun.
+         */
+        "Site-Input": {
+            /** Latitude */
+            latitude: number;
+            /**
+             * Longitude
+             * @description Degrees east.
+             */
+            longitude: number;
+            /**
+             * Timezone
+             * @description IANA, e.g. Europe/Vienna.
+             * @default UTC
+             */
+            timezone: string;
+        };
+        /**
+         * Site
+         * @description Where the house is, for the sun.
+         */
+        "Site-Output": {
+            /** Latitude */
+            latitude: number;
+            /**
+             * Longitude
+             * @description Degrees east.
+             */
+            longitude: number;
+            /**
+             * Timezone
+             * @description IANA, e.g. Europe/Vienna.
+             * @default UTC
+             */
+            timezone: string;
+        };
         /** SpatialPrompt */
         SpatialPrompt: {
             /** Variant Id */
@@ -1527,10 +2380,182 @@ export interface components {
             /** Selected Ids */
             selected_ids?: string[];
         };
-        /** StyleSpec */
-        StyleSpec: {
+        /** Style */
+        "Style-Input": {
             /** Id */
             id: string;
+            /** Name */
+            name: string;
+            /**
+             * Roles
+             * @description Role -> material id.
+             */
+            roles: {
+                [key: string]: string;
+            };
+            /** Palette */
+            palette?: string[];
+            /** Tags */
+            tags?: string[];
+            /** @description What it was mapped from, to edit. */
+            spec?: components["schemas"]["StyleSpec-Input"] | null;
+        };
+        /** Style */
+        "Style-Output": {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Roles
+             * @description Role -> material id.
+             */
+            roles: {
+                [key: string]: string;
+            };
+            /** Palette */
+            palette: string[];
+            /** Tags */
+            tags: string[];
+            /** @description What it was mapped from, to edit. */
+            spec: components["schemas"]["StyleSpec-Output"] | null;
+        };
+        /** StyleRequest */
+        StyleRequest: {
+            /** Reference Image Ids */
+            reference_image_ids: string[];
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /**
+         * StyleSpec
+         * @description A look described from reference photos and text, before any material is chosen.
+         */
+        "StyleSpec-Input": {
+            /** Name */
+            name: string;
+            /**
+             * Palette
+             * @description 3-6 main colours, most used first.
+             */
+            palette: string[];
+            /** Roles */
+            roles: components["schemas"]["RoleSpec-Input"][];
+            /**
+             * Furniture
+             * @description Furniture language: forms, woods, legs, fabrics.
+             */
+            furniture?: string[];
+            /**
+             * Mood
+             * @description Mood tags, e.g. calm, warm.
+             */
+            mood?: string[];
+            /**
+             * Lighting
+             * @description Lighting hints, e.g. warm 2700K, indirect.
+             */
+            lighting?: string[];
+        };
+        /**
+         * StyleSpec
+         * @description A look described from reference photos and text, before any material is chosen.
+         */
+        "StyleSpec-Output": {
+            /** Name */
+            name: string;
+            /**
+             * Palette
+             * @description 3-6 main colours, most used first.
+             */
+            palette: string[];
+            /** Roles */
+            roles: components["schemas"]["RoleSpec-Output"][];
+            /**
+             * Furniture
+             * @description Furniture language: forms, woods, legs, fabrics.
+             */
+            furniture: string[];
+            /**
+             * Mood
+             * @description Mood tags, e.g. calm, warm.
+             */
+            mood: string[];
+            /**
+             * Lighting
+             * @description Lighting hints, e.g. warm 2700K, indirect.
+             */
+            lighting: string[];
+        };
+        /** SunSample */
+        SunSample: {
+            /**
+             * Minute
+             * @description Local minutes after midnight.
+             */
+            minute: number;
+            /**
+             * Azimuth
+             * @description Degrees clockwise from north.
+             */
+            azimuth: number;
+            /**
+             * Elevation
+             * @description Degrees above the horizon; below 0 is night.
+             */
+            elevation: number;
+            /**
+             * Direction
+             * @description Unit vector towards the sun: plan x, plan y, up.
+             */
+            direction: [
+                number,
+                number,
+                number
+            ];
+        };
+        /**
+         * SwapObjectDesign
+         * @description Another design for the same object: a new asset in the same footprint and anchor, so it
+         *     stays where it was on the plan. The height follows the new asset.
+         */
+        "SwapObjectDesign-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "swap_object_design";
+            /** Object Id */
+            object_id: string;
+            /** Asset Id */
+            asset_id: string;
+            /** Category */
+            category?: string | null;
+            /** H */
+            h?: number | null;
+        };
+        /**
+         * SwapObjectDesign
+         * @description Another design for the same object: a new asset in the same footprint and anchor, so it
+         *     stays where it was on the plan. The height follows the new asset.
+         */
+        "SwapObjectDesign-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "swap_object_design";
+            /** Object Id */
+            object_id: string;
+            /** Asset Id */
+            asset_id: string;
+            /** Category */
+            category: string | null;
+            /** H */
+            h: number | null;
         };
         /** Swing */
         Swing: {
@@ -1586,6 +2611,64 @@ export interface components {
             text: string | null;
             /** Status */
             status: ("open" | "resolved") | null;
+        };
+        /**
+         * UpdateLight
+         * @description Change the given fields; fields left out stay as they are.
+         */
+        "UpdateLight-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "update_light";
+            /** Light Id */
+            light_id: string;
+            /** Kind */
+            kind?: ("pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip") | null;
+            /** Anchor */
+            anchor?: (components["schemas"]["WallAnchor-Input"] | components["schemas"]["RoomAnchor-Input"]) | null;
+            /** Height M */
+            height_m?: number | null;
+            /** Colour Temp K */
+            colour_temp_k?: number | null;
+            /** Lumens */
+            lumens?: number | null;
+            /** Beam Deg */
+            beam_deg?: number | null;
+            /** Length M */
+            length_m?: number | null;
+            /** Fixture Asset Id */
+            fixture_asset_id?: string | null;
+        };
+        /**
+         * UpdateLight
+         * @description Change the given fields; fields left out stay as they are.
+         */
+        "UpdateLight-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "update_light";
+            /** Light Id */
+            light_id: string;
+            /** Kind */
+            kind: ("pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip") | null;
+            /** Anchor */
+            anchor: (components["schemas"]["WallAnchor-Output"] | components["schemas"]["RoomAnchor-Output"]) | null;
+            /** Height M */
+            height_m: number | null;
+            /** Colour Temp K */
+            colour_temp_k: number | null;
+            /** Lumens */
+            lumens: number | null;
+            /** Beam Deg */
+            beam_deg: number | null;
+            /** Length M */
+            length_m: number | null;
+            /** Fixture Asset Id */
+            fixture_asset_id: string | null;
         };
         /**
          * UpdateOpening
@@ -1666,8 +2749,10 @@ export interface components {
             name: string;
             /** Base Version */
             base_version: number;
+            /** Views */
+            views: components["schemas"]["SavedView-Output"][];
             /** Ops */
-            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
+            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
         };
         /** WallAnchor */
         "WallAnchor-Input": {
@@ -1753,21 +2838,15 @@ export interface components {
         };
         /**
          * WallMesh
-         * @description Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z).
+         * @description Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z). Clients get only
+         *     the key and fetch the mesh as GLB (GET .../walls/<key>.glb): the key is a hash of the
+         *     wall's inputs, so an unchanged wall keeps its key, and its download, across edits.
          */
         WallMesh: {
             /** Wall Id */
             wall_id: string;
-            /**
-             * Vertices
-             * @description Flat x, y, z triples.
-             */
-            vertices: number[];
-            /**
-             * Faces
-             * @description Flat vertex-index triples, CCW seen from outside.
-             */
-            faces: number[];
+            /** Key */
+            key: string;
         };
         /** Opening */
         "scaenographia__scene__legacy__Opening-Input": {
@@ -2074,6 +3153,11 @@ export interface components {
                 number,
                 number
             ];
+            /**
+             * Style Id
+             * @description Overrides the house style here.
+             */
+            style_id?: string | null;
         };
         /**
          * Room
@@ -2095,6 +3179,11 @@ export interface components {
                 number,
                 number
             ];
+            /**
+             * Style Id
+             * @description Overrides the house style here.
+             */
+            style_id: string | null;
         };
         /** Scene */
         "scaenographia__scene__models__Scene-Input": {
@@ -2120,11 +3209,35 @@ export interface components {
             /** Annotations */
             annotations?: components["schemas"]["Annotation-Input"][];
             /** Materials */
-            materials?: components["schemas"]["Material"][];
+            materials?: components["schemas"]["Material-Input"][];
             /** Styles */
-            styles?: components["schemas"]["StyleSpec"][];
+            styles?: components["schemas"]["Style-Input"][];
+            /** House Style */
+            house_style?: string | null;
+            /**
+             * Surface Materials
+             * @description Surface key -> material id: overrides any style.
+             */
+            surface_materials?: {
+                [key: string]: string;
+            };
+            /**
+             * Surface Styles
+             * @description Surface key -> style id, from a style applied to a region.
+             */
+            surface_styles?: {
+                [key: string]: string;
+            };
+            /**
+             * Surface Roles
+             * @description Surface key -> role, e.g. an accent wall.
+             */
+            surface_roles?: {
+                [key: string]: "floor" | "walls" | "ceiling" | "accent_wall" | "wet_wall" | "skirting" | "door_frame" | "builtin_front" | "builtin_top" | "hardware" | "sanitaryware" | "textile";
+            };
             /** Lights */
-            lights?: components["schemas"]["Light"][];
+            lights?: components["schemas"]["Light-Input"][];
+            site?: components["schemas"]["Site-Input"] | null;
             /**
              * Version
              * @default 1
@@ -2155,11 +3268,35 @@ export interface components {
             /** Annotations */
             annotations: components["schemas"]["Annotation-Output"][];
             /** Materials */
-            materials: components["schemas"]["Material"][];
+            materials: components["schemas"]["Material-Output"][];
             /** Styles */
-            styles: components["schemas"]["StyleSpec"][];
+            styles: components["schemas"]["Style-Output"][];
+            /** House Style */
+            house_style: string | null;
+            /**
+             * Surface Materials
+             * @description Surface key -> material id: overrides any style.
+             */
+            surface_materials: {
+                [key: string]: string;
+            };
+            /**
+             * Surface Styles
+             * @description Surface key -> style id, from a style applied to a region.
+             */
+            surface_styles: {
+                [key: string]: string;
+            };
+            /**
+             * Surface Roles
+             * @description Surface key -> role, e.g. an accent wall.
+             */
+            surface_roles: {
+                [key: string]: "floor" | "walls" | "ceiling" | "accent_wall" | "wet_wall" | "skirting" | "door_frame" | "builtin_front" | "builtin_top" | "hardware" | "sanitaryware" | "textile";
+            };
             /** Lights */
-            lights: components["schemas"]["Light"][];
+            lights: components["schemas"]["Light-Output"][];
+            site: components["schemas"]["Site-Output"] | null;
             /**
              * Version
              * @default 1
@@ -2577,6 +3714,83 @@ export interface operations {
                     "application/json": {
                         [key: string]: components["schemas"]["CatalogItem"];
                     };
+                };
+            };
+        };
+    };
+    get_materials_materials_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["Material-Output"];
+                    };
+                };
+            };
+        };
+    };
+    get_styles_styles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["Style-Output"];
+                    };
+                };
+            };
+        };
+    };
+    map_style_styles_map_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappedStyle"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3357,6 +4571,75 @@ export interface operations {
             };
         };
     };
+    set_views_projects__project_id__variants__variant_id__views_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedView-Input"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Variant"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wall_glb_projects__project_id__variants__variant_id__walls__key__glb_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+                key: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     apply_ops_projects__project_id__variants__variant_id__ops_post: {
         parameters: {
             query?: never;
@@ -3369,7 +4652,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
+                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
             };
         };
         responses: {
@@ -3405,7 +4688,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
+                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
             };
         };
         responses: {
@@ -3493,6 +4776,41 @@ export interface operations {
             };
         };
     };
+    style_spec_projects__project_id__style_spec_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StyleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StyleSpec-Output"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     region_prompt_projects__project_id__region_prompt_post: {
         parameters: {
             query?: never;
@@ -3547,6 +4865,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResolvedScene"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    variant_daylight_projects__project_id__variants__variant_id__daylight_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                variant_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Daylight"];
                 };
             };
             /** @description Validation Error */

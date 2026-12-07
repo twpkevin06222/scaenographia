@@ -37,6 +37,14 @@ def region_context(
     lines = [f"Region: {describe_size(g)}."]
     if selected_ids:
         lines.append(f"Selected: {', '.join(selected_ids)}.")
+        for key in selected_ids:
+            surface = r.surfaces.get(key)
+            if surface:
+                mat = r.materials.get(surface.material_id or "")
+                lines.append(
+                    f"Surface {key}: role {surface.role or 'none'}, room {surface.room_id or 'outside'}, "
+                    f"now {mat.name + ' ' + mat.base_color if mat else 'as modelled'}."
+                )
     area = g if g.area > 0 else g.buffer(0.01)
 
     rooms = []

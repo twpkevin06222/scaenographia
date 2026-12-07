@@ -112,6 +112,7 @@ Step 5 needs models that are downloaded only when you ask (licences in
 uv run python -c 'from huggingface_hub import hf_hub_download as d; d("facebook/sam2.1-hiera-large", "sam2.1_hiera_large.pt", local_dir="checkpoints/sam2")'
 uv run python -c 'from huggingface_hub import hf_hub_download as d; [d("timm/ViT-B-16-SigLIP2-256", f, local_dir="checkpoints/siglip2") for f in ("open_clip_config.json", "open_clip_model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json")]'
 uv run scripts/fetch_catalog.py --list   # CC0 starter furniture: what and how much, then without --list
+uv run scripts/fetch_materials.py --list # CC0 PBR materials (~160 MB at 1K), then without --list
 # Generation (optional): TRELLIS.2 in its own env; DINOv3 is gated, so accept Meta's terms on Hugging Face first
 envs/trellis2/prepare_sources.sh && (cd envs/trellis2 && uv sync)
 ```

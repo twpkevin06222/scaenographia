@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { ResolvedScene, Wall } from "../types/scene";
+import type { ResolvedScene, SavedView, Wall } from "../types/scene";
 import * as api from "./api";
 import type { Op, Region, RegionPlan, VariantInfo } from "./schema";
 
@@ -13,8 +13,11 @@ export const proposalOps = (p: Proposal): Op[] =>
   p.plan.calls.flatMap((call, i) => call.candidates[p.picks[i] ?? 0]?.ops ?? []);
 export type OpeningType = "door" | "sliding" | "pocket" | "window" | "archway";
 export type Selection = {
-  kind: "wall" | "opening" | "room" | "object" | "issue" | "dimension";
+  kind: "wall" | "opening" | "room" | "object" | "light" | "issue" | "dimension";
   id: string;
+  /** The face clicked in 3D ("wall:w1:a", "floor:r1", "object:o1:body"); `id` stays its wall,
+   * room or object, which the plan highlights. */
+  surface?: string;
 } | null;
 
 type State = {
@@ -53,6 +56,8 @@ type State = {
   setRegion: (region: Region | null) => void;
   /** Show a prompt's answer (null drops it); its picked candidates are drawn as the ghost. */
   propose: (proposal: Proposal | null) => void;
+  /** Replace the variant's saved views (named 3D cameras). */
+  saveViews: (views: SavedView[]) => Promise<void>;
 };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -197,6 +202,16 @@ export const useDesign = create<State>((set, get) => {
     propose: (proposal) => {
       set({ proposal });
       get().preview(null);
+    },
+    saveViews: async (views) => {
+      const { projectId, variantId } = get();
+      if (!projectId || !variantId) return;
+      try {
+        const v = await api.saveViews(projectId, variantId, views);
+        set((s) => ({ variants: s.variants.map((x) => (x.id === v.id ? v : x)), error: null }));
+      } catch (e) {
+        set({ error: message(e) });
+      }
     },
   };
 });

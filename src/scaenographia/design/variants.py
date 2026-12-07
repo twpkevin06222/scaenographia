@@ -24,16 +24,32 @@ from scaenographia.geometry.openings import opening_geometry
 from scaenographia.geometry.walls import footprints, wall_geometry
 from scaenographia.scene.models import Model, Scene
 from scaenographia.scene.resolved import ResolvedScene
+from scaenographia.styling.lighting import resolve_lights
+from scaenographia.styling.surfaces import resolve_surfaces
 
 OP = TypeAdapter[Op](Op)
 CACHE_SIZE = 512
 _scenes: OrderedDict[str, Scene] = OrderedDict()
 
 
+Point3 = tuple[float, float, float]
+
+
+class SavedView(Model):
+    """A named camera of the 3D view, in plan metres with z up (x, y on the plan, z height),
+    so renders and exports can use it without knowing three.js's axes."""
+
+    name: str = Field(min_length=1, max_length=100)
+    eye: Point3
+    target: Point3
+    fov_deg: float = Field(50.0, gt=1, lt=170)
+
+
 class Variant(Model):
     id: str
     name: str
     base_version: int
+    views: list[SavedView] = Field(default_factory=list)
     ops: list[Op] = Field(default_factory=list)
 
 
@@ -115,6 +131,10 @@ def resolve(
         warnings=room_issues + pose_issues,
     )
     resolved.warnings += validate(resolved, as_built(base, ops), walkway_width)
+    resolved.surfaces, resolved.materials, issues = resolve_surfaces(resolved)
+    resolved.warnings += issues
+    resolved.lights, issues = resolve_lights(resolved.scene, resolved.rooms)
+    resolved.warnings += issues
     return resolved
 
 

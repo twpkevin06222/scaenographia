@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { API, artifactUrl } from "../api";
 import type { MetaPatch, ProjectMeta } from "../meta";
 import type { ResolvedScene, Wall } from "../types/scene";
-import type { CatalogItem } from "./api";
+import { itemFor, type CatalogItem } from "./api";
 import { addOpening, addWall, moveObject, moveWall, OPENING_DEFAULTS, updateOpening } from "./ops";
 import {
   bounds,
@@ -18,6 +18,7 @@ import {
   type Vec2,
 } from "./plan";
 import type { Op, Region } from "./schema";
+import { LightLegend, LightSymbols } from "./LightsLayer";
 import { useDesign } from "./store";
 
 type View = { x: number; y: number; w: number; h: number };
@@ -52,13 +53,6 @@ type Props = {
 
 /** The SVG plan: draws the resolved scene (and the ghost of a pending edit) and turns pointer
  * input into ops. */
-/** The object's own asset's symbol, else its category's: the curated entry keyed by the
- * category, else any entry of that category. */
-function symbolFor(catalog: Record<string, CatalogItem>, assetId: string | null, category: string) {
-  const own = assetId ? catalog[assetId] : undefined;
-  const cat = catalog[category] ?? Object.values(catalog).find((c) => c.category === category);
-  return (own ?? cat)?.symbol ?? undefined;
-}
 
 export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   const {
@@ -80,6 +74,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   const linePts = lineDraft.tool === tool ? lineDraft.pts : [];
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  const [showLights, setShowLights] = useState(true);
   const dragOpsRef = useRef<Op[] | null>(null); // the drag's latest ops, saved on release
   const [size, setSize] = useState({ width: 1, height: 1 });
   const [view, setView] = useState<View>({ x: -1, y: -1, w: 14, h: 10 });
@@ -315,7 +310,12 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
                   e.stopPropagation();
                   if (room.auto && tool === "room") {
                     const id = `room-${room.id}-${Date.now().toString(36)}`;
-                    void apply([{ op: "add_room", room: { id, label: "Room", type: "other", seed: planPoint(e) } }]);
+                    void apply([
+                      {
+                        op: "add_room",
+                        room: { id, label: "Room", type: "other", seed: planPoint(e), style_id: null },
+                      },
+                    ]);
                     select({ kind: "room", id });
                   } else if (!room.auto) select({ kind: "room", id: room.id });
                 }}
@@ -372,7 +372,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         {r.scene.objects.map((obj) => {
           const pose = r.poses[obj.id];
           if (!pose) return null;
-          const symbol = symbolFor(catalog, obj.asset_id, obj.category);
+          const symbol = itemFor(catalog, obj.asset_id ?? null, obj.category)?.symbol ?? undefined;
           const { w, d } = obj.dims;
           return (
             <g
@@ -406,6 +406,13 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
             </g>
           );
         })}
+        {showLights && (
+          <LightSymbols
+            r={r}
+            selection={selection}
+            onSelect={interactive && selectable ? (id) => select({ kind: "light", id }) : null}
+          />
+        )}
         {r.rooms.map(
           (room) =>
             room.polygon && (
@@ -538,6 +545,11 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
       <button className="fit" onClick={fit} title="Fit the plan (F)">
         Fit
       </button>
+      <label className="layer-toggle" title="Lighting layer">
+        <input type="checkbox" checked={showLights} onChange={(e) => setShowLights(e.target.checked)} />
+        Lights
+      </label>
+      {showLights && resolved && <LightLegend r={resolved} />}
       {calibration && (
         <form
           className="calibrate-dialog"

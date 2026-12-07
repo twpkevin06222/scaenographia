@@ -15,6 +15,7 @@ from pathlib import Path
 
 from scaenographia.design.ops import Op
 from scaenographia.design.variants import (
+    SavedView,
     Variant,
     append_op,
     load_variant,
@@ -81,12 +82,14 @@ def list_variants(project_id: str) -> list[Variant]:
 
 
 def create(
-    project_id: str, name: str, base_version: int, ops: Sequence[Op] = ()
-) -> Variant:
+    project_id: str, name: str, base_version: int, ops: Sequence[Op] = (),
+    views: Sequence[SavedView] = (),
+) -> Variant:  # fmt: skip
     load_base(project_id, base_version)  # must exist
     v = Variant(
-        id=uuid.uuid4().hex, name=name, base_version=base_version, ops=list(ops)
-    )
+        id=uuid.uuid4().hex, name=name, base_version=base_version, ops=list(ops),
+        views=list(views),
+    )  # fmt: skip
     save_variant(v, _path(project_id, v.id))
     return v
 
@@ -94,6 +97,13 @@ def create(
 def rename(project_id: str, variant_id: str, name: str) -> Variant:
     v = get(project_id, variant_id)
     v.name = name
+    save_variant(v, _path(project_id, variant_id))
+    return v
+
+
+def set_views(project_id: str, variant_id: str, views: Sequence[SavedView]) -> Variant:
+    v = get(project_id, variant_id)
+    v.views = list(views)
     save_variant(v, _path(project_id, variant_id))
     return v
 

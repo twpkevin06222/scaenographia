@@ -7,7 +7,16 @@ from typing import Literal
 
 from pydantic import Field
 
-from scaenographia.scene.models import Model, Point2, RoomType, Scene
+from scaenographia.scene.models import (
+    Hex,
+    LightKind,
+    Material,
+    Model,
+    Point2,
+    Role,
+    RoomType,
+    Scene,
+)
 
 Ring = list[Point2]
 
@@ -28,6 +37,10 @@ class DerivedRoom(Model):
         description="Face of the wall centrelines the seed lands in; None if in none."
     )
     area: float
+    wall_ids: list[str] = Field(
+        default_factory=list,
+        description="Walls on the room's boundary or standing inside it.",
+    )
     auto: bool = Field(description="A face no seed claimed, given an id of its own.")
 
 
@@ -63,13 +76,51 @@ class WallGeometry(Model):
 
 
 class WallMesh(Model):
-    """Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z)."""
+    """Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z). Clients get only
+    the key and fetch the mesh as GLB (GET .../walls/<key>.glb): the key is a hash of the
+    wall's inputs, so an unchanged wall keeps its key, and its download, across edits."""
 
     wall_id: str
-    vertices: list[float] = Field(description="Flat x, y, z triples.")
+    key: str
+    a: Point2 = Field(
+        (0.0, 0.0), exclude=True
+    )  # the wall's ends, for face sides and UVs
+    b: Point2 = Field((1.0, 0.0), exclude=True)
+    vertices: list[float] = Field(exclude=True, description="Flat x, y, z triples.")
     faces: list[int] = Field(
-        description="Flat vertex-index triples, CCW seen from outside."
+        exclude=True, description="Flat vertex-index triples, CCW seen from outside."
     )
+
+
+SurfaceSource = Literal["override", "surface_style", "room", "house", "default", "none"]
+
+
+class ResolvedLight(Model):
+    """A light where it ends up: plan x, y, height z above the floor (metres)."""
+
+    kind: LightKind
+    room_id: str
+    x: float
+    y: float
+    z: float
+    yaw: float = Field(
+        description="Degrees CCW; a wall light or strip faces this rotated +y."
+    )
+    colour: Hex = Field(description="Its colour temperature as sRGB.")
+    lumens: float
+    beam_deg: float
+    length_m: float
+
+
+class ResolvedSurface(Model):
+    """A surface's role and the material the style hierarchy gave it."""
+
+    role: Role | None = Field(
+        description="None: an object no style recolours (a table)."
+    )
+    room_id: str | None = Field(description="The room it faces; None outside.")
+    material_id: str | None = Field(description="None: keep the model's own look.")
+    source: SurfaceSource
 
 
 IssueCode = Literal[
@@ -87,6 +138,9 @@ IssueCode = Literal[
     "anchor_room_missing",
     "anchor_off_wall",
     "opening_off_wall",
+    "material_missing",
+    "style_missing",
+    "light_above_ceiling",
 ]
 
 
@@ -108,4 +162,16 @@ class ResolvedScene(Model):
     plan_outline: list[Shape] = Field(description="Union of all wall outlines.")
     openings: list[OpeningGeometry]
     meshes: list[WallMesh]
+    surfaces: dict[str, ResolvedSurface] = Field(
+        default_factory=dict,
+        description="Surface key -> role and material: wall:<id>:a|b (a: left of a->b), "
+        "floor|ceiling|skirting:<room>, door_frame:<opening>, object:<id>:body.",
+    )
+    materials: dict[str, Material] = Field(
+        default_factory=dict, description="Every material the surfaces use."
+    )
+    lights: dict[str, ResolvedLight] = Field(
+        default_factory=dict,
+        description="Light id -> where it is; none for unplaceable ones.",
+    )
     warnings: list[Issue]

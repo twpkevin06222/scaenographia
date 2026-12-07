@@ -1,0 +1,321 @@
+{
+ "_note": "Curated plain-colour materials: the defaults, and what the style mapper can always match. Textured (PBR) materials come from scripts/fetch_materials.py into materials.local.json.",
+ "paint-white": {
+  "id": "paint-white",
+  "name": "White paint",
+  "kind": "color",
+  "base_color": "#f2f0eb",
+  "roughness": 0.85,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "paint",
+   "plaster",
+   "white",
+   "matte"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "paint-warm-white": {
+  "id": "paint-warm-white",
+  "name": "Warm white paint",
+  "kind": "color",
+  "base_color": "#ece4d6",
+  "roughness": 0.85,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "paint",
+   "plaster",
+   "white",
+   "warm",
+   "matte"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "paint-ceiling": {
+  "id": "paint-ceiling",
+  "name": "Ceiling white",
+  "kind": "color",
+  "base_color": "#f7f7f5",
+  "roughness": 0.85,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "paint",
+   "plaster",
+   "white",
+   "matte"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "paint-greige": {
+  "id": "paint-greige",
+  "name": "Greige paint",
+  "kind": "color",
+  "base_color": "#cbc3b6",
+  "roughness": 0.85,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "paint",
+   "plaster",
+   "beige",
+   "grey",
+   "matte"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "paint-sage": {
+  "id": "paint-sage",
+  "name": "Sage paint",
+  "kind": "color",
+  "base_color": "#a7b39a",
+  "roughness": 0.85,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "paint",
+   "plaster",
+   "green",
+   "matte"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "paint-charcoal": {
+  "id": "paint-charcoal",
+  "name": "Charcoal paint",
+  "kind": "color",
+  "base_color": "#3e3f3d",
+  "roughness": 0.85,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "paint",
+   "plaster",
+   "dark",
+   "grey",
+   "matte"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "wood-oak": {
+  "id": "wood-oak",
+  "name": "Oak (colour)",
+  "kind": "color",
+  "base_color": "#b8915f",
+  "roughness": 0.6,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "wood",
+   "oak",
+   "floor",
+   "plank"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "wood-light-oak": {
+  "id": "wood-light-oak",
+  "name": "Light oak (colour)",
+  "kind": "color",
+  "base_color": "#d2b48a",
+  "roughness": 0.6,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "wood",
+   "oak",
+   "light",
+   "plank"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "wood-walnut": {
+  "id": "wood-walnut",
+  "name": "Walnut (colour)",
+  "kind": "color",
+  "base_color": "#5f4330",
+  "roughness": 0.55,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "wood",
+   "walnut",
+   "dark"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "tile-white": {
+  "id": "tile-white",
+  "name": "White ceramic tile (colour)",
+  "kind": "color",
+  "base_color": "#eeeeec",
+  "roughness": 0.2,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "tile",
+   "ceramic",
+   "white",
+   "gloss"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "stone-grey": {
+  "id": "stone-grey",
+  "name": "Grey stone (colour)",
+  "kind": "color",
+  "base_color": "#9a9893",
+  "roughness": 0.5,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "stone",
+   "grey"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "concrete-grey": {
+  "id": "concrete-grey",
+  "name": "Concrete (colour)",
+  "kind": "color",
+  "base_color": "#9c9a95",
+  "roughness": 0.9,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "concrete",
+   "grey",
+   "matte"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "satin-white": {
+  "id": "satin-white",
+  "name": "White satin trim",
+  "kind": "color",
+  "base_color": "#f0efea",
+  "roughness": 0.45,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "paint",
+   "white",
+   "satin"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "lacquer-white": {
+  "id": "lacquer-white",
+  "name": "White lacquer",
+  "kind": "color",
+  "base_color": "#e8e6e0",
+  "roughness": 0.4,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "paint",
+   "white",
+   "satin"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "steel-brushed": {
+  "id": "steel-brushed",
+  "name": "Brushed steel (colour)",
+  "kind": "color",
+  "base_color": "#a8a9ad",
+  "roughness": 0.35,
+  "metalness": 1.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "metal",
+   "steel",
+   "silver",
+   "satin"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "steel-black": {
+  "id": "steel-black",
+  "name": "Black steel (colour)",
+  "kind": "color",
+  "base_color": "#2b2b2b",
+  "roughness": 0.5,
+  "metalness": 1.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "metal",
+   "black",
+   "matte"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "ceramic-white": {
+  "id": "ceramic-white",
+  "name": "White sanitaryware",
+  "kind": "color",
+  "base_color": "#f8f8f6",
+  "roughness": 0.1,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "ceramic",
+   "white",
+   "gloss"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "fabric-oatmeal": {
+  "id": "fabric-oatmeal",
+  "name": "Oatmeal fabric (colour)",
+  "kind": "color",
+  "base_color": "#cfc4b2",
+  "roughness": 0.95,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "fabric",
+   "linen",
+   "beige",
+   "textured"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ },
+ "fabric-charcoal": {
+  "id": "fabric-charcoal",
+  "name": "Charcoal fabric (colour)",
+  "kind": "color",
+  "base_color": "#4a4a48",
+  "roughness": 0.95,
+  "metalness": 0.0,
+  "uv_scale_m": 1.0,
+  "tags": [
+   "fabric",
+   "grey",
+   "dark",
+   "textured"
+  ],
+  "licence": "CC0 (plain colour)",
+  "source": "curated"
+ }
+}

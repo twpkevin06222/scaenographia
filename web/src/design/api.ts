@@ -4,7 +4,22 @@ import createClient from "openapi-fetch";
 import { API, getJob, startJob, type JobStatus } from "../api";
 import type { paths } from "../types/api";
 import type { ResolvedScene } from "../types/scene";
-import { regionPlanSchema, resolvedSchema, variantSchema, type Op, type Region, type VariantInfo } from "./schema";
+import type { SavedView } from "../types/scene";
+import { z } from "zod";
+import type { StyleSpec } from "../types/scene";
+import {
+  daylightSchema,
+  mappedStyleSchema,
+  materialSchema,
+  regionPlanSchema,
+  resolvedSchema,
+  styleSchema,
+  styleSpecSchema,
+  variantSchema,
+  type Op,
+  type Region,
+  type VariantInfo,
+} from "./schema";
 
 const client = createClient<paths>({ baseUrl: API });
 
@@ -137,6 +152,13 @@ export const redo = async (projectId: string, variantId: string) =>
 export const loadCatalog = () => unwrap(client.GET("/catalog"));
 export type CatalogItem = Awaited<ReturnType<typeof loadCatalog>>[string];
 
+/** The object's own asset, else its category's: the curated entry keyed by the category, else
+ * any entry of that category. */
+export function itemFor(catalog: Record<string, CatalogItem>, assetId: string | null, category: string) {
+  const own = assetId ? catalog[assetId] : undefined;
+  return own ?? catalog[category] ?? Object.values(catalog).find((c) => c.category === category);
+}
+
 /** Run a worker stage and wait for it; rejects with the stage's error. */
 export async function runJob(
   projectId: string,
@@ -192,3 +214,50 @@ export async function uploadReference(projectId: string, file: File): Promise<st
   const { id } = (await res.json()) as { id: string };
   return id;
 }
+
+export const saveViews = async (projectId: string, variantId: string, views: SavedView[]) =>
+  variant(
+    await unwrap(
+      client.PUT("/projects/{project_id}/variants/{variant_id}/views", {
+        ...variantPath(projectId, variantId),
+        body: views,
+      }),
+    ),
+  );
+
+/** One wall's GLB; the key changes only when the wall does, so the URL is cached for good. */
+export const wallGlbUrl = (projectId: string, variantId: string, key: string) =>
+  `${API}/projects/${projectId}/variants/${variantId}/walls/${key}.glb`;
+
+/** The material and style libraries (curated + fetched). Texture paths ("assets/...") are served
+ * by the API. */
+export const loadMaterials = async () =>
+  z.record(z.string(), materialSchema).parse(await unwrap(client.GET("/materials")));
+export const loadStyles = async () => z.record(z.string(), styleSchema).parse(await unwrap(client.GET("/styles")));
+
+/** Reference photos (+ a brief) -> a StyleSpec, read by the local VLM. */
+export const readStyle = async (projectId: string, referenceImageIds: string[], text: string) =>
+  styleSpecSchema.parse(
+    await unwrap(
+      client.POST("/projects/{project_id}/style-spec", {
+        params: { path: { project_id: projectId } },
+        body: { reference_image_ids: referenceImageIds, text },
+      }),
+    ),
+  );
+
+/** StyleSpec -> materials, deterministically on the server; nothing is saved. */
+export const mapStyle = async (projectId: string, variantId: string, spec: StyleSpec) =>
+  mappedStyleSchema.parse(
+    await unwrap(client.POST("/styles/map", { body: { spec, project_id: projectId, variant_id: variantId } })),
+  );
+
+/** The sun over `date` (YYYY-MM-DD, default today) at the variant's site, as plan directions. */
+export const loadDaylight = async (projectId: string, variantId: string, date?: string) =>
+  daylightSchema.parse(
+    await unwrap(
+      client.GET("/projects/{project_id}/variants/{variant_id}/daylight", {
+        params: { path: { project_id: projectId, variant_id: variantId }, query: { date: date ?? null } },
+      }),
+    ),
+  );

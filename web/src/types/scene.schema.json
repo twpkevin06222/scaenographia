@@ -19,6 +19,45 @@
       "title": "AddAnnotation",
       "type": "object"
     },
+    "AddLight": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "add_light",
+          "default": "add_light",
+          "type": "string"
+        },
+        "light": {
+          "$ref": "#/$defs/Light"
+        }
+      },
+      "required": [
+        "op",
+        "light"
+      ],
+      "title": "AddLight",
+      "type": "object"
+    },
+    "AddMaterial": {
+      "additionalProperties": false,
+      "description": "Add a material to the scene (an exact colour the mapper made); replaces one with its id.",
+      "properties": {
+        "op": {
+          "const": "add_material",
+          "default": "add_material",
+          "type": "string"
+        },
+        "material": {
+          "$ref": "#/$defs/Material"
+        }
+      },
+      "required": [
+        "op",
+        "material"
+      ],
+      "title": "AddMaterial",
+      "type": "object"
+    },
     "AddOpening": {
       "additionalProperties": false,
       "properties": {
@@ -117,6 +156,61 @@
       "title": "Annotation",
       "type": "object"
     },
+    "ApplyStyle": {
+      "additionalProperties": false,
+      "description": "Use a style for the whole house, one room, or the surfaces of a region. None as the\nstyle id removes it at that scope.",
+      "properties": {
+        "op": {
+          "const": "apply_style",
+          "default": "apply_style",
+          "type": "string"
+        },
+        "style_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scope": {
+          "enum": [
+            "house",
+            "room",
+            "region"
+          ],
+          "type": "string"
+        },
+        "room_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surfaces": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "op",
+        "style_id",
+        "scope",
+        "room_id",
+        "surfaces"
+      ],
+      "title": "ApplyStyle",
+      "type": "object"
+    },
     "DerivedRoom": {
       "additionalProperties": false,
       "properties": {
@@ -171,6 +265,13 @@
         "area": {
           "type": "number"
         },
+        "wall_ids": {
+          "description": "Walls on the room's boundary or standing inside it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "auto": {
           "description": "A face no seed claimed, given an id of its own.",
           "type": "boolean"
@@ -183,6 +284,7 @@
         "seed",
         "polygon",
         "area",
+        "wall_ids",
         "auto"
       ],
       "title": "DerivedRoom",
@@ -231,7 +333,10 @@
             "anchor_wall_missing",
             "anchor_room_missing",
             "anchor_off_wall",
-            "opening_off_wall"
+            "opening_off_wall",
+            "material_missing",
+            "style_missing",
+            "light_above_ceiling"
           ],
           "type": "string"
         },
@@ -287,28 +392,242 @@
     },
     "Light": {
       "additionalProperties": false,
+      "description": "A luminaire. Its anchor places it like an object, so it follows wall edits; a strip's\nanchor is its middle and it runs along the anchor's wall.",
       "properties": {
         "id": {
           "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "pendant",
+            "downlight",
+            "wall",
+            "floor_lamp",
+            "table_lamp",
+            "strip"
+          ],
+          "type": "string"
+        },
+        "anchor": {
+          "discriminator": {
+            "mapping": {
+              "room": "#/$defs/RoomAnchor",
+              "wall": "#/$defs/WallAnchor"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/WallAnchor"
+            },
+            {
+              "$ref": "#/$defs/RoomAnchor"
+            }
+          ]
+        },
+        "height_m": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fixture height above the floor; None: its kind's default (downlights on the ceiling, pendants 0.8 m below it, strips 1.45 m: under wall cabinets)."
+        },
+        "colour_temp_k": {
+          "default": 3000,
+          "maximum": 10000,
+          "minimum": 1000,
+          "type": "integer"
+        },
+        "lumens": {
+          "default": 800,
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "beam_deg": {
+          "default": 60,
+          "exclusiveMinimum": 0,
+          "maximum": 180,
+          "type": "number"
+        },
+        "length_m": {
+          "default": 0,
+          "description": "Strips: their length; else 0.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "fixture_asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
-        "id"
+        "id",
+        "kind",
+        "anchor",
+        "height_m",
+        "colour_temp_k",
+        "lumens",
+        "beam_deg",
+        "length_m",
+        "fixture_asset_id"
       ],
       "title": "Light",
       "type": "object"
     },
     "Material": {
       "additionalProperties": false,
+      "description": "pbr: textured, its base_color the texture's mean (what colour matching uses); color: a\nplain colour; baked: textures with lighting baked in (renders, projections).",
       "properties": {
         "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "pbr",
+            "color",
+            "baked"
+          ],
+          "type": "string"
+        },
+        "base_color": {
+          "description": "sRGB, #rrggbb.",
+          "pattern": "^#[0-9a-f]{6}$",
+          "type": "string"
+        },
+        "maps": {
+          "$ref": "#/$defs/MaterialMaps"
+        },
+        "roughness": {
+          "default": 0.8,
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "metalness": {
+          "default": 0.0,
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "uv_scale_m": {
+          "default": 1.0,
+          "description": "Metres one texture repeat covers.",
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "licence": {
+          "type": "string"
+        },
+        "source": {
           "type": "string"
         }
       },
       "required": [
-        "id"
+        "id",
+        "name",
+        "kind",
+        "base_color",
+        "maps",
+        "roughness",
+        "metalness",
+        "uv_scale_m",
+        "tags",
+        "licence",
+        "source"
       ],
       "title": "Material",
+      "type": "object"
+    },
+    "MaterialMaps": {
+      "additionalProperties": false,
+      "description": "Texture paths relative to the repo (assets/...), glTF conventions (normal map: OpenGL).",
+      "properties": {
+        "base_color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "normal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "roughness": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "metalness": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ao": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "base_color",
+        "normal",
+        "roughness",
+        "metalness",
+        "ao"
+      ],
+      "title": "MaterialMaps",
       "type": "object"
     },
     "MoveObject": {
@@ -603,6 +922,25 @@
       "title": "Project",
       "type": "object"
     },
+    "RemoveLight": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "remove_light",
+          "default": "remove_light",
+          "type": "string"
+        },
+        "light_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "light_id"
+      ],
+      "title": "RemoveLight",
+      "type": "object"
+    },
     "RemoveObject": {
       "additionalProperties": false,
       "properties": {
@@ -706,6 +1044,67 @@
       "title": "ResizeObject",
       "type": "object"
     },
+    "ResolvedLight": {
+      "additionalProperties": false,
+      "description": "A light where it ends up: plan x, y, height z above the floor (metres).",
+      "properties": {
+        "kind": {
+          "enum": [
+            "pendant",
+            "downlight",
+            "wall",
+            "floor_lamp",
+            "table_lamp",
+            "strip"
+          ],
+          "type": "string"
+        },
+        "room_id": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "z": {
+          "type": "number"
+        },
+        "yaw": {
+          "description": "Degrees CCW; a wall light or strip faces this rotated +y.",
+          "type": "number"
+        },
+        "colour": {
+          "description": "Its colour temperature as sRGB.",
+          "pattern": "^#[0-9a-f]{6}$",
+          "type": "string"
+        },
+        "lumens": {
+          "type": "number"
+        },
+        "beam_deg": {
+          "type": "number"
+        },
+        "length_m": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "room_id",
+        "x",
+        "y",
+        "z",
+        "yaw",
+        "colour",
+        "lumens",
+        "beam_deg",
+        "length_m"
+      ],
+      "title": "ResolvedLight",
+      "type": "object"
+    },
     "ResolvedScene": {
       "additionalProperties": false,
       "properties": {
@@ -750,6 +1149,27 @@
           },
           "type": "array"
         },
+        "surfaces": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ResolvedSurface"
+          },
+          "description": "Surface key -> role and material: wall:<id>:a|b (a: left of a->b), floor|ceiling|skirting:<room>, door_frame:<opening>, object:<id>:body.",
+          "type": "object"
+        },
+        "materials": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Material"
+          },
+          "description": "Every material the surfaces use.",
+          "type": "object"
+        },
+        "lights": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ResolvedLight"
+          },
+          "description": "Light id -> where it is; none for unplaceable ones.",
+          "type": "object"
+        },
         "warnings": {
           "items": {
             "$ref": "#/$defs/Issue"
@@ -765,9 +1185,159 @@
         "plan_outline",
         "openings",
         "meshes",
+        "surfaces",
+        "materials",
+        "lights",
         "warnings"
       ],
       "title": "ResolvedScene",
+      "type": "object"
+    },
+    "ResolvedSurface": {
+      "additionalProperties": false,
+      "description": "A surface's role and the material the style hierarchy gave it.",
+      "properties": {
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "floor",
+                "walls",
+                "ceiling",
+                "accent_wall",
+                "wet_wall",
+                "skirting",
+                "door_frame",
+                "builtin_front",
+                "builtin_top",
+                "hardware",
+                "sanitaryware",
+                "textile"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None: an object no style recolours (a table)."
+        },
+        "room_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The room it faces; None outside."
+        },
+        "material_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None: keep the model's own look."
+        },
+        "source": {
+          "enum": [
+            "override",
+            "surface_style",
+            "room",
+            "house",
+            "default",
+            "none"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "room_id",
+        "material_id",
+        "source"
+      ],
+      "title": "ResolvedSurface",
+      "type": "object"
+    },
+    "RoleSpec": {
+      "additionalProperties": false,
+      "description": "What a role should look like, in words a VLM can give: never a material id.",
+      "properties": {
+        "role": {
+          "enum": [
+            "floor",
+            "walls",
+            "ceiling",
+            "accent_wall",
+            "wet_wall",
+            "skirting",
+            "door_frame",
+            "builtin_front",
+            "builtin_top",
+            "hardware",
+            "sanitaryware",
+            "textile"
+          ],
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "wood",
+            "tile",
+            "stone",
+            "concrete",
+            "plaster",
+            "paint",
+            "fabric",
+            "leather",
+            "metal",
+            "ceramic",
+            "glass"
+          ],
+          "type": "string"
+        },
+        "colour": {
+          "description": "sRGB, #rrggbb.",
+          "pattern": "^#[0-9a-f]{6}$",
+          "type": "string"
+        },
+        "finish": {
+          "default": "matte",
+          "enum": [
+            "matte",
+            "satin",
+            "gloss",
+            "textured"
+          ],
+          "type": "string"
+        },
+        "pattern": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. herringbone, plank, subway, hex, terrazzo; null for plain."
+        }
+      },
+      "required": [
+        "role",
+        "kind",
+        "colour",
+        "finish",
+        "pattern"
+      ],
+      "title": "RoleSpec",
       "type": "object"
     },
     "Room": {
@@ -811,13 +1381,26 @@
             }
           ],
           "type": "array"
+        },
+        "style_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Overrides the house style here."
         }
       },
       "required": [
         "id",
         "label",
         "type",
-        "seed"
+        "seed",
+        "style_id"
       ],
       "title": "Room",
       "type": "object"
@@ -879,6 +1462,63 @@
         "yaw"
       ],
       "title": "RotateObject",
+      "type": "object"
+    },
+    "SavedView": {
+      "additionalProperties": false,
+      "description": "A named camera of the 3D view, in plan metres with z up (x, y on the plan, z height),\nso renders and exports can use it without knowing three.js's axes.",
+      "properties": {
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        },
+        "eye": {
+          "maxItems": 3,
+          "minItems": 3,
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "target": {
+          "maxItems": 3,
+          "minItems": 3,
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "fov_deg": {
+          "default": 50.0,
+          "exclusiveMaximum": 170,
+          "exclusiveMinimum": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "eye",
+        "target",
+        "fov_deg"
+      ],
+      "title": "SavedView",
       "type": "object"
     },
     "ScalePlan": {
@@ -952,15 +1592,72 @@
         },
         "styles": {
           "items": {
-            "$ref": "#/$defs/StyleSpec"
+            "$ref": "#/$defs/Style"
           },
           "type": "array"
+        },
+        "house_style": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surface_materials": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Surface key -> material id: overrides any style.",
+          "type": "object"
+        },
+        "surface_styles": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Surface key -> style id, from a style applied to a region.",
+          "type": "object"
+        },
+        "surface_roles": {
+          "additionalProperties": {
+            "enum": [
+              "floor",
+              "walls",
+              "ceiling",
+              "accent_wall",
+              "wet_wall",
+              "skirting",
+              "door_frame",
+              "builtin_front",
+              "builtin_top",
+              "hardware",
+              "sanitaryware",
+              "textile"
+            ],
+            "type": "string"
+          },
+          "description": "Surface key -> role, e.g. an accent wall.",
+          "type": "object"
         },
         "lights": {
           "items": {
             "$ref": "#/$defs/Light"
           },
           "type": "array"
+        },
+        "site": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Site"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "version": {
           "default": 1,
@@ -977,7 +1674,12 @@
         "annotations",
         "materials",
         "styles",
+        "house_style",
+        "surface_materials",
+        "surface_styles",
+        "surface_roles",
         "lights",
+        "site",
         "version"
       ],
       "title": "Scene",
@@ -1045,6 +1747,37 @@
       "title": "SceneObject",
       "type": "object"
     },
+    "SetMaterial": {
+      "additionalProperties": false,
+      "description": "Override one surface's material; None goes back to what the styles give it.",
+      "properties": {
+        "op": {
+          "const": "set_material",
+          "default": "set_material",
+          "type": "string"
+        },
+        "surface": {
+          "type": "string"
+        },
+        "material_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "op",
+        "surface",
+        "material_id"
+      ],
+      "title": "SetMaterial",
+      "type": "object"
+    },
     "SetNorth": {
       "additionalProperties": false,
       "properties": {
@@ -1100,6 +1833,98 @@
         "type"
       ],
       "title": "SetRoomType",
+      "type": "object"
+    },
+    "SetSite": {
+      "additionalProperties": false,
+      "description": "Where the house is, for daylight; None: the default site.",
+      "properties": {
+        "op": {
+          "const": "set_site",
+          "default": "set_site",
+          "type": "string"
+        },
+        "site": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Site"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "op",
+        "site"
+      ],
+      "title": "SetSite",
+      "type": "object"
+    },
+    "SetStyle": {
+      "additionalProperties": false,
+      "description": "Add a style to the scene, or replace the one with its id.",
+      "properties": {
+        "op": {
+          "const": "set_style",
+          "default": "set_style",
+          "type": "string"
+        },
+        "style": {
+          "$ref": "#/$defs/Style"
+        }
+      },
+      "required": [
+        "op",
+        "style"
+      ],
+      "title": "SetStyle",
+      "type": "object"
+    },
+    "SetSurfaceRole": {
+      "additionalProperties": false,
+      "description": "Give a surface another role (e.g. make a wall face the accent wall); None: its own.",
+      "properties": {
+        "op": {
+          "const": "set_surface_role",
+          "default": "set_surface_role",
+          "type": "string"
+        },
+        "surface": {
+          "type": "string"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "floor",
+                "walls",
+                "ceiling",
+                "accent_wall",
+                "wet_wall",
+                "skirting",
+                "door_frame",
+                "builtin_front",
+                "builtin_top",
+                "hardware",
+                "sanitaryware",
+                "textile"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "op",
+        "surface",
+        "role"
+      ],
+      "title": "SetSurfaceRole",
       "type": "object"
     },
     "SetWallKind": {
@@ -1179,17 +2004,207 @@
       "title": "Shape",
       "type": "object"
     },
-    "StyleSpec": {
+    "Site": {
       "additionalProperties": false,
+      "description": "Where the house is, for the sun.",
       "properties": {
-        "id": {
+        "latitude": {
+          "maximum": 90,
+          "minimum": -90,
+          "type": "number"
+        },
+        "longitude": {
+          "description": "Degrees east.",
+          "maximum": 180,
+          "minimum": -180,
+          "type": "number"
+        },
+        "timezone": {
+          "default": "UTC",
+          "description": "IANA, e.g. Europe/Vienna.",
           "type": "string"
         }
       },
       "required": [
-        "id"
+        "latitude",
+        "longitude",
+        "timezone"
+      ],
+      "title": "Site",
+      "type": "object"
+    },
+    "Style": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "roles": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Role -> material id.",
+          "propertyNames": {
+            "enum": [
+              "floor",
+              "walls",
+              "ceiling",
+              "accent_wall",
+              "wet_wall",
+              "skirting",
+              "door_frame",
+              "builtin_front",
+              "builtin_top",
+              "hardware",
+              "sanitaryware",
+              "textile"
+            ]
+          },
+          "type": "object"
+        },
+        "palette": {
+          "items": {
+            "description": "sRGB, #rrggbb.",
+            "pattern": "^#[0-9a-f]{6}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "spec": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StyleSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What it was mapped from, to edit."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "roles",
+        "palette",
+        "tags",
+        "spec"
+      ],
+      "title": "Style",
+      "type": "object"
+    },
+    "StyleSpec": {
+      "additionalProperties": false,
+      "description": "A look described from reference photos and text, before any material is chosen.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "palette": {
+          "description": "3-6 main colours, most used first.",
+          "items": {
+            "description": "sRGB, #rrggbb.",
+            "pattern": "^#[0-9a-f]{6}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "roles": {
+          "items": {
+            "$ref": "#/$defs/RoleSpec"
+          },
+          "type": "array"
+        },
+        "furniture": {
+          "description": "Furniture language: forms, woods, legs, fabrics.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "mood": {
+          "description": "Mood tags, e.g. calm, warm.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "lighting": {
+          "description": "Lighting hints, e.g. warm 2700K, indirect.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "palette",
+        "roles",
+        "furniture",
+        "mood",
+        "lighting"
       ],
       "title": "StyleSpec",
+      "type": "object"
+    },
+    "SwapObjectDesign": {
+      "additionalProperties": false,
+      "description": "Another design for the same object: a new asset in the same footprint and anchor, so it\nstays where it was on the plan. The height follows the new asset.",
+      "properties": {
+        "op": {
+          "const": "swap_object_design",
+          "default": "swap_object_design",
+          "type": "string"
+        },
+        "object_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "h": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "op",
+        "object_id",
+        "asset_id",
+        "category",
+        "h"
+      ],
+      "title": "SwapObjectDesign",
       "type": "object"
     },
     "Swing": {
@@ -1295,6 +2310,144 @@
         "status"
       ],
       "title": "UpdateAnnotation",
+      "type": "object"
+    },
+    "UpdateLight": {
+      "additionalProperties": false,
+      "description": "Change the given fields; fields left out stay as they are.",
+      "properties": {
+        "op": {
+          "const": "update_light",
+          "default": "update_light",
+          "type": "string"
+        },
+        "light_id": {
+          "type": "string"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "pendant",
+                "downlight",
+                "wall",
+                "floor_lamp",
+                "table_lamp",
+                "strip"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "anchor": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "room": "#/$defs/RoomAnchor",
+                  "wall": "#/$defs/WallAnchor"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/WallAnchor"
+                },
+                {
+                  "$ref": "#/$defs/RoomAnchor"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "height_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "colour_temp_k": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lumens": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "beam_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "length_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fixture_asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "op",
+        "light_id",
+        "kind",
+        "anchor",
+        "height_m",
+        "colour_temp_k",
+        "lumens",
+        "beam_deg",
+        "length_m",
+        "fixture_asset_id"
+      ],
+      "title": "UpdateLight",
       "type": "object"
     },
     "UpdateOpening": {
@@ -1440,17 +2593,27 @@
         "base_version": {
           "type": "integer"
         },
+        "views": {
+          "items": {
+            "$ref": "#/$defs/SavedView"
+          },
+          "type": "array"
+        },
         "ops": {
           "items": {
             "discriminator": {
               "mapping": {
                 "add_annotation": "#/$defs/AddAnnotation",
+                "add_light": "#/$defs/AddLight",
+                "add_material": "#/$defs/AddMaterial",
                 "add_opening": "#/$defs/AddOpening",
                 "add_room": "#/$defs/AddRoom",
                 "add_wall": "#/$defs/AddWall",
+                "apply_style": "#/$defs/ApplyStyle",
                 "move_object": "#/$defs/MoveObject",
                 "move_wall": "#/$defs/MoveWall",
                 "place_object": "#/$defs/PlaceObject",
+                "remove_light": "#/$defs/RemoveLight",
                 "remove_object": "#/$defs/RemoveObject",
                 "remove_opening": "#/$defs/RemoveOpening",
                 "remove_wall": "#/$defs/RemoveWall",
@@ -1458,10 +2621,16 @@
                 "resize_object": "#/$defs/ResizeObject",
                 "rotate_object": "#/$defs/RotateObject",
                 "scale_plan": "#/$defs/ScalePlan",
+                "set_material": "#/$defs/SetMaterial",
                 "set_north": "#/$defs/SetNorth",
                 "set_room_type": "#/$defs/SetRoomType",
+                "set_site": "#/$defs/SetSite",
+                "set_style": "#/$defs/SetStyle",
+                "set_surface_role": "#/$defs/SetSurfaceRole",
                 "set_wall_kind": "#/$defs/SetWallKind",
+                "swap_object_design": "#/$defs/SwapObjectDesign",
                 "update_annotation": "#/$defs/UpdateAnnotation",
+                "update_light": "#/$defs/UpdateLight",
                 "update_opening": "#/$defs/UpdateOpening"
               },
               "propertyName": "op"
@@ -1519,6 +2688,36 @@
                 "$ref": "#/$defs/RemoveObject"
               },
               {
+                "$ref": "#/$defs/SwapObjectDesign"
+              },
+              {
+                "$ref": "#/$defs/AddLight"
+              },
+              {
+                "$ref": "#/$defs/UpdateLight"
+              },
+              {
+                "$ref": "#/$defs/RemoveLight"
+              },
+              {
+                "$ref": "#/$defs/SetSite"
+              },
+              {
+                "$ref": "#/$defs/AddMaterial"
+              },
+              {
+                "$ref": "#/$defs/SetStyle"
+              },
+              {
+                "$ref": "#/$defs/SetMaterial"
+              },
+              {
+                "$ref": "#/$defs/SetSurfaceRole"
+              },
+              {
+                "$ref": "#/$defs/ApplyStyle"
+              },
+              {
                 "$ref": "#/$defs/AddAnnotation"
               },
               {
@@ -1533,6 +2732,7 @@
         "id",
         "name",
         "base_version",
+        "views",
         "ops"
       ],
       "title": "Variant",
@@ -1679,30 +2879,18 @@
     },
     "WallMesh": {
       "additionalProperties": false,
-      "description": "Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z).",
+      "description": "Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z). Clients get only\nthe key and fetch the mesh as GLB (GET .../walls/<key>.glb): the key is a hash of the\nwall's inputs, so an unchanged wall keeps its key, and its download, across edits.",
       "properties": {
         "wall_id": {
           "type": "string"
         },
-        "vertices": {
-          "description": "Flat x, y, z triples.",
-          "items": {
-            "type": "number"
-          },
-          "type": "array"
-        },
-        "faces": {
-          "description": "Flat vertex-index triples, CCW seen from outside.",
-          "items": {
-            "type": "integer"
-          },
-          "type": "array"
+        "key": {
+          "type": "string"
         }
       },
       "required": [
         "wall_id",
-        "vertices",
-        "faces"
+        "key"
       ],
       "title": "WallMesh",
       "type": "object"

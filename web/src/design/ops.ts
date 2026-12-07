@@ -53,6 +53,25 @@ export const updateOpening = (opening_id: string, change: Partial<typeof NO_CHAN
   ...change,
 });
 
+const LIGHT_UNCHANGED: Omit<Extract<Op, { op: "update_light" }>, "op" | "light_id"> = {
+  kind: null,
+  anchor: null,
+  height_m: null,
+  colour_temp_k: null,
+  lumens: null,
+  beam_deg: null,
+  length_m: null,
+  fixture_asset_id: null,
+};
+
+/** Change some of a light's fields; the rest stay. */
+export const updateLight = (light_id: string, change: Partial<typeof LIGHT_UNCHANGED>): Op => ({
+  op: "update_light",
+  light_id,
+  ...LIGHT_UNCHANGED,
+  ...change,
+});
+
 export const moveObject = (object_id: string, anchor: WallAnchor | RoomAnchor): Op => ({
   op: "move_object",
   object_id,
@@ -64,5 +83,6 @@ export function removeOp(kind: string, id: string): Op | null {
   if (kind === "wall") return { op: "remove_wall", wall_id: id };
   if (kind === "opening") return { op: "remove_opening", opening_id: id };
   if (kind === "object") return { op: "remove_object", object_id: id };
+  if (kind === "light") return { op: "remove_light", light_id: id };
   return null;
 }

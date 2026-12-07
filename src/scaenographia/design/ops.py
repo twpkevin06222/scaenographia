@@ -8,6 +8,7 @@ openings with it).
 """
 
 import math
+import re
 from typing import Annotated, Literal, Protocol
 
 from pydantic import Field, ValidationError
@@ -18,15 +19,22 @@ from scaenographia.scene.models import (
     Anchor,
     Annotation,
     Dims,
+    Light,
+    LightKind,
+    Material,
     Model,
     Opening,
     OpeningType,
     Point2,
+    Positive,
+    Role,
     Room,
     RoomType,
     Scene,
     SceneObject,
     Side,
+    Site,
+    Style,
     Wall,
     WallAnchor,
     WallKind,
@@ -122,7 +130,7 @@ class ScalePlan(Model):
             r.seed = sc(r.seed)
         for a in s.annotations:
             a.position = sc(a.position)
-        for obj in s.objects:  # room anchors are fractions of the room: they follow
+        for obj in [*s.objects, *s.lights]:  # room anchors are fractions of the room
             if isinstance(obj.anchor, WallAnchor):
                 obj.anchor.offset_m *= k
 
@@ -297,6 +305,177 @@ class RemoveObject(Model):
         s.objects.remove(_get(s.objects, self.object_id, "object"))
 
 
+class SwapObjectDesign(Model):
+    """Another design for the same object: a new asset in the same footprint and anchor, so it
+    stays where it was on the plan. The height follows the new asset."""
+
+    op: Literal["swap_object_design"] = "swap_object_design"
+    object_id: str
+    asset_id: str
+    category: str | None = None
+    h: Positive | None = None
+
+    def apply(self, s: Scene) -> None:
+        o = _get(s.objects, self.object_id, "object")
+        o.asset_id = self.asset_id
+        o.category = self.category or o.category
+        if self.h is not None:
+            o.dims = o.dims.model_copy(update={"h": self.h})
+
+
+# Surface keys (see styling/surfaces.py); the id must name something in the scene.
+_SURFACE = re.compile(
+    r"^(?:wall:(?P<wall>[^:]+):[ab]|(?:floor|ceiling|skirting):(?P<room>[^:]+)"
+    r"|door_frame:(?P<opening>[^:]+)|object:(?P<object>[^:]+):[a-z_]+)$"
+)
+
+
+def _check_surface(s: Scene, key: str) -> None:
+    m = _SURFACE.match(key)
+    if not m:
+        raise OpError(f"bad surface key {key!r}")
+    groups = {
+        "wall": s.walls,
+        "room": s.rooms,
+        "opening": s.openings,
+        "object": s.objects,
+    }
+    for name, items in groups.items():
+        if m[name]:
+            _get(items, m[name], name)
+
+
+class AddLight(Model):
+    op: Literal["add_light"] = "add_light"
+    light: Light
+
+    def apply(self, s: Scene) -> None:
+        _new_id(s, self.light.id)
+        s.lights.append(self.light.model_copy(deep=True))
+
+
+class UpdateLight(Model):
+    """Change the given fields; fields left out stay as they are."""
+
+    op: Literal["update_light"] = "update_light"
+    light_id: str
+    kind: LightKind | None = None
+    anchor: Anchor | None = None
+    height_m: float | None = None
+    colour_temp_k: int | None = None
+    lumens: float | None = None
+    beam_deg: float | None = None
+    length_m: float | None = None
+    fixture_asset_id: str | None = None
+
+    def apply(self, s: Scene) -> None:
+        old = _get(s.lights, self.light_id, "light")
+        changes = self.model_dump(exclude={"op", "light_id"}, exclude_none=True)
+        try:
+            new = Light.model_validate(old.model_dump() | changes)
+        except ValidationError as e:
+            raise OpError(f"light {old.id}: {e}") from None
+        s.lights[s.lights.index(old)] = new
+
+
+class RemoveLight(Model):
+    op: Literal["remove_light"] = "remove_light"
+    light_id: str
+
+    def apply(self, s: Scene) -> None:
+        s.lights.remove(_get(s.lights, self.light_id, "light"))
+
+
+class SetSite(Model):
+    """Where the house is, for daylight; None: the default site."""
+
+    op: Literal["set_site"] = "set_site"
+    site: Site | None
+
+    def apply(self, s: Scene) -> None:
+        s.site = self.site.model_copy() if self.site else None
+
+
+class AddMaterial(Model):
+    """Add a material to the scene (an exact colour the mapper made); replaces one with its id."""
+
+    op: Literal["add_material"] = "add_material"
+    material: Material
+
+    def apply(self, s: Scene) -> None:
+        s.materials = [m for m in s.materials if m.id != self.material.id]
+        s.materials.append(self.material.model_copy(deep=True))
+
+
+class SetStyle(Model):
+    """Add a style to the scene, or replace the one with its id."""
+
+    op: Literal["set_style"] = "set_style"
+    style: Style
+
+    def apply(self, s: Scene) -> None:
+        s.styles = [x for x in s.styles if x.id != self.style.id]
+        s.styles.append(self.style.model_copy(deep=True))
+
+
+class SetMaterial(Model):
+    """Override one surface's material; None goes back to what the styles give it."""
+
+    op: Literal["set_material"] = "set_material"
+    surface: str
+    material_id: str | None
+
+    def apply(self, s: Scene) -> None:
+        _check_surface(s, self.surface)
+        if self.material_id is None:
+            s.surface_materials.pop(self.surface, None)
+        else:
+            s.surface_materials[self.surface] = self.material_id
+
+
+class SetSurfaceRole(Model):
+    """Give a surface another role (e.g. make a wall face the accent wall); None: its own."""
+
+    op: Literal["set_surface_role"] = "set_surface_role"
+    surface: str
+    role: Role | None
+
+    def apply(self, s: Scene) -> None:
+        _check_surface(s, self.surface)
+        if self.role is None:
+            s.surface_roles.pop(self.surface, None)
+        else:
+            s.surface_roles[self.surface] = self.role
+
+
+class ApplyStyle(Model):
+    """Use a style for the whole house, one room, or the surfaces of a region. None as the
+    style id removes it at that scope."""
+
+    op: Literal["apply_style"] = "apply_style"
+    style_id: str | None
+    scope: Literal["house", "room", "region"]
+    room_id: str | None = None
+    surfaces: list[str] = Field(default_factory=list)
+
+    def apply(self, s: Scene) -> None:
+        if self.scope == "house":
+            s.house_style = self.style_id
+        elif self.scope == "room":
+            if not self.room_id:
+                raise OpError("apply_style to a room needs room_id")
+            _get(s.rooms, self.room_id, "room").style_id = self.style_id
+        else:
+            if not self.surfaces:
+                raise OpError("apply_style to a region needs its surfaces")
+            for key in self.surfaces:
+                _check_surface(s, key)
+                if self.style_id is None:
+                    s.surface_styles.pop(key, None)
+                else:
+                    s.surface_styles[key] = self.style_id
+
+
 class AddAnnotation(Model):
     op: Literal["add_annotation"] = "add_annotation"
     annotation: Annotation
@@ -338,6 +517,16 @@ Op = Annotated[
     | RotateObject
     | ResizeObject
     | RemoveObject
+    | SwapObjectDesign
+    | AddLight
+    | UpdateLight
+    | RemoveLight
+    | SetSite
+    | AddMaterial
+    | SetStyle
+    | SetMaterial
+    | SetSurfaceRole
+    | ApplyStyle
     | AddAnnotation
     | UpdateAnnotation,
     Field(discriminator="op"),

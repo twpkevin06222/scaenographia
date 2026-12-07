@@ -10,12 +10,13 @@ import shutil
 import time
 import uuid
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from redis import Redis
@@ -26,6 +27,7 @@ from rq.job import Job, JobStatus
 from scaenographia import scene_store, variant_store
 from scaenographia.design.ops import Op, OpError
 from scaenographia.design.variants import (
+    SavedView,
     SceneDiff,
     Variant,
     as_built,
@@ -33,6 +35,7 @@ from scaenographia.design.variants import (
     replay,
     resolve,
 )
+from scaenographia.geometry import meshes
 from scaenographia.ichnographia.dxf import scene_to_dxf
 from scaenographia.objects.catalog import CatalogItem, load_catalog
 from scaenographia.objects.normalize import MODEL_EXTS
@@ -41,9 +44,14 @@ from scaenographia.placement.solver import PlacementError, apply_calls
 from scaenographia.prompting.region import SpatialPrompt
 from scaenographia.prompting.resolvers import RegionPlan, plan_prompt
 from scaenographia.scene.legacy import Project, Scene, to_design
+from scaenographia.scene.models import Material, Style, StyleSpec
 from scaenographia.scene.models import Scene as DesignScene
 from scaenographia.scene.resolved import ResolvedScene
 from scaenographia.storage import PROJECT_ID, SUBDIRS, data_root, project_dir
+from scaenographia.styling.daylight import Daylight, daylight
+from scaenographia.styling.library import load_materials, load_styles, materials_for
+from scaenographia.styling.mapper import MappedStyle, map_spec
+from scaenographia.styling.spec import describe_style
 from scaenographia.worker.stages import STAGES
 from scaenographia.worker.tasks import run_stage
 
@@ -217,6 +225,35 @@ def get_catalog() -> dict[str, CatalogItem]:
     """The furniture catalogue: curated entries plus this machine's (fetched, retrieved,
     generated, imported). Files are under /assets/."""
     return load_catalog()
+
+
+@app.get("/materials")
+def get_materials() -> dict[str, Material]:
+    """The material library: curated plain colours plus fetched PBR materials (/assets/...)."""
+    return load_materials()
+
+
+@app.get("/styles")
+def get_styles() -> dict[str, Style]:
+    return load_styles()
+
+
+class MapRequest(BaseModel):
+    spec: StyleSpec
+    # The scene's own materials join the library, so a mapped colour is not made twice.
+    project_id: str | None = None
+    variant_id: str | None = None
+
+
+@app.post("/styles/map")
+def map_style(body: MapRequest) -> MappedStyle:
+    """StyleSpec -> materials, deterministically (tag match + CIEDE2000); new exact colours
+    are returned for the caller to add with the style (add_material, set_style ops)."""
+    library = load_materials()
+    if body.project_id and body.variant_id:
+        root = existing_project(body.project_id)
+        library = materials_for(_resolve(root, _variant(root, body.variant_id)).scene)
+    return map_spec(body.spec, library)
 
 
 @app.get("/projects/{project_id}/references")
@@ -512,7 +549,7 @@ def duplicate_variant(
 ) -> Variant:
     v = _variant(root, variant_id)
     return variant_store.create(
-        root.name, body.name or f"{v.name} (copy)", v.base_version, v.ops
+        root.name, body.name or f"{v.name} (copy)", v.base_version, v.ops, v.views
     )
 
 
@@ -520,6 +557,36 @@ def duplicate_variant(
 def rename_variant(root: ProjectDir, variant_id: str, body: RenameBody) -> Variant:
     _variant(root, variant_id)
     return variant_store.rename(root.name, variant_id, body.name)
+
+
+@app.put("/projects/{project_id}/variants/{variant_id}/views")
+def set_views(
+    root: ProjectDir, variant_id: str, views: Annotated[list[SavedView], Body()]
+) -> Variant:
+    """Replace the variant's saved views (named cameras of the 3D view)."""
+    _variant(root, variant_id)
+    names = [v.name for v in views]
+    if len(set(names)) != len(names):
+        raise HTTPException(422, "view names must be unique")
+    return variant_store.set_views(root.name, variant_id, views)
+
+
+@app.get("/projects/{project_id}/variants/{variant_id}/walls/{key}.glb")
+def wall_glb(root: ProjectDir, variant_id: str, key: str) -> Response:
+    """One wall's mesh as GLB, by the key the resolved scene gives it. The key is a hash of
+    the wall's inputs, so the response never changes: browsers keep it."""
+    mesh = meshes.cached(key)
+    if mesh is None:  # evicted, or the server restarted: rebuild it from the variant
+        found = [
+            m for m in _resolve(root, _variant(root, variant_id)).meshes if m.key == key
+        ]
+        if not found:
+            raise HTTPException(404, "no such wall mesh in this variant")
+        mesh = found[0]
+    return Response(
+        meshes.to_glb(mesh), media_type="model/gltf-binary",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )  # fmt: skip
 
 
 @app.delete("/projects/{project_id}/variants/{variant_id}", status_code=204)
@@ -567,13 +634,9 @@ def redo_op(root: ProjectDir, variant_id: str) -> ResolvedScene:
     return _resolve(root, v)
 
 
-@app.post("/projects/{project_id}/region-prompt")
-def region_prompt(root: ProjectDir, body: SpatialPrompt) -> RegionPlan:
-    """Region + text + reference images -> candidate ops per tool call, for the editor to
-    preview (POST .../ops/preview) and the user to accept (POST .../ops). Saves nothing."""
-    resolved = _resolve(root, _variant(root, body.variant_id))
+def _reference_images(root: Path, ids: list[str]) -> list[Path]:
     images = []
-    for ref in body.reference_image_ids:
+    for ref in ids:
         if not PROJECT_ID.fullmatch(
             ref
         ):  # same uuid4-hex form; keeps the glob inside the folder
@@ -582,6 +645,32 @@ def region_prompt(root: ProjectDir, body: SpatialPrompt) -> RegionPlan:
         if not found:
             raise HTTPException(404, f"no reference image {ref}")
         images.append(found[0])
+    return images
+
+
+class StyleRequest(BaseModel):
+    reference_image_ids: list[str] = Field(min_length=1, max_length=8)
+    text: str = Field("", max_length=2000)
+
+
+@app.post("/projects/{project_id}/style-spec")
+def style_spec(root: ProjectDir, body: StyleRequest) -> StyleSpec:
+    """Reference photos (+ a brief) -> a StyleSpec, read by the local VLM. Map it with
+    POST /styles/map to see which materials it gets; nothing is saved."""
+    try:
+        return describe_style(
+            _reference_images(root, body.reference_image_ids), body.text
+        )
+    except LLMError as e:
+        raise HTTPException(503, str(e)) from None
+
+
+@app.post("/projects/{project_id}/region-prompt")
+def region_prompt(root: ProjectDir, body: SpatialPrompt) -> RegionPlan:
+    """Region + text + reference images -> candidate ops per tool call, for the editor to
+    preview (POST .../ops/preview) and the user to accept (POST .../ops). Saves nothing."""
+    resolved = _resolve(root, _variant(root, body.variant_id))
+    images = _reference_images(root, body.reference_image_ids)
     try:
         return plan_prompt(body, resolved, load_catalog(), images)
     except LLMError as e:
@@ -593,6 +682,18 @@ def region_prompt(root: ProjectDir, body: SpatialPrompt) -> RegionPlan:
 @app.get("/projects/{project_id}/variants/{variant_id}/resolved")
 def resolved_variant(root: ProjectDir, variant_id: str) -> ResolvedScene:
     return _resolve(root, _variant(root, variant_id))
+
+
+@app.get("/projects/{project_id}/variants/{variant_id}/daylight")
+def variant_daylight(
+    root: ProjectDir,
+    variant_id: str,
+    day: Annotated[date | None, Query(alias="date")] = None,
+) -> Daylight:
+    """The sun over one day (default today) at the scene's site, as plan directions, and the
+    presets' times. Without a site, a default one: set it with the set_site op."""
+    scene = _resolve(root, _variant(root, variant_id)).scene
+    return daylight(scene.site, day or date.today(), scene.north_deg)
 
 
 @app.get("/projects/{project_id}/variants/{variant_id}/export.dxf")

@@ -19,8 +19,13 @@ CACHE_SIZE = 4096
 _cache: OrderedDict[str, WallMesh] = OrderedDict()
 
 
+GLB_FORMAT = (
+    b"2"  # bump when to_glb's output changes: clients cache a key's GLB for good
+)
+
+
 def _key(wall: Wall, footprint: Polygon, openings: list[Opening]) -> str:
-    h = hashlib.sha256(footprint.wkb)
+    h = hashlib.sha256(GLB_FORMAT + footprint.wkb)
     h.update(wall.model_dump_json(exclude={"id", "kind"}).encode())
     for o in openings:
         h.update(
@@ -67,10 +72,60 @@ def wall_mesh(wall: Wall, footprint: Polygon, openings: list[Opening]) -> WallMe
     hit = _cache.get(key)
     if hit is None:
         vertices, faces = _build(wall, footprint, openings)
-        hit = WallMesh(wall_id=wall.id, vertices=vertices, faces=faces)
+        hit = WallMesh(
+            wall_id=wall.id, key=key, a=wall.a, b=wall.b, vertices=vertices, faces=faces
+        )
         _cache[key] = hit
         if len(_cache) > CACHE_SIZE:
             _cache.popitem(last=False)
     else:
         _cache.move_to_end(key)
     return hit.model_copy(update={"wall_id": wall.id})
+
+
+def cached(key: str) -> WallMesh | None:
+    return _cache.get(key)
+
+
+def to_glb(mesh: WallMesh) -> bytes:
+    """The mesh as binary glTF, y up, in three named parts: "a" and "b", the wall's two faces
+    (a: left of a->b), and "edge" (top, ends, reveals), so each face can take its own material.
+    UVs are metres (along the wall, up), so a texture repeats every Material.uv_scale_m.
+    Plan (x, y, z up) -> glTF (x, z, y) mirrors, so each triangle's winding is reversed."""
+    import trimesh
+    from trimesh.visual import TextureVisuals
+
+    v = np.asarray(mesh.vertices, dtype=np.float64).reshape(-1, 3)
+    f = np.asarray(mesh.faces, dtype=np.int64).reshape(-1, 3)
+    tri = v[f]  # (n, 3, 3), plan coordinates
+    normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    normal /= np.linalg.norm(normal, axis=1, keepdims=True) + 1e-12
+    (ax, ay), (bx, by) = mesh.a, mesh.b
+    u = np.array([bx - ax, by - ay, 0.0])
+    u /= np.linalg.norm(u) or 1.0
+    left = np.array([-u[1], u[0], 0.0])
+    side = normal @ left
+    rel = tri - np.array([ax, ay, 0.0])
+    along, across, up = rel @ u, rel @ left, rel[..., 2]
+    flat = np.abs(normal[:, 2]) > 0.5  # top or bottom
+    parts = {"a": side > 0.5, "b": side < -0.5}
+    parts["edge"] = ~(parts["a"] | parts["b"])
+    scene = trimesh.Scene()
+    for name, keep in parts.items():
+        if not keep.any():
+            continue
+        uv = np.stack([along, up], -1)  # faces: along the wall, up
+        ends = keep & ~flat & (np.abs(normal @ u) > 0.5)
+        uv[ends] = np.stack([across[ends], up[ends]], -1)
+        uv[flat & keep] = np.stack([along[flat & keep], across[flat & keep]], -1)
+        verts = tri[keep][:, ::-1].reshape(-1, 3)[
+            :, [0, 2, 1]
+        ]  # reversed winding, y up
+        part = trimesh.Trimesh(
+            verts, np.arange(len(verts)).reshape(-1, 3), process=False,
+            visual=TextureVisuals(uv=uv[keep][:, ::-1].reshape(-1, 2)),
+        )  # fmt: skip
+        scene.add_geometry(part, node_name=name, geom_name=name)
+    return scene.export(
+        file_type="glb", include_normals=True
+    )  # faces are unshared: flat

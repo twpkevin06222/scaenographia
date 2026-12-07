@@ -219,7 +219,7 @@
 .design .north {
   position: absolute;
   top: 10px;
-  right: 290px;
+  left: 10px; /* the plan's corner, in split view too */
   pointer-events: none;
 }
 .design .north path {
@@ -310,14 +310,16 @@
   box-sizing: border-box;
   font: inherit;
 }
-.design .prompt-panel .refs {
+.design .prompt-panel .refs,
+.design .style-panel .refs {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   margin: 4px 0;
   align-items: center;
 }
-.design .prompt-panel .refs img {
+.design .prompt-panel .refs img,
+.design .style-panel .refs img {
   width: 48px;
   height: 48px;
   object-fit: cover;
@@ -325,7 +327,8 @@
   opacity: 0.6;
   cursor: pointer;
 }
-.design .prompt-panel .refs img.attached {
+.design .prompt-panel .refs img.attached,
+.design .style-panel .refs img.attached {
   border-color: #2d6cdf;
   opacity: 1;
 }
@@ -435,4 +438,124 @@
 .reference-viewer label.button.disabled {
   opacity: 0.5;
   pointer-events: none;
+}
+
+/* 3D view of the resolved scene; side by side with the plan in split view */
+.view-3d {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  border-left: 1px solid #ccc;
+}
+.view-3d.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.view-3d .toolbar {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.design .style-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.design .style-panel h4 {
+  margin: 6px 0 0;
+}
+.design .style-panel .swatches,
+.design .style-panel .palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+.design .style-panel .swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #0003;
+  border-radius: 3px;
+  flex: none;
+}
+.design .style-panel .swatch.active {
+  outline: 2px solid #f0a030;
+}
+.design .style-panel .row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.design .style-panel .row select {
+  min-width: 0;
+  flex: 1;
+}
+.design .style-panel input[type="color"] {
+  width: 28px;
+  padding: 0;
+}
+
+/* lighting layer */
+.plan-canvas .layer-toggle {
+  color: #222;
+  position: absolute;
+  left: 56px;
+  bottom: 10px;
+  font-size: 12px;
+  background: #fffc;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.plan-canvas .light-legend {
+  color: #222;
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: #fffe;
+  border: 1px solid #0002;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.plan-canvas .light-legend > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lights .light {
+  fill: none;
+  stroke: #8a6a10;
+  stroke-width: 0.02;
+  cursor: pointer;
+}
+.lights .light .fill {
+  fill: currentColor;
+  stroke: #8a6a10;
+}
+.lights .light.selected {
+  stroke: #f0a030;
+  stroke-width: 0.04;
+}
+.design .inspector-panel .swatch-inline {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 6px;
+  border: 1px solid #0003;
+  vertical-align: middle;
+}
+.view-3d .toolbar .clock {
+  color: #222;
+  min-width: 6em;
+  font-variant-numeric: tabular-nums;
 }
