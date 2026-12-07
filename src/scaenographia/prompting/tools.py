@@ -6,7 +6,17 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from scaenographia.prompting.client import Tool
-from scaenographia.scene.models import Model, OpeningType, RoomType, WallKind
+from scaenographia.scene.models import (
+    Finish,
+    Hex,
+    MaterialKind,
+    Model,
+    OpeningType,
+    Role,
+    RoomType,
+    StyleSpec,
+    WallKind,
+)
 
 Position = Literal["start", "centre", "end"]
 PlanSide = Literal["top", "bottom", "left", "right"]
@@ -78,12 +88,35 @@ class FurnishZone(Model):
 
 
 class SetMaterial(Model):
-    surface: Literal["floor", "walls", "wet_wall", "ceiling", "builtin_front"]
-    material: str = Field(description="What the user asked for, in words.")
+    """A look for surfaces, described: the resolver picks the material, never the model."""
+
+    surfaces: Role | Literal["selected"] = Field(
+        description="'selected': the selected surfaces or objects; a role: every surface with "
+        "that role in the region's rooms (walls, floor, ...)."
+    )
+    kind: MaterialKind
+    colour: Hex = Field(description="The colour asked for or seen, as #rrggbb.")
+    finish: Finish
+    pattern: str | None = Field(
+        default=None, description="e.g. herringbone, plank, subway; null for plain."
+    )
 
 
 class ApplyStyle(Model):
-    style_id: str
+    scope: Literal["house", "room", "region"] = Field(
+        description="house: everywhere; room: the region's room; region: only the surfaces in it."
+    )
+    style: StyleSpec
+
+
+class SwapObjectDesign(Model):
+    reference_object_id: str = Field(
+        description="An attached reference image's id (an object was made from it)."
+    )
+    which: Literal["selected", "same_in_room"] = Field(
+        description="selected: the selected objects; same_in_room: also every object of the "
+        "same category in their rooms ('chairs like this')."
+    )
 
 
 TOOLS = [
@@ -111,14 +144,33 @@ TOOLS = [
         SetRoomTypeInRegion,
     ),
     Tool("furnish_zone", "Furnish the region for a purpose.", FurnishZone),
-    Tool("set_material", "Change the material of the region's surfaces.", SetMaterial),
-    Tool("apply_style", "Apply a style to the region's room.", ApplyStyle),
+    Tool(
+        "set_material",
+        "Change a colour or material: describe it (kind, colour, finish), never name a material.",
+        SetMaterial,
+    ),
+    Tool(
+        "apply_style",
+        "Restyle the house, a room or the region from the text and photos: describe the look "
+        "per role (floor, walls, ...) with colours; never name materials.",
+        ApplyStyle,
+    ),
+    Tool(
+        "swap_object_design",
+        "Give the selected furniture the design of an object made from a reference image, "
+        "keeping where it stands.",
+        SwapObjectDesign,
+    ),
 ]
 
 SYSTEM = """You edit a house plan by calling tools. The user drew a region on the plan; the region
 supplies the location, so you never give coordinates. Choose what to do there and its
 parameters. Call one tool per requested change, in order. Plan directions (top, bottom, left,
 right) are as drawn on the plan.
+Colours and materials: describe them (kind, colour as #rrggbb, finish, pattern); you never name
+a material. When the user clicked a surface or object ("this wall", "this chair"), use
+surfaces "selected". A look from attached photos is apply_style; furniture "like this" photo
+is swap_object_design with the photo's id.
 
 Furniture categories: {categories}.
 

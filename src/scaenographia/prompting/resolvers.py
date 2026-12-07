@@ -19,21 +19,30 @@ from scaenographia.design.ops import (
     PlaceObject,
     RemoveWall,
     SetRoomType,
+    SwapObjectDesign,
 )
 from scaenographia.geometry.walls import from_shape
 from scaenographia.objects.catalog import CatalogItem, categories, find_category
 from scaenographia.prompting.client import ToolCall, call_tools, user_message
 from scaenographia.prompting.context import house_summary, region_context
-from scaenographia.prompting.region import Region, SpatialPrompt, selection_region
+from scaenographia.prompting.region import (
+    Region,
+    SpatialPrompt,
+    selection_region,
+    surface_target,
+)
 from scaenographia.prompting.tools import (
     SYSTEM,
     TOOLS,
     AddOpeningInRegion,
     AddPartition,
+    ApplyStyle,
     PlaceObjectInRegion,
     Position,
+    SetMaterial,
     SetRoomTypeInRegion,
 )
+from scaenographia.prompting.tools import SwapObjectDesign as SwapTool
 from scaenographia.scene.models import (
     Dims,
     Model,
@@ -634,6 +643,47 @@ def place_object(
 # Dispatch --------------------------------------------------------------------------------
 
 
+def swap_object_design(
+    args: SwapTool,
+    r: ResolvedScene,
+    catalog: dict[str, CatalogItem],
+    selected: list[str],
+) -> list[Candidate]:
+    """The selected objects (and, for "same_in_room", every object of their category in their
+    rooms) get the reference object's asset: same anchor, same footprint, its height."""
+    asset_id, category, item = _catalog_item(
+        PlaceObjectInRegion(reference_object_id=args.reference_object_id, fit="exact"),
+        catalog,
+    )
+    objects = {o.id: o for o in r.scene.objects}
+    picked = [
+        objects[i]
+        for i in dict.fromkeys(surface_target(k) for k in selected)
+        if i in objects
+    ]
+    if not picked:
+        raise ResolveError(
+            "select the furniture to change first (click it in 2D or 3D)"
+        )
+    if args.which == "same_in_room":
+        kinds = {(o.category, o.anchor.room_id) for o in picked}
+        picked = [o for o in r.scene.objects if (o.category, o.anchor.room_id) in kinds]
+    ops: list[Op] = [
+        SwapObjectDesign(
+            object_id=o.id,
+            asset_id=asset_id or category,
+            category=category,
+            h=item.size[2],
+        )
+        for o in picked
+    ]
+    what = picked[0].category.replace("_", " ")
+    label = (
+        f"{len(ops)} {what}{'s' if len(ops) > 1 else ''} -> {asset_id}, same footprint"
+    )
+    return [Candidate(label=label, ops=ops)]
+
+
 def resolve_call(
     call: ToolCall,
     r: ResolvedScene,
@@ -652,13 +702,19 @@ def resolve_call(
         return set_room_type(a, r, region)
     if call.name == "remove_walls_in_region":
         return remove_walls(r, region, selected)
-    if call.name == "furnish_zone":
-        raise ResolveError(
-            "furnishing a zone is not available yet (prompt 14)"
-        )  # TODO(prompt 14)
+    if isinstance(a, SwapTool):
+        return swap_object_design(a, r, catalog, selected)
+    if isinstance(a, SetMaterial | ApplyStyle):
+        from scaenographia.styling import (
+            prompting,
+        )  # it builds on this module's Candidate
+
+        if isinstance(a, SetMaterial):
+            return prompting.set_material(a, r, region, selected)
+        return prompting.apply_style(a, r, region, selected)
     raise ResolveError(
-        "materials and styles are not available yet (prompt 12)"
-    )  # TODO(prompt 12)
+        "furnishing a zone is not available yet (prompt 14)"
+    )  # TODO(prompt 14)
 
 
 def plan_prompt(

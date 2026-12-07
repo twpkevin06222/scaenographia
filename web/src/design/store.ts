@@ -15,6 +15,9 @@ export type OpeningType = "door" | "sliding" | "pocket" | "window" | "archway";
 export type Selection = {
   kind: "wall" | "opening" | "room" | "object" | "issue" | "dimension";
   id: string;
+  /** The face clicked in 3D ("wall:w1:a", "floor:r1", "object:o1:body"); `id` stays its wall,
+   * room or object, which the plan highlights. */
+  surface?: string;
 } | null;
 
 type State = {

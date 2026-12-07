@@ -261,7 +261,8 @@
     "seed": [
      3.0,
      2.2
-    ]
+    ],
+    "style_id": null
    },
    {
     "id": "kitchen",
@@ -270,7 +271,8 @@
     "seed": [
      3.0,
      5.5
-    ]
+    ],
+    "style_id": null
    },
    {
     "id": "hall",
@@ -279,7 +281,8 @@
     "seed": [
      6.6,
      3.5
-    ]
+    ],
+    "style_id": null
    },
    {
     "id": "bed2",
@@ -288,7 +291,8 @@
     "seed": [
      8.6,
      1.75
-    ]
+    ],
+    "style_id": null
    },
    {
     "id": "bath",
@@ -297,7 +301,8 @@
     "seed": [
      8.6,
      4.1
-    ]
+    ],
+    "style_id": null
    },
    {
     "id": "bed1",
@@ -306,7 +311,8 @@
     "seed": [
      8.6,
      5.85
-    ]
+    ],
+    "style_id": null
    }
   ],
   "objects": [
@@ -402,6 +408,10 @@
   ],
   "materials": [],
   "styles": [],
+  "house_style": null,
+  "surface_materials": {},
+  "surface_styles": {},
+  "surface_roles": {},
   "lights": [],
   "version": 1
  },
@@ -1906,40 +1916,433 @@
  "meshes": [
   {
    "wall_id": "e1",
-   "key": "f7f6304b2895e5e160276780d4180c74ee69e01b32b626e23c77fb2751c5c3f5"
+   "key": "efc6ef5c145ee5846956f4383891c97b928a6187cce8a3d1604890c5f19a65fa"
   },
   {
    "wall_id": "e2",
-   "key": "e42688205a8f10bffb3ef878cbc3a301ba7c3c463b67cc89abf4bf39278c3a61"
+   "key": "b7d2b65a8a13c1e9b892be2e46434a1909a0da7f6c43344786d876d96ec02b57"
   },
   {
    "wall_id": "e3",
-   "key": "b2f30b37237ca8e2b40d952480d1045299b476511ac92ec6c70dffa5fe00115b"
+   "key": "b1cddf24b99144d3882a268e0b7c94647d1917177585e91c11bb43baa6520442"
   },
   {
    "wall_id": "e4",
-   "key": "fba8b7da5f6684ae6baef18a6250fbb9643b84eeac31387267fee00dda5e9f60"
+   "key": "011548603180efa61f18984185a0612e3f935c04b84620fad6569bd1dc6aabb2"
   },
   {
    "wall_id": "s1",
-   "key": "d027bfa096556523fc029c2b9cba610ee7f7ecc76d36360ed763d1ade3dc3bfb"
+   "key": "95b0dd59b4b10ff38bc848f759ffb00d8e48d3cd050edef0eb55d697faa31453"
   },
   {
    "wall_id": "p1",
-   "key": "78d59ed52a90a2183490d2c458fcebd2b1f982e8ae2ae5dae0565ce053110526"
+   "key": "23f6654e884eb43ce05c362fc80baf53cc9e0c06cf085c094237ef2bf3b60c33"
   },
   {
    "wall_id": "p2",
-   "key": "3371b8569f10dc65e3e793f06d0bc353358a3adc5312936e01933a0e0dc79ae2"
+   "key": "4a4222c3a8c10ce3d429047a389ac80a73f93f3e468c90ea42e5d2093b6533f6"
   },
   {
    "wall_id": "p3",
-   "key": "662d7f4a873cbbb364761e75dd55db6855d97026811d88421f8bbe45413ab82c"
+   "key": "44d4138978fb81f6ed97bac05320c7d15d289108014b462d9172eadbdd5b0787"
   },
   {
    "wall_id": "p4",
-   "key": "fd27099ceb5fd055dfc0de8386fb7b3ba3b454fa0fbcaa8dfaa80c0bc8747641"
+   "key": "fa46ba8d2c685fe17790436b8fae2d9a21637427431f3c9af805da13cf20257b"
   }
  ],
+ "surfaces": {
+  "floor:living": {
+   "role": "floor",
+   "room_id": "living",
+   "material_id": "wood-oak",
+   "source": "default"
+  },
+  "ceiling:living": {
+   "role": "ceiling",
+   "room_id": "living",
+   "material_id": "paint-ceiling",
+   "source": "default"
+  },
+  "skirting:living": {
+   "role": "skirting",
+   "room_id": "living",
+   "material_id": "satin-white",
+   "source": "default"
+  },
+  "floor:kitchen": {
+   "role": "floor",
+   "room_id": "kitchen",
+   "material_id": "wood-oak",
+   "source": "default"
+  },
+  "ceiling:kitchen": {
+   "role": "ceiling",
+   "room_id": "kitchen",
+   "material_id": "paint-ceiling",
+   "source": "default"
+  },
+  "skirting:kitchen": {
+   "role": "skirting",
+   "room_id": "kitchen",
+   "material_id": "satin-white",
+   "source": "default"
+  },
+  "floor:hall": {
+   "role": "floor",
+   "room_id": "hall",
+   "material_id": "wood-oak",
+   "source": "default"
+  },
+  "ceiling:hall": {
+   "role": "ceiling",
+   "room_id": "hall",
+   "material_id": "paint-ceiling",
+   "source": "default"
+  },
+  "skirting:hall": {
+   "role": "skirting",
+   "room_id": "hall",
+   "material_id": "satin-white",
+   "source": "default"
+  },
+  "floor:bed2": {
+   "role": "floor",
+   "room_id": "bed2",
+   "material_id": "wood-oak",
+   "source": "default"
+  },
+  "ceiling:bed2": {
+   "role": "ceiling",
+   "room_id": "bed2",
+   "material_id": "paint-ceiling",
+   "source": "default"
+  },
+  "skirting:bed2": {
+   "role": "skirting",
+   "room_id": "bed2",
+   "material_id": "satin-white",
+   "source": "default"
+  },
+  "floor:bath": {
+   "role": "floor",
+   "room_id": "bath",
+   "material_id": "wood-oak",
+   "source": "default"
+  },
+  "ceiling:bath": {
+   "role": "ceiling",
+   "room_id": "bath",
+   "material_id": "paint-ceiling",
+   "source": "default"
+  },
+  "skirting:bath": {
+   "role": "skirting",
+   "room_id": "bath",
+   "material_id": "satin-white",
+   "source": "default"
+  },
+  "floor:bed1": {
+   "role": "floor",
+   "room_id": "bed1",
+   "material_id": "wood-oak",
+   "source": "default"
+  },
+  "ceiling:bed1": {
+   "role": "ceiling",
+   "room_id": "bed1",
+   "material_id": "paint-ceiling",
+   "source": "default"
+  },
+  "skirting:bed1": {
+   "role": "skirting",
+   "room_id": "bed1",
+   "material_id": "satin-white",
+   "source": "default"
+  },
+  "wall:e1:a": {
+   "role": "walls",
+   "room_id": "living",
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:e1:b": {
+   "role": "walls",
+   "room_id": null,
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:e2:a": {
+   "role": "walls",
+   "room_id": "bed2",
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:e2:b": {
+   "role": "walls",
+   "room_id": null,
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:e3:a": {
+   "role": "walls",
+   "room_id": "kitchen",
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:e3:b": {
+   "role": "walls",
+   "room_id": null,
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:e4:a": {
+   "role": "walls",
+   "room_id": "living",
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:e4:b": {
+   "role": "walls",
+   "room_id": null,
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:s1:a": {
+   "role": "walls",
+   "room_id": "living",
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:s1:b": {
+   "role": "walls",
+   "room_id": "hall",
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:p1:a": {
+   "role": "wet_wall",
+   "room_id": "bath",
+   "material_id": "tile-white",
+   "source": "default"
+  },
+  "wall:p1:b": {
+   "role": "walls",
+   "room_id": "bed2",
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:p2:a": {
+   "role": "walls",
+   "room_id": "bed1",
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:p2:b": {
+   "role": "wet_wall",
+   "room_id": "bath",
+   "material_id": "tile-white",
+   "source": "default"
+  },
+  "wall:p3:a": {
+   "role": "walls",
+   "room_id": "kitchen",
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:p3:b": {
+   "role": "walls",
+   "room_id": "living",
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:p4:a": {
+   "role": "walls",
+   "room_id": "hall",
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "wall:p4:b": {
+   "role": "walls",
+   "room_id": "bed2",
+   "material_id": "paint-white",
+   "source": "default"
+  },
+  "door_frame:d_entry": {
+   "role": "door_frame",
+   "room_id": "living",
+   "material_id": "satin-white",
+   "source": "default"
+  },
+  "door_frame:d_hall": {
+   "role": "door_frame",
+   "room_id": "living",
+   "material_id": "satin-white",
+   "source": "default"
+  },
+  "door_frame:d_bed2": {
+   "role": "door_frame",
+   "room_id": "hall",
+   "material_id": "satin-white",
+   "source": "default"
+  },
+  "door_frame:d_bath": {
+   "role": "door_frame",
+   "room_id": "hall",
+   "material_id": "satin-white",
+   "source": "default"
+  },
+  "door_frame:d_bed1": {
+   "role": "door_frame",
+   "room_id": "hall",
+   "material_id": "satin-white",
+   "source": "default"
+  },
+  "object:sofa:body": {
+   "role": "textile",
+   "room_id": "living",
+   "material_id": null,
+   "source": "none"
+  },
+  "object:table:body": {
+   "role": null,
+   "room_id": "kitchen",
+   "material_id": null,
+   "source": "none"
+  },
+  "object:bed_1:body": {
+   "role": null,
+   "room_id": "bed1",
+   "material_id": null,
+   "source": "none"
+  },
+  "object:bed_2:body": {
+   "role": null,
+   "room_id": "bed2",
+   "material_id": null,
+   "source": "none"
+  }
+ },
+ "materials": {
+  "wood-oak": {
+   "id": "wood-oak",
+   "name": "Oak (colour)",
+   "kind": "color",
+   "base_color": "#b8915f",
+   "maps": {
+    "base_color": null,
+    "normal": null,
+    "roughness": null,
+    "metalness": null,
+    "ao": null
+   },
+   "roughness": 0.6,
+   "metalness": 0.0,
+   "uv_scale_m": 1.0,
+   "tags": [
+    "wood",
+    "oak",
+    "floor",
+    "plank"
+   ],
+   "licence": "CC0 (plain colour)",
+   "source": "curated"
+  },
+  "paint-ceiling": {
+   "id": "paint-ceiling",
+   "name": "Ceiling white",
+   "kind": "color",
+   "base_color": "#f7f7f5",
+   "maps": {
+    "base_color": null,
+    "normal": null,
+    "roughness": null,
+    "metalness": null,
+    "ao": null
+   },
+   "roughness": 0.85,
+   "metalness": 0.0,
+   "uv_scale_m": 1.0,
+   "tags": [
+    "paint",
+    "plaster",
+    "white",
+    "matte"
+   ],
+   "licence": "CC0 (plain colour)",
+   "source": "curated"
+  },
+  "satin-white": {
+   "id": "satin-white",
+   "name": "White satin trim",
+   "kind": "color",
+   "base_color": "#f0efea",
+   "maps": {
+    "base_color": null,
+    "normal": null,
+    "roughness": null,
+    "metalness": null,
+    "ao": null
+   },
+   "roughness": 0.45,
+   "metalness": 0.0,
+   "uv_scale_m": 1.0,
+   "tags": [
+    "paint",
+    "white",
+    "satin"
+   ],
+   "licence": "CC0 (plain colour)",
+   "source": "curated"
+  },
+  "paint-white": {
+   "id": "paint-white",
+   "name": "White paint",
+   "kind": "color",
+   "base_color": "#f2f0eb",
+   "maps": {
+    "base_color": null,
+    "normal": null,
+    "roughness": null,
+    "metalness": null,
+    "ao": null
+   },
+   "roughness": 0.85,
+   "metalness": 0.0,
+   "uv_scale_m": 1.0,
+   "tags": [
+    "paint",
+    "plaster",
+    "white",
+    "matte"
+   ],
+   "licence": "CC0 (plain colour)",
+   "source": "curated"
+  },
+  "tile-white": {
+   "id": "tile-white",
+   "name": "White ceramic tile (colour)",
+   "kind": "color",
+   "base_color": "#eeeeec",
+   "maps": {
+    "base_color": null,
+    "normal": null,
+    "roughness": null,
+    "metalness": null,
+    "ao": null
+   },
+   "roughness": 0.2,
+   "metalness": 0.0,
+   "uv_scale_m": 1.0,
+   "tags": [
+    "tile",
+    "ceramic",
+    "white",
+    "gloss"
+   ],
+   "licence": "CC0 (plain colour)",
+   "source": "curated"
+  }
+ },
  "warnings": []
 }

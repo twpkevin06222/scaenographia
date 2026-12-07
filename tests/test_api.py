@@ -411,3 +411,60 @@ def test_meta_keeps_underlay_and_dimensions(client, project):
         ).status_code
         == 422
     )
+
+
+def test_material_and_style_libraries(client):
+    mats = client.get("/materials").json()
+    assert mats["paint-white"]["kind"] == "color"
+    assert {"default", "japandi", "industrial"} <= set(client.get("/styles").json())
+
+
+def test_style_from_photos_then_mapped_then_applied(
+    client, project, variant, monkeypatch
+):
+    from scaenographia.api import main
+    from scaenographia.scene.models import StyleSpec
+
+    spec = StyleSpec(name="Warm", palette=["#c27a5a"], furniture=[], mood=["warm"], lighting=[],
+                     roles=[{"role": "walls", "kind": "paint", "colour": "#c27a5a", "finish": "matte"}])  # fmt: skip
+    seen = {}
+    monkeypatch.setattr(
+        main,
+        "describe_style",
+        lambda images, text: seen.update(n=len(images), text=text) or spec,
+    )
+    ref = client.post(
+        f"/projects/{project}/references", files={"file": ("a.jpg", b"img")}
+    ).json()["id"]
+    r = client.post(
+        f"/projects/{project}/style-spec",
+        json={"reference_image_ids": [ref], "text": "warm"},
+    )
+    assert (
+        r.status_code == 200
+        and r.json()["name"] == "Warm"
+        and seen == {"n": 1, "text": "warm"}
+    )
+    assert (
+        client.post(
+            f"/projects/{project}/style-spec", json={"reference_image_ids": ["0" * 32]}
+        ).status_code
+        == 404
+    )
+
+    mapped = client.post(
+        "/styles/map",
+        json={"spec": r.json(), "project_id": project, "variant_id": variant},
+    ).json()
+    style = mapped["style"]
+    ops = [{"op": "add_material", "material": m} for m in mapped["new_materials"]]
+    ops += [
+        {"op": "set_style", "style": style},
+        {"op": "apply_style", "style_id": style["id"], "scope": "house"},
+    ]
+    res = client.post(f"/projects/{project}/variants/{variant}/ops", json=ops).json()
+    walls = res["surfaces"]["wall:p3:b"]
+    assert (
+        walls["source"] == "house" and walls["material_id"] == style["roles"]["walls"]
+    )
+    assert walls["material_id"] in res["materials"]

@@ -4,14 +4,19 @@ import { z } from "zod";
 import type {
   DerivedRoom,
   Issue,
+  Material,
   Opening,
   OpeningGeometry,
   ResolvedScene,
+  ResolvedSurface,
+  RoleSpec,
   Room,
   SavedView,
   Scene,
   SceneObject,
   Shape,
+  Style,
+  StyleSpec,
   Variant,
   Wall,
   WallGeometry,
@@ -77,7 +82,98 @@ const room = z.object({
   label: z.string(),
   type: z.enum(ROOM_TYPES),
   seed: point,
+  style_id: z.string().nullable(),
 }) satisfies z.ZodType<Room>;
+
+export const ROLES = [
+  "floor",
+  "walls",
+  "ceiling",
+  "accent_wall",
+  "wet_wall",
+  "skirting",
+  "door_frame",
+  "builtin_front",
+  "builtin_top",
+  "hardware",
+  "sanitaryware",
+  "textile",
+] as const;
+export const MATERIAL_KINDS = [
+  "wood",
+  "tile",
+  "stone",
+  "concrete",
+  "plaster",
+  "paint",
+  "fabric",
+  "leather",
+  "metal",
+  "ceramic",
+  "glass",
+] as const;
+export const FINISHES = ["matte", "satin", "gloss", "textured"] as const;
+
+const nullableString = z.string().nullable();
+export const materialSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.enum(["pbr", "color", "baked"]),
+  base_color: z.string(),
+  maps: z.object({
+    base_color: nullableString,
+    normal: nullableString,
+    roughness: nullableString,
+    metalness: nullableString,
+    ao: nullableString,
+  }),
+  roughness: z.number(),
+  metalness: z.number(),
+  uv_scale_m: z.number(),
+  tags: z.array(z.string()),
+  licence: z.string(),
+  source: z.string(),
+}) satisfies z.ZodType<Material>;
+
+const roleSpec = z.object({
+  role: z.enum(ROLES),
+  kind: z.enum(MATERIAL_KINDS),
+  colour: z.string(),
+  finish: z.enum(FINISHES),
+  pattern: nullableString,
+}) satisfies z.ZodType<RoleSpec>;
+
+export const styleSpecSchema = z.object({
+  name: z.string(),
+  palette: z.array(z.string()),
+  roles: z.array(roleSpec),
+  furniture: z.array(z.string()),
+  mood: z.array(z.string()),
+  lighting: z.array(z.string()),
+}) satisfies z.ZodType<StyleSpec>;
+
+export const styleSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  roles: z.record(z.string(), z.string()),
+  palette: z.array(z.string()),
+  tags: z.array(z.string()),
+  spec: styleSpecSchema.nullable(),
+}) satisfies z.ZodType<Style>;
+
+export const mappedStyleSchema = z.object({
+  style: styleSchema,
+  new_materials: z.array(materialSchema),
+  choices: z.array(z.object({ role: z.string(), material_id: z.string(), delta_e: z.number(), exact: z.boolean() })),
+});
+export type MappedStyle = z.infer<typeof mappedStyleSchema>;
+
+const surfaceSchema = z.object({
+  role: z.enum(ROLES).nullable(),
+  room_id: nullableString,
+  material_id: nullableString,
+  source: z.enum(["override", "surface_style", "room", "house", "default", "none"]),
+}) satisfies z.ZodType<ResolvedSurface>;
 
 const sceneObject = z.object({
   id: z.string(),
@@ -111,13 +207,17 @@ export const sceneSchema = z.object({
   annotations: z.array(
     z.object({ id: z.string(), position: point, text: z.string(), status: z.enum(["open", "resolved"]) }),
   ),
-  materials: z.array(withId),
-  styles: z.array(withId),
+  materials: z.array(materialSchema),
+  styles: z.array(styleSchema),
+  house_style: nullableString,
+  surface_materials: z.record(z.string(), z.string()),
+  surface_styles: z.record(z.string(), z.string()),
+  surface_roles: z.record(z.string(), z.enum(ROLES)),
   lights: z.array(withId),
   version: z.number(),
 }) satisfies z.ZodType<Scene>;
 
-const derivedRoom = room.extend({
+const derivedRoom = room.omit({ style_id: true }).extend({
   polygon: shape.nullable(),
   area: z.number(),
   wall_ids: z.array(z.string()),
@@ -154,6 +254,8 @@ const issue = z.object({
     "anchor_room_missing",
     "anchor_off_wall",
     "opening_off_wall",
+    "material_missing",
+    "style_missing",
   ]),
   severity: z.enum(["warning", "error"]),
   message: z.string(),
@@ -170,6 +272,8 @@ export const resolvedSchema = z.object({
   openings: z.array(openingGeometry),
   meshes: z.array(z.object({ wall_id: z.string(), key: z.string() })),
   warnings: z.array(issue),
+  surfaces: z.record(z.string(), surfaceSchema),
+  materials: z.record(z.string(), materialSchema),
 }) satisfies z.ZodType<ResolvedScene>;
 
 /** A variant as the editor lists it; its ops are only counted, so they are not parsed. */

@@ -9,7 +9,7 @@ import math
 from collections import Counter
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 Point2 = tuple[float, float]
 Positive = Annotated[float, Field(gt=0)]
@@ -34,6 +34,18 @@ RoomType = Literal[
     "other",
 ]
 Side = Literal["left", "right"]
+# What a surface is for; styles assign a material per role (see styling/surfaces.py for how
+# each surface key gets its role).
+Role = Literal[
+    "floor", "walls", "ceiling", "accent_wall", "wet_wall", "skirting", "door_frame",
+    "builtin_front", "builtin_top", "hardware", "sanitaryware", "textile",
+]  # fmt: skip
+ROLES: tuple[Role, ...] = Role.__args__  # type: ignore[attr-defined]
+Hex = Annotated[
+    str,
+    BeforeValidator(lambda v: v.strip().lower() if isinstance(v, str) else v),
+    Field(pattern=r"^#[0-9a-f]{6}$", description="sRGB, #rrggbb."),
+]
 
 
 class Model(BaseModel):
@@ -100,6 +112,9 @@ class Room(Model):
     label: str
     type: RoomType = "other"
     seed: Point2
+    style_id: str | None = Field(
+        default=None, description="Overrides the house style here."
+    )
 
 
 class WallAnchor(Model):
@@ -160,13 +175,82 @@ class Annotation(Model):
     status: Literal["open", "resolved"] = "open"
 
 
-# Placeholders: later prompts give these their fields.
+class MaterialMaps(Model):
+    """Texture paths relative to the repo (assets/...), glTF conventions (normal map: OpenGL)."""
+
+    base_color: str | None = None
+    normal: str | None = None
+    roughness: str | None = None
+    metalness: str | None = None
+    ao: str | None = None
+
+
 class Material(Model):
+    """pbr: textured, its base_color the texture's mean (what colour matching uses); color: a
+    plain colour; baked: textures with lighting baked in (renders, projections)."""
+
     id: str
+    name: str
+    kind: Literal["pbr", "color", "baked"]
+    base_color: Hex
+    maps: MaterialMaps = Field(default_factory=MaterialMaps)
+    roughness: float = Field(0.8, ge=0, le=1)
+    metalness: float = Field(0.0, ge=0, le=1)
+    uv_scale_m: float = Field(
+        default=1.0, gt=0, description="Metres one texture repeat covers."
+    )
+    tags: list[str] = Field(default_factory=list)
+    licence: str
+    source: str
+
+
+MaterialKind = Literal[
+    "wood", "tile", "stone", "concrete", "plaster", "paint", "fabric", "leather", "metal",
+    "ceramic", "glass",
+]  # fmt: skip
+Finish = Literal["matte", "satin", "gloss", "textured"]
+
+
+class RoleSpec(Model):
+    """What a role should look like, in words a VLM can give: never a material id."""
+
+    role: Role
+    kind: MaterialKind
+    colour: Hex
+    finish: Finish = "matte"
+    pattern: str | None = Field(
+        None,
+        description="e.g. herringbone, plank, subway, hex, terrazzo; null for plain.",
+    )
 
 
 class StyleSpec(Model):
+    """A look described from reference photos and text, before any material is chosen."""
+
+    name: str
+    palette: list[Hex] = Field(description="3-6 main colours, most used first.")
+    roles: list[RoleSpec]
+    furniture: list[str] = Field(
+        default_factory=list,
+        description="Furniture language: forms, woods, legs, fabrics.",
+    )
+    mood: list[str] = Field(
+        default_factory=list, description="Mood tags, e.g. calm, warm."
+    )
+    lighting: list[str] = Field(
+        default_factory=list, description="Lighting hints, e.g. warm 2700K, indirect."
+    )
+
+
+class Style(Model):
     id: str
+    name: str
+    roles: dict[Role, str] = Field(description="Role -> material id.")
+    palette: list[Hex] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+    spec: StyleSpec | None = Field(
+        None, description="What it was mapped from, to edit."
+    )
 
 
 class Light(Model):
@@ -182,7 +266,19 @@ class Scene(Model):
     objects: list[SceneObject] = Field(default_factory=list)
     annotations: list[Annotation] = Field(default_factory=list)
     materials: list[Material] = Field(default_factory=list)
-    styles: list[StyleSpec] = Field(default_factory=list)
+    styles: list[Style] = Field(default_factory=list)
+    house_style: str | None = None
+    surface_materials: dict[str, str] = Field(
+        default_factory=dict,
+        description="Surface key -> material id: overrides any style.",
+    )
+    surface_styles: dict[str, str] = Field(
+        default_factory=dict,
+        description="Surface key -> style id, from a style applied to a region.",
+    )
+    surface_roles: dict[str, Role] = Field(
+        default_factory=dict, description="Surface key -> role, e.g. an accent wall."
+    )
     lights: list[Light] = Field(default_factory=list)
     version: int = 1
 

@@ -10,6 +10,7 @@ import { API } from "../api";
 import { EYE_HEIGHT, Fallback, WalkMovement } from "../components/three";
 import type { DerivedRoom, Pose, ResolvedScene, SavedView, SceneObject } from "../types/scene";
 import { itemFor, wallGlbUrl, type CatalogItem } from "./api";
+import { surfaceMaterial, threeMaterial } from "./materials";
 import { useDesign } from "./store";
 
 type Mode = "orbit" | "walk" | "dollhouse";
@@ -38,21 +39,47 @@ function stop(e: ThreeEvent<MouseEvent>, then: () => void) {
   then();
 }
 
-function Wall({ url, selected, onSelect }: { url: string; selected: boolean; onSelect: () => void }) {
+type Face = "a" | "b" | "edge";
+const FACES: Face[] = ["a", "b", "edge"];
+const WALL_COLOUR = "#ece8e0";
+const highlight = new THREE.MeshStandardMaterial({ color: SELECTED, side: THREE.DoubleSide });
+
+/** A wall's GLB: faces "a" (left of a->b) and "b" each take their surface's material; "edge"
+ * (top, ends, reveals) stays plain. Clicking a face selects that surface. */
+function Wall(props: {
+  url: string;
+  materials: Partial<Record<Face, THREE.Material>>;
+  selected: Face | "all" | null;
+  onSelect: (face: Face) => void;
+}) {
+  const { url, materials, selected, onSelect } = props;
   const { scene } = useGLTF(url, false); // no Draco: its decoder would come from a CDN
-  const geometry = useMemo(() => {
-    const found: THREE.BufferGeometry[] = [];
+  const parts = useMemo(() => {
+    const found: { face: Face; geometry: THREE.BufferGeometry }[] = [];
     scene.traverse((o) => {
       const g: unknown = o instanceof THREE.Mesh ? o.geometry : null; // three types Mesh geometry as any
-      if (g instanceof THREE.BufferGeometry) found.push(g as THREE.BufferGeometry);
+      const face = FACES.find((f) => f === o.name);
+      if (face && g instanceof THREE.BufferGeometry) found.push({ face, geometry: g as THREE.BufferGeometry });
     });
-    return found[0];
+    return found;
   }, [scene]);
-  if (!geometry) return null;
   return (
-    <mesh geometry={geometry} castShadow receiveShadow onClick={(e) => stop(e, onSelect)}>
-      <meshStandardMaterial color={selected ? SELECTED : "#ece8e0"} />
-    </mesh>
+    <>
+      {parts.map(({ face, geometry }) => (
+        <mesh
+          key={face}
+          geometry={geometry}
+          castShadow
+          receiveShadow
+          material={
+            selected === "all" || selected === face
+              ? highlight
+              : (materials[face] ?? threeMaterial(undefined, WALL_COLOUR))
+          }
+          onClick={(e) => stop(e, () => onSelect(face))}
+        />
+      ))}
+    </>
   );
 }
 
@@ -60,13 +87,13 @@ function Wall({ url, selected, onSelect }: { url: string; selected: boolean; onS
 function Slab({
   room,
   height,
-  colour,
+  material,
   onSelect,
 }: {
   room: DerivedRoom;
   height: number;
-  colour: string;
-  onSelect?: () => void;
+  material: THREE.Material;
+  onSelect: () => void;
 }) {
   const geometry = useMemo(() => {
     if (!room.polygon) return null;
@@ -79,16 +106,13 @@ function Slab({
   }, [room.polygon, height]);
   useEffect(() => () => geometry?.dispose(), [geometry]);
   if (!geometry) return null;
-  return (
-    <mesh geometry={geometry} receiveShadow onClick={onSelect && ((e) => stop(e, onSelect))}>
-      <meshStandardMaterial color={colour} side={THREE.DoubleSide} />
-    </mesh>
-  );
+  return <mesh geometry={geometry} material={material} receiveShadow onClick={(e) => stop(e, onSelect)} />;
 }
 
 /** A catalogue model stretched to the object's box (w along x, h up, d along z), bottom centre at
  * the origin, front +z: the plan symbol's convention, so it matches the footprint on the plan. */
-function Model({ url, w, d, h }: { url: string; w: number; d: number; h: number }) {
+function Model(props: { url: string; w: number; d: number; h: number; material?: THREE.Material }) {
+  const { url, w, d, h, material } = props;
   const { scene } = useGLTF(url, false);
   const fitted = useMemo(() => {
     const model = scene.clone();
@@ -99,10 +123,12 @@ function Model({ url, w, d, h }: { url: string; w: number; d: number; h: number 
     const c = box.getCenter(new THREE.Vector3());
     model.position.set(-c.x * model.scale.x, -box.min.y * model.scale.y, -c.z * model.scale.z);
     model.traverse((o) => {
-      if (o instanceof THREE.Mesh) o.castShadow = true;
+      if (!(o instanceof THREE.Mesh)) return;
+      o.castShadow = true;
+      if (material) o.material = material; // the clone shares geometry; only this copy changes
     });
     return model;
-  }, [scene, w, d, h]);
+  }, [scene, w, d, h, material]);
   return <primitive object={fitted} />;
 }
 
@@ -110,15 +136,16 @@ function SceneObjectModel(props: {
   obj: SceneObject;
   pose: Pose;
   item: CatalogItem | undefined;
+  material: THREE.Material | undefined;
   selected: boolean;
   onSelect: () => void;
 }) {
-  const { obj, pose, item, selected, onSelect } = props;
+  const { obj, pose, item, material, selected, onSelect } = props;
   const { w, d, h } = obj.dims;
   const box = (
     <mesh position={[0, h / 2, 0]} castShadow>
       <boxGeometry args={[w, h, d]} />
-      <meshStandardMaterial color="#8aa4c0" />
+      {material ? <primitive object={material} attach="material" /> : <meshStandardMaterial color="#8aa4c0" />}
     </mesh>
   );
   return (
@@ -128,7 +155,7 @@ function SceneObjectModel(props: {
         {item ? (
           <Fallback fallback={box}>
             <Suspense fallback={box}>
-              <Model url={`${API}/${item.glb}`} w={w} d={d} h={h} />
+              <Model url={`${API}/${item.glb}`} w={w} d={d} h={h} material={material} />
             </Suspense>
           </Fallback>
         ) : (
@@ -233,8 +260,16 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
 
   if (!r || !variantId) return <div className="view-3d empty">No variant to show.</div>;
   const selectedId = selection?.id;
+  const surface = selection?.surface;
   const openingWall =
     selection?.kind === "opening" ? r.scene.openings.find((o) => o.id === selection.id)?.wall_id : undefined;
+  const mat = (key: string, fallback: string) => threeMaterial(surfaceMaterial(r, key), fallback);
+  const wallSelected = (id: string): Face | "all" | null => {
+    if (openingWall === id || (selectedId === id && !surface)) return "all";
+    if (surface === `wall:${id}:a`) return "a";
+    if (surface === `wall:${id}:b`) return "b";
+    return selectedId === id ? "all" : null;
+  };
 
   function saveView() {
     const cam = link.current?.read();
@@ -305,8 +340,15 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
               <Suspense fallback={null}>
                 <Wall
                   url={wallGlbUrl(projectId, variantId, m.key)}
-                  selected={selectedId === m.wall_id || openingWall === m.wall_id}
-                  onSelect={() => select({ kind: "wall", id: m.wall_id })}
+                  materials={{ a: mat(`wall:${m.wall_id}:a`, WALL_COLOUR), b: mat(`wall:${m.wall_id}:b`, WALL_COLOUR) }}
+                  selected={wallSelected(m.wall_id)}
+                  onSelect={(face) =>
+                    select({
+                      kind: "wall",
+                      id: m.wall_id,
+                      ...(face === "edge" ? {} : { surface: `wall:${m.wall_id}:${face}` }),
+                    })
+                  }
                 />
               </Suspense>
             </Fallback>
@@ -318,10 +360,19 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
               <Slab
                 room={x}
                 height={0}
-                colour={selectedId === x.id ? SELECTED : "#c4ab88"}
-                onSelect={() => select({ kind: "room", id: x.id })}
+                material={
+                  selectedId === x.id && surface !== `ceiling:${x.id}` ? highlight : mat(`floor:${x.id}`, "#c4ab88")
+                }
+                onSelect={() => select({ kind: "room", id: x.id, surface: `floor:${x.id}` })}
               />
-              {mode !== "dollhouse" && <Slab room={x} height={heightOf(r, x)} colour="#f6f4ef" />}
+              {mode !== "dollhouse" && (
+                <Slab
+                  room={x}
+                  height={heightOf(r, x)}
+                  material={surface === `ceiling:${x.id}` ? highlight : mat(`ceiling:${x.id}`, "#f6f4ef")}
+                  onSelect={() => select({ kind: "room", id: x.id, surface: `ceiling:${x.id}` })}
+                />
+              )}
             </group>
           ))}
         {r.scene.objects
@@ -335,8 +386,9 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
                   obj={o}
                   pose={pose}
                   item={itemFor(catalog, o.asset_id ?? null, o.category)}
+                  material={surfaceMaterial(r, `object:${o.id}:body`) && mat(`object:${o.id}:body`, "#8aa4c0")}
                   selected={selectedId === o.id}
-                  onSelect={() => select({ kind: "object", id: o.id })}
+                  onSelect={() => select({ kind: "object", id: o.id, surface: `object:${o.id}:body` })}
                 />
               )
             );

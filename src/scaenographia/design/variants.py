@@ -24,6 +24,7 @@ from scaenographia.geometry.openings import opening_geometry
 from scaenographia.geometry.walls import footprints, wall_geometry
 from scaenographia.scene.models import Model, Scene
 from scaenographia.scene.resolved import ResolvedScene
+from scaenographia.styling.surfaces import resolve_surfaces
 
 OP = TypeAdapter[Op](Op)
 CACHE_SIZE = 512
@@ -129,6 +130,8 @@ def resolve(
         warnings=room_issues + pose_issues,
     )
     resolved.warnings += validate(resolved, as_built(base, ops), walkway_width)
+    resolved.surfaces, resolved.materials, issues = resolve_surfaces(resolved)
+    resolved.warnings += issues
     return resolved
 
 

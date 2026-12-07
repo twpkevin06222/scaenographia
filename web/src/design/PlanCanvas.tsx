@@ -308,7 +308,12 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
                   e.stopPropagation();
                   if (room.auto && tool === "room") {
                     const id = `room-${room.id}-${Date.now().toString(36)}`;
-                    void apply([{ op: "add_room", room: { id, label: "Room", type: "other", seed: planPoint(e) } }]);
+                    void apply([
+                      {
+                        op: "add_room",
+                        room: { id, label: "Room", type: "other", seed: planPoint(e), style_id: null },
+                      },
+                    ]);
                     select({ kind: "room", id });
                   } else if (!room.auto) select({ kind: "room", id: room.id });
                 }}

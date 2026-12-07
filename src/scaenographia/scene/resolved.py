@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from scaenographia.scene.models import Model, Point2, RoomType, Scene
+from scaenographia.scene.models import Material, Model, Point2, Role, RoomType, Scene
 
 Ring = list[Point2]
 
@@ -73,10 +73,28 @@ class WallMesh(Model):
 
     wall_id: str
     key: str
+    a: Point2 = Field(
+        (0.0, 0.0), exclude=True
+    )  # the wall's ends, for face sides and UVs
+    b: Point2 = Field((1.0, 0.0), exclude=True)
     vertices: list[float] = Field(exclude=True, description="Flat x, y, z triples.")
     faces: list[int] = Field(
         exclude=True, description="Flat vertex-index triples, CCW seen from outside."
     )
+
+
+SurfaceSource = Literal["override", "surface_style", "room", "house", "default", "none"]
+
+
+class ResolvedSurface(Model):
+    """A surface's role and the material the style hierarchy gave it."""
+
+    role: Role | None = Field(
+        description="None: an object no style recolours (a table)."
+    )
+    room_id: str | None = Field(description="The room it faces; None outside.")
+    material_id: str | None = Field(description="None: keep the model's own look.")
+    source: SurfaceSource
 
 
 IssueCode = Literal[
@@ -94,6 +112,8 @@ IssueCode = Literal[
     "anchor_room_missing",
     "anchor_off_wall",
     "opening_off_wall",
+    "material_missing",
+    "style_missing",
 ]
 
 
@@ -115,4 +135,12 @@ class ResolvedScene(Model):
     plan_outline: list[Shape] = Field(description="Union of all wall outlines.")
     openings: list[OpeningGeometry]
     meshes: list[WallMesh]
+    surfaces: dict[str, ResolvedSurface] = Field(
+        default_factory=dict,
+        description="Surface key -> role and material: wall:<id>:a|b (a: left of a->b), "
+        "floor|ceiling|skirting:<room>, door_frame:<opening>, object:<id>:body.",
+    )
+    materials: dict[str, Material] = Field(
+        default_factory=dict, description="Every material the surfaces use."
+    )
     warnings: list[Issue]

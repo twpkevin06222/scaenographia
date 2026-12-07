@@ -19,6 +19,26 @@
       "title": "AddAnnotation",
       "type": "object"
     },
+    "AddMaterial": {
+      "additionalProperties": false,
+      "description": "Add a material to the scene (an exact colour the mapper made); replaces one with its id.",
+      "properties": {
+        "op": {
+          "const": "add_material",
+          "default": "add_material",
+          "type": "string"
+        },
+        "material": {
+          "$ref": "#/$defs/Material"
+        }
+      },
+      "required": [
+        "op",
+        "material"
+      ],
+      "title": "AddMaterial",
+      "type": "object"
+    },
     "AddOpening": {
       "additionalProperties": false,
       "properties": {
@@ -115,6 +135,61 @@
         "status"
       ],
       "title": "Annotation",
+      "type": "object"
+    },
+    "ApplyStyle": {
+      "additionalProperties": false,
+      "description": "Use a style for the whole house, one room, or the surfaces of a region. None as the\nstyle id removes it at that scope.",
+      "properties": {
+        "op": {
+          "const": "apply_style",
+          "default": "apply_style",
+          "type": "string"
+        },
+        "style_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scope": {
+          "enum": [
+            "house",
+            "room",
+            "region"
+          ],
+          "type": "string"
+        },
+        "room_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surfaces": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "op",
+        "style_id",
+        "scope",
+        "room_id",
+        "surfaces"
+      ],
+      "title": "ApplyStyle",
       "type": "object"
     },
     "DerivedRoom": {
@@ -239,7 +314,9 @@
             "anchor_wall_missing",
             "anchor_room_missing",
             "anchor_off_wall",
-            "opening_off_wall"
+            "opening_off_wall",
+            "material_missing",
+            "style_missing"
           ],
           "type": "string"
         },
@@ -308,15 +385,145 @@
     },
     "Material": {
       "additionalProperties": false,
+      "description": "pbr: textured, its base_color the texture's mean (what colour matching uses); color: a\nplain colour; baked: textures with lighting baked in (renders, projections).",
       "properties": {
         "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "pbr",
+            "color",
+            "baked"
+          ],
+          "type": "string"
+        },
+        "base_color": {
+          "description": "sRGB, #rrggbb.",
+          "pattern": "^#[0-9a-f]{6}$",
+          "type": "string"
+        },
+        "maps": {
+          "$ref": "#/$defs/MaterialMaps"
+        },
+        "roughness": {
+          "default": 0.8,
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "metalness": {
+          "default": 0.0,
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "uv_scale_m": {
+          "default": 1.0,
+          "description": "Metres one texture repeat covers.",
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "licence": {
+          "type": "string"
+        },
+        "source": {
           "type": "string"
         }
       },
       "required": [
-        "id"
+        "id",
+        "name",
+        "kind",
+        "base_color",
+        "maps",
+        "roughness",
+        "metalness",
+        "uv_scale_m",
+        "tags",
+        "licence",
+        "source"
       ],
       "title": "Material",
+      "type": "object"
+    },
+    "MaterialMaps": {
+      "additionalProperties": false,
+      "description": "Texture paths relative to the repo (assets/...), glTF conventions (normal map: OpenGL).",
+      "properties": {
+        "base_color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "normal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "roughness": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "metalness": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ao": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "base_color",
+        "normal",
+        "roughness",
+        "metalness",
+        "ao"
+      ],
+      "title": "MaterialMaps",
       "type": "object"
     },
     "MoveObject": {
@@ -758,6 +965,20 @@
           },
           "type": "array"
         },
+        "surfaces": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ResolvedSurface"
+          },
+          "description": "Surface key -> role and material: wall:<id>:a|b (a: left of a->b), floor|ceiling|skirting:<room>, door_frame:<opening>, object:<id>:body.",
+          "type": "object"
+        },
+        "materials": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Material"
+          },
+          "description": "Every material the surfaces use.",
+          "type": "object"
+        },
         "warnings": {
           "items": {
             "$ref": "#/$defs/Issue"
@@ -773,9 +994,158 @@
         "plan_outline",
         "openings",
         "meshes",
+        "surfaces",
+        "materials",
         "warnings"
       ],
       "title": "ResolvedScene",
+      "type": "object"
+    },
+    "ResolvedSurface": {
+      "additionalProperties": false,
+      "description": "A surface's role and the material the style hierarchy gave it.",
+      "properties": {
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "floor",
+                "walls",
+                "ceiling",
+                "accent_wall",
+                "wet_wall",
+                "skirting",
+                "door_frame",
+                "builtin_front",
+                "builtin_top",
+                "hardware",
+                "sanitaryware",
+                "textile"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None: an object no style recolours (a table)."
+        },
+        "room_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The room it faces; None outside."
+        },
+        "material_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "None: keep the model's own look."
+        },
+        "source": {
+          "enum": [
+            "override",
+            "surface_style",
+            "room",
+            "house",
+            "default",
+            "none"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "room_id",
+        "material_id",
+        "source"
+      ],
+      "title": "ResolvedSurface",
+      "type": "object"
+    },
+    "RoleSpec": {
+      "additionalProperties": false,
+      "description": "What a role should look like, in words a VLM can give: never a material id.",
+      "properties": {
+        "role": {
+          "enum": [
+            "floor",
+            "walls",
+            "ceiling",
+            "accent_wall",
+            "wet_wall",
+            "skirting",
+            "door_frame",
+            "builtin_front",
+            "builtin_top",
+            "hardware",
+            "sanitaryware",
+            "textile"
+          ],
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "wood",
+            "tile",
+            "stone",
+            "concrete",
+            "plaster",
+            "paint",
+            "fabric",
+            "leather",
+            "metal",
+            "ceramic",
+            "glass"
+          ],
+          "type": "string"
+        },
+        "colour": {
+          "description": "sRGB, #rrggbb.",
+          "pattern": "^#[0-9a-f]{6}$",
+          "type": "string"
+        },
+        "finish": {
+          "default": "matte",
+          "enum": [
+            "matte",
+            "satin",
+            "gloss",
+            "textured"
+          ],
+          "type": "string"
+        },
+        "pattern": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. herringbone, plank, subway, hex, terrazzo; null for plain."
+        }
+      },
+      "required": [
+        "role",
+        "kind",
+        "colour",
+        "finish",
+        "pattern"
+      ],
+      "title": "RoleSpec",
       "type": "object"
     },
     "Room": {
@@ -819,13 +1189,26 @@
             }
           ],
           "type": "array"
+        },
+        "style_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Overrides the house style here."
         }
       },
       "required": [
         "id",
         "label",
         "type",
-        "seed"
+        "seed",
+        "style_id"
       ],
       "title": "Room",
       "type": "object"
@@ -1017,9 +1400,55 @@
         },
         "styles": {
           "items": {
-            "$ref": "#/$defs/StyleSpec"
+            "$ref": "#/$defs/Style"
           },
           "type": "array"
+        },
+        "house_style": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surface_materials": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Surface key -> material id: overrides any style.",
+          "type": "object"
+        },
+        "surface_styles": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Surface key -> style id, from a style applied to a region.",
+          "type": "object"
+        },
+        "surface_roles": {
+          "additionalProperties": {
+            "enum": [
+              "floor",
+              "walls",
+              "ceiling",
+              "accent_wall",
+              "wet_wall",
+              "skirting",
+              "door_frame",
+              "builtin_front",
+              "builtin_top",
+              "hardware",
+              "sanitaryware",
+              "textile"
+            ],
+            "type": "string"
+          },
+          "description": "Surface key -> role, e.g. an accent wall.",
+          "type": "object"
         },
         "lights": {
           "items": {
@@ -1042,6 +1471,10 @@
         "annotations",
         "materials",
         "styles",
+        "house_style",
+        "surface_materials",
+        "surface_styles",
+        "surface_roles",
         "lights",
         "version"
       ],
@@ -1110,6 +1543,37 @@
       "title": "SceneObject",
       "type": "object"
     },
+    "SetMaterial": {
+      "additionalProperties": false,
+      "description": "Override one surface's material; None goes back to what the styles give it.",
+      "properties": {
+        "op": {
+          "const": "set_material",
+          "default": "set_material",
+          "type": "string"
+        },
+        "surface": {
+          "type": "string"
+        },
+        "material_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "op",
+        "surface",
+        "material_id"
+      ],
+      "title": "SetMaterial",
+      "type": "object"
+    },
     "SetNorth": {
       "additionalProperties": false,
       "properties": {
@@ -1165,6 +1629,71 @@
         "type"
       ],
       "title": "SetRoomType",
+      "type": "object"
+    },
+    "SetStyle": {
+      "additionalProperties": false,
+      "description": "Add a style to the scene, or replace the one with its id.",
+      "properties": {
+        "op": {
+          "const": "set_style",
+          "default": "set_style",
+          "type": "string"
+        },
+        "style": {
+          "$ref": "#/$defs/Style"
+        }
+      },
+      "required": [
+        "op",
+        "style"
+      ],
+      "title": "SetStyle",
+      "type": "object"
+    },
+    "SetSurfaceRole": {
+      "additionalProperties": false,
+      "description": "Give a surface another role (e.g. make a wall face the accent wall); None: its own.",
+      "properties": {
+        "op": {
+          "const": "set_surface_role",
+          "default": "set_surface_role",
+          "type": "string"
+        },
+        "surface": {
+          "type": "string"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "floor",
+                "walls",
+                "ceiling",
+                "accent_wall",
+                "wet_wall",
+                "skirting",
+                "door_frame",
+                "builtin_front",
+                "builtin_top",
+                "hardware",
+                "sanitaryware",
+                "textile"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "op",
+        "surface",
+        "role"
+      ],
+      "title": "SetSurfaceRole",
       "type": "object"
     },
     "SetWallKind": {
@@ -1244,17 +1773,178 @@
       "title": "Shape",
       "type": "object"
     },
-    "StyleSpec": {
+    "Style": {
       "additionalProperties": false,
       "properties": {
         "id": {
           "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "roles": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Role -> material id.",
+          "propertyNames": {
+            "enum": [
+              "floor",
+              "walls",
+              "ceiling",
+              "accent_wall",
+              "wet_wall",
+              "skirting",
+              "door_frame",
+              "builtin_front",
+              "builtin_top",
+              "hardware",
+              "sanitaryware",
+              "textile"
+            ]
+          },
+          "type": "object"
+        },
+        "palette": {
+          "items": {
+            "description": "sRGB, #rrggbb.",
+            "pattern": "^#[0-9a-f]{6}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "spec": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StyleSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What it was mapped from, to edit."
         }
       },
       "required": [
-        "id"
+        "id",
+        "name",
+        "roles",
+        "palette",
+        "tags",
+        "spec"
+      ],
+      "title": "Style",
+      "type": "object"
+    },
+    "StyleSpec": {
+      "additionalProperties": false,
+      "description": "A look described from reference photos and text, before any material is chosen.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "palette": {
+          "description": "3-6 main colours, most used first.",
+          "items": {
+            "description": "sRGB, #rrggbb.",
+            "pattern": "^#[0-9a-f]{6}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "roles": {
+          "items": {
+            "$ref": "#/$defs/RoleSpec"
+          },
+          "type": "array"
+        },
+        "furniture": {
+          "description": "Furniture language: forms, woods, legs, fabrics.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "mood": {
+          "description": "Mood tags, e.g. calm, warm.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "lighting": {
+          "description": "Lighting hints, e.g. warm 2700K, indirect.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "palette",
+        "roles",
+        "furniture",
+        "mood",
+        "lighting"
       ],
       "title": "StyleSpec",
+      "type": "object"
+    },
+    "SwapObjectDesign": {
+      "additionalProperties": false,
+      "description": "Another design for the same object: a new asset in the same footprint and anchor, so it\nstays where it was on the plan. The height follows the new asset.",
+      "properties": {
+        "op": {
+          "const": "swap_object_design",
+          "default": "swap_object_design",
+          "type": "string"
+        },
+        "object_id": {
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "h": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "op",
+        "object_id",
+        "asset_id",
+        "category",
+        "h"
+      ],
+      "title": "SwapObjectDesign",
       "type": "object"
     },
     "Swing": {
@@ -1516,9 +2206,11 @@
             "discriminator": {
               "mapping": {
                 "add_annotation": "#/$defs/AddAnnotation",
+                "add_material": "#/$defs/AddMaterial",
                 "add_opening": "#/$defs/AddOpening",
                 "add_room": "#/$defs/AddRoom",
                 "add_wall": "#/$defs/AddWall",
+                "apply_style": "#/$defs/ApplyStyle",
                 "move_object": "#/$defs/MoveObject",
                 "move_wall": "#/$defs/MoveWall",
                 "place_object": "#/$defs/PlaceObject",
@@ -1529,9 +2221,13 @@
                 "resize_object": "#/$defs/ResizeObject",
                 "rotate_object": "#/$defs/RotateObject",
                 "scale_plan": "#/$defs/ScalePlan",
+                "set_material": "#/$defs/SetMaterial",
                 "set_north": "#/$defs/SetNorth",
                 "set_room_type": "#/$defs/SetRoomType",
+                "set_style": "#/$defs/SetStyle",
+                "set_surface_role": "#/$defs/SetSurfaceRole",
                 "set_wall_kind": "#/$defs/SetWallKind",
+                "swap_object_design": "#/$defs/SwapObjectDesign",
                 "update_annotation": "#/$defs/UpdateAnnotation",
                 "update_opening": "#/$defs/UpdateOpening"
               },
@@ -1588,6 +2284,24 @@
               },
               {
                 "$ref": "#/$defs/RemoveObject"
+              },
+              {
+                "$ref": "#/$defs/SwapObjectDesign"
+              },
+              {
+                "$ref": "#/$defs/AddMaterial"
+              },
+              {
+                "$ref": "#/$defs/SetStyle"
+              },
+              {
+                "$ref": "#/$defs/SetMaterial"
+              },
+              {
+                "$ref": "#/$defs/SetSurfaceRole"
+              },
+              {
+                "$ref": "#/$defs/ApplyStyle"
               },
               {
                 "$ref": "#/$defs/AddAnnotation"

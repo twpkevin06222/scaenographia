@@ -7,6 +7,7 @@ import { Inspector } from "./Inspector";
 import { removeOp, updateOpening } from "./ops";
 import { PlanCanvas } from "./PlanCanvas";
 import { PromptPanel } from "./PromptPanel";
+import { StylePanel } from "./StylePanel";
 import { WALL_KINDS } from "./schema";
 import { useDesign, type OpeningType, type Tool } from "./store";
 import { View3D } from "./View3D";
@@ -276,6 +277,12 @@ export function DesignPage({ projectId }: { projectId: string }) {
             <h3>Selection</h3>
             <Inspector />
           </section>
+          {d.variantId && (
+            <section>
+              <h3>Style</h3>
+              <StylePanel projectId={projectId} />
+            </section>
+          )}
           <section>
             <h3>Warnings ({d.resolved?.warnings.length ?? 0})</h3>
             <ul className="warnings">
