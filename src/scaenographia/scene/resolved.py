@@ -7,7 +7,16 @@ from typing import Literal
 
 from pydantic import Field
 
-from scaenographia.scene.models import Material, Model, Point2, Role, RoomType, Scene
+from scaenographia.scene.models import (
+    Hex,
+    LightKind,
+    Material,
+    Model,
+    Point2,
+    Role,
+    RoomType,
+    Scene,
+)
 
 Ring = list[Point2]
 
@@ -86,6 +95,23 @@ class WallMesh(Model):
 SurfaceSource = Literal["override", "surface_style", "room", "house", "default", "none"]
 
 
+class ResolvedLight(Model):
+    """A light where it ends up: plan x, y, height z above the floor (metres)."""
+
+    kind: LightKind
+    room_id: str
+    x: float
+    y: float
+    z: float
+    yaw: float = Field(
+        description="Degrees CCW; a wall light or strip faces this rotated +y."
+    )
+    colour: Hex = Field(description="Its colour temperature as sRGB.")
+    lumens: float
+    beam_deg: float
+    length_m: float
+
+
 class ResolvedSurface(Model):
     """A surface's role and the material the style hierarchy gave it."""
 
@@ -114,6 +140,7 @@ IssueCode = Literal[
     "opening_off_wall",
     "material_missing",
     "style_missing",
+    "light_above_ceiling",
 ]
 
 
@@ -142,5 +169,9 @@ class ResolvedScene(Model):
     )
     materials: dict[str, Material] = Field(
         default_factory=dict, description="Every material the surfaces use."
+    )
+    lights: dict[str, ResolvedLight] = Field(
+        default_factory=dict,
+        description="Light id -> where it is; none for unplaceable ones.",
     )
     warnings: list[Issue]

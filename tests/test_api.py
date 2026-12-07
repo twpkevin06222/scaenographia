@@ -468,3 +468,22 @@ def test_style_from_photos_then_mapped_then_applied(
         walls["source"] == "house" and walls["material_id"] == style["roles"]["walls"]
     )
     assert walls["material_id"] in res["materials"]
+
+
+def test_daylight_follows_the_site_and_north(client, project, variant):
+    url = f"/projects/{project}/variants/{variant}"
+    site = {"latitude": 51.4769, "longitude": 0.0, "timezone": "UTC"}
+    ops = [{"op": "set_site", "site": site}, {"op": "set_north", "deg": 90}]
+    assert client.post(f"{url}/ops", json=ops).status_code == 200
+    d = client.get(f"{url}/daylight", params={"date": "2024-03-20"}).json()
+    assert len(d["path"]) == 144 and d["site"] == site
+    noon = next(s for s in d["path"] if s["minute"] == d["presets"]["midday"])
+    x, y, z = noon["direction"]
+    assert (
+        x < -0.7 and abs(y) < 0.1 and z > 0.5
+    )  # north is to the right: the noon sun is left
+    bad = client.post(
+        f"{url}/ops",
+        json=[{"op": "set_site", "site": {**site, "timezone": "Mars/Base"}}],
+    )
+    assert bad.status_code == 422

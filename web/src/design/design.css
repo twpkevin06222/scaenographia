@@ -504,3 +504,58 @@
   width: 28px;
   padding: 0;
 }
+
+/* lighting layer */
+.plan-canvas .layer-toggle {
+  color: #222;
+  position: absolute;
+  left: 56px;
+  bottom: 10px;
+  font-size: 12px;
+  background: #fffc;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.plan-canvas .light-legend {
+  color: #222;
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: #fffe;
+  border: 1px solid #0002;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.plan-canvas .light-legend > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lights .light {
+  fill: none;
+  stroke: #8a6a10;
+  stroke-width: 0.02;
+  cursor: pointer;
+}
+.lights .light .fill {
+  fill: currentColor;
+  stroke: #8a6a10;
+}
+.lights .light.selected {
+  stroke: #f0a030;
+  stroke-width: 0.04;
+}
+.design .inspector-panel .swatch-inline {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 6px;
+  border: 1px solid #0003;
+  vertical-align: middle;
+}
+.view-3d .toolbar .clock {
+  color: #222;
+  min-width: 6em;
+  font-variant-numeric: tabular-nums;
+}

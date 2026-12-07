@@ -19,6 +19,8 @@ from scaenographia.scene.models import (
     Anchor,
     Annotation,
     Dims,
+    Light,
+    LightKind,
     Material,
     Model,
     Opening,
@@ -31,6 +33,7 @@ from scaenographia.scene.models import (
     Scene,
     SceneObject,
     Side,
+    Site,
     Style,
     Wall,
     WallAnchor,
@@ -127,7 +130,7 @@ class ScalePlan(Model):
             r.seed = sc(r.seed)
         for a in s.annotations:
             a.position = sc(a.position)
-        for obj in s.objects:  # room anchors are fractions of the room: they follow
+        for obj in [*s.objects, *s.lights]:  # room anchors are fractions of the room
             if isinstance(obj.anchor, WallAnchor):
                 obj.anchor.offset_m *= k
 
@@ -342,6 +345,57 @@ def _check_surface(s: Scene, key: str) -> None:
             _get(items, m[name], name)
 
 
+class AddLight(Model):
+    op: Literal["add_light"] = "add_light"
+    light: Light
+
+    def apply(self, s: Scene) -> None:
+        _new_id(s, self.light.id)
+        s.lights.append(self.light.model_copy(deep=True))
+
+
+class UpdateLight(Model):
+    """Change the given fields; fields left out stay as they are."""
+
+    op: Literal["update_light"] = "update_light"
+    light_id: str
+    kind: LightKind | None = None
+    anchor: Anchor | None = None
+    height_m: float | None = None
+    colour_temp_k: int | None = None
+    lumens: float | None = None
+    beam_deg: float | None = None
+    length_m: float | None = None
+    fixture_asset_id: str | None = None
+
+    def apply(self, s: Scene) -> None:
+        old = _get(s.lights, self.light_id, "light")
+        changes = self.model_dump(exclude={"op", "light_id"}, exclude_none=True)
+        try:
+            new = Light.model_validate(old.model_dump() | changes)
+        except ValidationError as e:
+            raise OpError(f"light {old.id}: {e}") from None
+        s.lights[s.lights.index(old)] = new
+
+
+class RemoveLight(Model):
+    op: Literal["remove_light"] = "remove_light"
+    light_id: str
+
+    def apply(self, s: Scene) -> None:
+        s.lights.remove(_get(s.lights, self.light_id, "light"))
+
+
+class SetSite(Model):
+    """Where the house is, for daylight; None: the default site."""
+
+    op: Literal["set_site"] = "set_site"
+    site: Site | None
+
+    def apply(self, s: Scene) -> None:
+        s.site = self.site.model_copy() if self.site else None
+
+
 class AddMaterial(Model):
     """Add a material to the scene (an exact colour the mapper made); replaces one with its id."""
 
@@ -464,6 +518,10 @@ Op = Annotated[
     | ResizeObject
     | RemoveObject
     | SwapObjectDesign
+    | AddLight
+    | UpdateLight
+    | RemoveLight
+    | SetSite
     | AddMaterial
     | SetStyle
     | SetMaterial

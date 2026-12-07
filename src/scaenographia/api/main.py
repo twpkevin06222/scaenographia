@@ -10,6 +10,7 @@ import shutil
 import time
 import uuid
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -47,6 +48,7 @@ from scaenographia.scene.models import Material, Style, StyleSpec
 from scaenographia.scene.models import Scene as DesignScene
 from scaenographia.scene.resolved import ResolvedScene
 from scaenographia.storage import PROJECT_ID, SUBDIRS, data_root, project_dir
+from scaenographia.styling.daylight import Daylight, daylight
 from scaenographia.styling.library import load_materials, load_styles, materials_for
 from scaenographia.styling.mapper import MappedStyle, map_spec
 from scaenographia.styling.spec import describe_style
@@ -680,6 +682,18 @@ def region_prompt(root: ProjectDir, body: SpatialPrompt) -> RegionPlan:
 @app.get("/projects/{project_id}/variants/{variant_id}/resolved")
 def resolved_variant(root: ProjectDir, variant_id: str) -> ResolvedScene:
     return _resolve(root, _variant(root, variant_id))
+
+
+@app.get("/projects/{project_id}/variants/{variant_id}/daylight")
+def variant_daylight(
+    root: ProjectDir,
+    variant_id: str,
+    day: Annotated[date | None, Query(alias="date")] = None,
+) -> Daylight:
+    """The sun over one day (default today) at the scene's site, as plan directions, and the
+    presets' times. Without a site, a default one: set it with the set_site op."""
+    scene = _resolve(root, _variant(root, variant_id)).scene
+    return daylight(scene.site, day or date.today(), scene.north_deg)
 
 
 @app.get("/projects/{project_id}/variants/{variant_id}/export.dxf")

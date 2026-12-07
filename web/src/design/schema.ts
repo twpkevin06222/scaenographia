@@ -4,9 +4,11 @@ import { z } from "zod";
 import type {
   DerivedRoom,
   Issue,
+  Light,
   Material,
   Opening,
   OpeningGeometry,
+  ResolvedLight,
   ResolvedScene,
   ResolvedSurface,
   RoleSpec,
@@ -15,6 +17,7 @@ import type {
   Scene,
   SceneObject,
   Shape,
+  Site,
   Style,
   StyleSpec,
   Variant,
@@ -175,27 +178,55 @@ const surfaceSchema = z.object({
   source: z.enum(["override", "surface_style", "room", "house", "default", "none"]),
 }) satisfies z.ZodType<ResolvedSurface>;
 
+const anchor = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("wall"),
+    room_id: z.string(),
+    wall_id: z.string(),
+    side: z.enum(["left", "right"]),
+    offset_m: z.number(),
+    distance_from_wall_m: z.number(),
+    yaw_rel: z.number(),
+  }),
+  z.object({ kind: z.literal("room"), room_id: z.string(), u: z.number(), v: z.number(), yaw: z.number() }),
+]);
+
+export const LIGHT_KINDS = ["pendant", "downlight", "wall", "floor_lamp", "table_lamp", "strip"] as const;
+const light = z.object({
+  id: z.string(),
+  kind: z.enum(LIGHT_KINDS),
+  anchor,
+  height_m: z.number().nullable(),
+  colour_temp_k: z.number(),
+  lumens: z.number(),
+  beam_deg: z.number(),
+  length_m: z.number(),
+  fixture_asset_id: z.string().nullable(),
+}) satisfies z.ZodType<Light>;
+
+const site = z.object({ latitude: z.number(), longitude: z.number(), timezone: z.string() }) satisfies z.ZodType<Site>;
+
+const resolvedLight = z.object({
+  kind: z.enum(LIGHT_KINDS),
+  room_id: z.string(),
+  x: z.number(),
+  y: z.number(),
+  z: z.number(),
+  yaw: z.number(),
+  colour: z.string(),
+  lumens: z.number(),
+  beam_deg: z.number(),
+  length_m: z.number(),
+}) satisfies z.ZodType<ResolvedLight>;
+
 const sceneObject = z.object({
   id: z.string(),
   category: z.string(),
   asset_id: z.string().nullable(),
-  anchor: z.discriminatedUnion("kind", [
-    z.object({
-      kind: z.literal("wall"),
-      room_id: z.string(),
-      wall_id: z.string(),
-      side: z.enum(["left", "right"]),
-      offset_m: z.number(),
-      distance_from_wall_m: z.number(),
-      yaw_rel: z.number(),
-    }),
-    z.object({ kind: z.literal("room"), room_id: z.string(), u: z.number(), v: z.number(), yaw: z.number() }),
-  ]),
+  anchor,
   dims: z.object({ w: z.number(), d: z.number(), h: z.number() }),
   source: z.enum(["plan", "prompt", "reference", "solver"]),
 }) satisfies z.ZodType<SceneObject>;
-
-const withId = z.object({ id: z.string() });
 
 export const sceneSchema = z.object({
   units: z.literal("m"),
@@ -213,7 +244,8 @@ export const sceneSchema = z.object({
   surface_materials: z.record(z.string(), z.string()),
   surface_styles: z.record(z.string(), z.string()),
   surface_roles: z.record(z.string(), z.enum(ROLES)),
-  lights: z.array(withId),
+  lights: z.array(light),
+  site: site.nullable(),
   version: z.number(),
 }) satisfies z.ZodType<Scene>;
 
@@ -256,6 +288,7 @@ const issue = z.object({
     "opening_off_wall",
     "material_missing",
     "style_missing",
+    "light_above_ceiling",
   ]),
   severity: z.enum(["warning", "error"]),
   message: z.string(),
@@ -274,7 +307,24 @@ export const resolvedSchema = z.object({
   warnings: z.array(issue),
   surfaces: z.record(z.string(), surfaceSchema),
   materials: z.record(z.string(), materialSchema),
+  lights: z.record(z.string(), resolvedLight),
 }) satisfies z.ZodType<ResolvedScene>;
+
+/** The sun over a day at the scene's site (GET .../daylight). */
+export const daylightSchema = z.object({
+  site,
+  date: z.string(),
+  path: z.array(
+    z.object({
+      minute: z.number(),
+      azimuth: z.number(),
+      elevation: z.number(),
+      direction: z.tuple([z.number(), z.number(), z.number()]),
+    }),
+  ),
+  presets: z.record(z.string(), z.number().nullable()),
+});
+export type Daylight = z.infer<typeof daylightSchema>;
 
 /** A variant as the editor lists it; its ops are only counted, so they are not parsed. */
 const point3 = z.tuple([z.number(), z.number(), z.number()]);

@@ -18,6 +18,7 @@ import {
   type Vec2,
 } from "./plan";
 import type { Op, Region } from "./schema";
+import { LightLegend, LightSymbols } from "./LightsLayer";
 import { useDesign } from "./store";
 
 type View = { x: number; y: number; w: number; h: number };
@@ -73,6 +74,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   const linePts = lineDraft.tool === tool ? lineDraft.pts : [];
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  const [showLights, setShowLights] = useState(true);
   const dragOpsRef = useRef<Op[] | null>(null); // the drag's latest ops, saved on release
   const [size, setSize] = useState({ width: 1, height: 1 });
   const [view, setView] = useState<View>({ x: -1, y: -1, w: 14, h: 10 });
@@ -404,6 +406,13 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
             </g>
           );
         })}
+        {showLights && (
+          <LightSymbols
+            r={r}
+            selection={selection}
+            onSelect={interactive && selectable ? (id) => select({ kind: "light", id }) : null}
+          />
+        )}
         {r.rooms.map(
           (room) =>
             room.polygon && (
@@ -536,6 +545,11 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
       <button className="fit" onClick={fit} title="Fit the plan (F)">
         Fit
       </button>
+      <label className="layer-toggle" title="Lighting layer">
+        <input type="checkbox" checked={showLights} onChange={(e) => setShowLights(e.target.checked)} />
+        Lights
+      </label>
+      {showLights && resolved && <LightLegend r={resolved} />}
       {calibration && (
         <form
           className="calibrate-dialog"

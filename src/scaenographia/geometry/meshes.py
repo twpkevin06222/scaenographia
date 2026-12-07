@@ -19,7 +19,9 @@ CACHE_SIZE = 4096
 _cache: OrderedDict[str, WallMesh] = OrderedDict()
 
 
-GLB_FORMAT = b"2"  # bump when to_glb's output changes: clients cache a key's GLB for good
+GLB_FORMAT = (
+    b"2"  # bump when to_glb's output changes: clients cache a key's GLB for good
+)
 
 
 def _key(wall: Wall, footprint: Polygon, openings: list[Opening]) -> str:
@@ -124,4 +126,6 @@ def to_glb(mesh: WallMesh) -> bytes:
             visual=TextureVisuals(uv=uv[keep][:, ::-1].reshape(-1, 2)),
         )  # fmt: skip
         scene.add_geometry(part, node_name=name, geom_name=name)
-    return scene.export(file_type="glb", include_normals=True)  # faces are unshared: flat
+    return scene.export(
+        file_type="glb", include_normals=True
+    )  # faces are unshared: flat

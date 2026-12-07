@@ -7,7 +7,7 @@ and wall geometry are derived (see scene/resolved.py and design/).
 
 import math
 from collections import Counter
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
@@ -253,8 +253,48 @@ class Style(Model):
     )
 
 
+LightKind = Literal["pendant", "downlight", "wall", "floor_lamp", "table_lamp", "strip"]
+LIGHT_KINDS: tuple[LightKind, ...] = get_args(LightKind)
+
+
 class Light(Model):
+    """A luminaire. Its anchor places it like an object, so it follows wall edits; a strip's
+    anchor is its middle and it runs along the anchor's wall."""
+
     id: str
+    kind: LightKind
+    anchor: Anchor
+    height_m: float | None = Field(
+        default=None,
+        ge=0,
+        description="Fixture height above the floor; None: its kind's default (downlights on "
+        "the ceiling, pendants 0.8 m below it, strips 1.45 m: under wall cabinets).",
+    )
+    colour_temp_k: int = Field(default=3000, ge=1000, le=10000)
+    lumens: float = Field(default=800, gt=0)
+    beam_deg: float = Field(default=60, gt=0, le=180)
+    length_m: float = Field(
+        default=0, ge=0, description="Strips: their length; else 0."
+    )
+    fixture_asset_id: str | None = None
+
+
+class Site(Model):
+    """Where the house is, for the sun."""
+
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180, description="Degrees east.")
+    timezone: str = Field(default="UTC", description="IANA, e.g. Europe/Vienna.")
+
+    @model_validator(mode="after")
+    def _check_timezone(self) -> "Site":
+        from zoneinfo import ZoneInfo
+
+        try:
+            ZoneInfo(self.timezone)
+        except (KeyError, ValueError) as e:
+            raise ValueError(f"unknown timezone {self.timezone!r}") from e
+        return self
 
 
 class Scene(Model):
@@ -280,13 +320,21 @@ class Scene(Model):
         default_factory=dict, description="Surface key -> role, e.g. an accent wall."
     )
     lights: list[Light] = Field(default_factory=list)
+    site: Site | None = None
     version: int = 1
 
     @model_validator(mode="after")
     def _check_references(self) -> "Scene":
         # Only what no op may ever produce; states an edit can legitimately reach (an opening
         # past a shortened wall, an anchor to a removed wall) are validation warnings instead.
-        groups = (self.walls, self.openings, self.rooms, self.objects, self.annotations)
+        groups = (
+            self.walls,
+            self.openings,
+            self.rooms,
+            self.objects,
+            self.annotations,
+            self.lights,
+        )
         ids = [x.id for group in groups for x in group]
         dupes = sorted(i for i, n in Counter(ids).items() if n > 1)
         if dupes:

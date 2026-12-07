@@ -686,6 +686,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/variants/{variant_id}/daylight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Variant Daylight
+         * @description The sun over one day (default today) at the scene's site, as plan directions, and the
+         *     presets' times. Without a site, a default one: set it with the set_site op.
+         */
+        get: operations["variant_daylight_projects__project_id__variants__variant_id__daylight_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/variants/{variant_id}/export.dxf": {
         parameters: {
             query?: never;
@@ -746,6 +767,24 @@ export interface components {
              */
             op: "add_annotation";
             annotation: components["schemas"]["Annotation-Output"];
+        };
+        /** AddLight */
+        "AddLight-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "add_light";
+            light: components["schemas"]["Light-Input"];
+        };
+        /** AddLight */
+        "AddLight-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "add_light";
+            light: components["schemas"]["Light-Output"];
         };
         /**
          * AddMaterial
@@ -946,7 +985,7 @@ export interface components {
             /** Label */
             label: string;
             /** Ops */
-            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
+            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
             /** Confirm */
             confirm: string | null;
         };
@@ -1032,6 +1071,27 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Daylight */
+        Daylight: {
+            site: components["schemas"]["Site-Output"];
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Path
+             * @description Every 10 minutes of the day.
+             */
+            path: components["schemas"]["SunSample"][];
+            /**
+             * Presets
+             * @description Preset -> local minute; evening is None: artificial light only.
+             */
+            presets: {
+                [key: string]: number | null;
+            };
+        };
         /** DerivedRoom */
         DerivedRoom: {
             /** Id */
@@ -1091,7 +1151,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "door_swing_blocked" | "walkway_narrow" | "object_overlaps_wall" | "object_overlap" | "object_outside_room" | "window_blocked" | "structural_wall_edited" | "structural_wall_removed" | "room_seed_outside" | "room_seed_shared" | "anchor_wall_missing" | "anchor_room_missing" | "anchor_off_wall" | "opening_off_wall" | "material_missing" | "style_missing";
+            code: "door_swing_blocked" | "walkway_narrow" | "object_overlaps_wall" | "object_overlap" | "object_outside_room" | "window_blocked" | "structural_wall_edited" | "structural_wall_removed" | "room_seed_outside" | "room_seed_shared" | "anchor_wall_missing" | "anchor_room_missing" | "anchor_off_wall" | "opening_off_wall" | "material_missing" | "style_missing" | "light_above_ceiling";
             /**
              * Severity
              * @default warning
@@ -1114,10 +1174,93 @@ export interface components {
                 number
             ] | null;
         };
-        /** Light */
-        Light: {
+        /**
+         * Light
+         * @description A luminaire. Its anchor places it like an object, so it follows wall edits; a strip's
+         *     anchor is its middle and it runs along the anchor's wall.
+         */
+        "Light-Input": {
             /** Id */
             id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip";
+            /** Anchor */
+            anchor: components["schemas"]["WallAnchor-Input"] | components["schemas"]["RoomAnchor-Input"];
+            /**
+             * Height M
+             * @description Fixture height above the floor; None: its kind's default (downlights on the ceiling, pendants 0.8 m below it, strips 1.45 m: under wall cabinets).
+             */
+            height_m?: number | null;
+            /**
+             * Colour Temp K
+             * @default 3000
+             */
+            colour_temp_k: number;
+            /**
+             * Lumens
+             * @default 800
+             */
+            lumens: number;
+            /**
+             * Beam Deg
+             * @default 60
+             */
+            beam_deg: number;
+            /**
+             * Length M
+             * @description Strips: their length; else 0.
+             * @default 0
+             */
+            length_m: number;
+            /** Fixture Asset Id */
+            fixture_asset_id?: string | null;
+        };
+        /**
+         * Light
+         * @description A luminaire. Its anchor places it like an object, so it follows wall edits; a strip's
+         *     anchor is its middle and it runs along the anchor's wall.
+         */
+        "Light-Output": {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip";
+            /** Anchor */
+            anchor: components["schemas"]["WallAnchor-Output"] | components["schemas"]["RoomAnchor-Output"];
+            /**
+             * Height M
+             * @description Fixture height above the floor; None: its kind's default (downlights on the ceiling, pendants 0.8 m below it, strips 1.45 m: under wall cabinets).
+             */
+            height_m: number | null;
+            /**
+             * Colour Temp K
+             * @default 3000
+             */
+            colour_temp_k: number;
+            /**
+             * Lumens
+             * @default 800
+             */
+            lumens: number;
+            /**
+             * Beam Deg
+             * @default 60
+             */
+            beam_deg: number;
+            /**
+             * Length M
+             * @description Strips: their length; else 0.
+             * @default 0
+             */
+            length_m: number;
+            /** Fixture Asset Id */
+            fixture_asset_id: string | null;
         };
         /** MapRequest */
         MapRequest: {
@@ -1487,6 +1630,26 @@ export interface components {
             /** Calls */
             calls: components["schemas"]["CallPlan"][];
         };
+        /** RemoveLight */
+        "RemoveLight-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "remove_light";
+            /** Light Id */
+            light_id: string;
+        };
+        /** RemoveLight */
+        "RemoveLight-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "remove_light";
+            /** Light Id */
+            light_id: string;
+        };
         /** RemoveObject */
         "RemoveObject-Input": {
             /**
@@ -1598,6 +1761,41 @@ export interface components {
             object_id: string;
             dims: components["schemas"]["Dims"];
         };
+        /**
+         * ResolvedLight
+         * @description A light where it ends up: plan x, y, height z above the floor (metres).
+         */
+        ResolvedLight: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip";
+            /** Room Id */
+            room_id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Z */
+            z: number;
+            /**
+             * Yaw
+             * @description Degrees CCW; a wall light or strip faces this rotated +y.
+             */
+            yaw: number;
+            /**
+             * Colour
+             * @description Its colour temperature as sRGB.
+             */
+            colour: string;
+            /** Lumens */
+            lumens: number;
+            /** Beam Deg */
+            beam_deg: number;
+            /** Length M */
+            length_m: number;
+        };
         /** ResolvedScene */
         ResolvedScene: {
             scene: components["schemas"]["scaenographia__scene__models__Scene-Output"];
@@ -1634,6 +1832,13 @@ export interface components {
              */
             materials: {
                 [key: string]: components["schemas"]["Material-Output"];
+            };
+            /**
+             * Lights
+             * @description Light id -> where it is; none for unplaceable ones.
+             */
+            lights: {
+                [key: string]: components["schemas"]["ResolvedLight"];
             };
             /** Warnings */
             warnings: components["schemas"]["Issue"][];
@@ -2001,6 +2206,30 @@ export interface components {
             type: "living" | "dining" | "kitchen" | "bedroom" | "bathroom" | "toilet" | "study" | "entry" | "corridor" | "laundry" | "balcony" | "storage" | "other";
         };
         /**
+         * SetSite
+         * @description Where the house is, for daylight; None: the default site.
+         */
+        "SetSite-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set_site";
+            site: components["schemas"]["Site-Input"] | null;
+        };
+        /**
+         * SetSite
+         * @description Where the house is, for daylight; None: the default site.
+         */
+        "SetSite-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set_site";
+            site: components["schemas"]["Site-Output"] | null;
+        };
+        /**
          * SetStyle
          * @description Add a style to the scene, or replace the one with its id.
          */
@@ -2099,6 +2328,44 @@ export interface components {
                 number,
                 number
             ][][];
+        };
+        /**
+         * Site
+         * @description Where the house is, for the sun.
+         */
+        "Site-Input": {
+            /** Latitude */
+            latitude: number;
+            /**
+             * Longitude
+             * @description Degrees east.
+             */
+            longitude: number;
+            /**
+             * Timezone
+             * @description IANA, e.g. Europe/Vienna.
+             * @default UTC
+             */
+            timezone: string;
+        };
+        /**
+         * Site
+         * @description Where the house is, for the sun.
+         */
+        "Site-Output": {
+            /** Latitude */
+            latitude: number;
+            /**
+             * Longitude
+             * @description Degrees east.
+             */
+            longitude: number;
+            /**
+             * Timezone
+             * @description IANA, e.g. Europe/Vienna.
+             * @default UTC
+             */
+            timezone: string;
         };
         /** SpatialPrompt */
         SpatialPrompt: {
@@ -2223,6 +2490,33 @@ export interface components {
              */
             lighting: string[];
         };
+        /** SunSample */
+        SunSample: {
+            /**
+             * Minute
+             * @description Local minutes after midnight.
+             */
+            minute: number;
+            /**
+             * Azimuth
+             * @description Degrees clockwise from north.
+             */
+            azimuth: number;
+            /**
+             * Elevation
+             * @description Degrees above the horizon; below 0 is night.
+             */
+            elevation: number;
+            /**
+             * Direction
+             * @description Unit vector towards the sun: plan x, plan y, up.
+             */
+            direction: [
+                number,
+                number,
+                number
+            ];
+        };
         /**
          * SwapObjectDesign
          * @description Another design for the same object: a new asset in the same footprint and anchor, so it
@@ -2319,6 +2613,64 @@ export interface components {
             status: ("open" | "resolved") | null;
         };
         /**
+         * UpdateLight
+         * @description Change the given fields; fields left out stay as they are.
+         */
+        "UpdateLight-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "update_light";
+            /** Light Id */
+            light_id: string;
+            /** Kind */
+            kind?: ("pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip") | null;
+            /** Anchor */
+            anchor?: (components["schemas"]["WallAnchor-Input"] | components["schemas"]["RoomAnchor-Input"]) | null;
+            /** Height M */
+            height_m?: number | null;
+            /** Colour Temp K */
+            colour_temp_k?: number | null;
+            /** Lumens */
+            lumens?: number | null;
+            /** Beam Deg */
+            beam_deg?: number | null;
+            /** Length M */
+            length_m?: number | null;
+            /** Fixture Asset Id */
+            fixture_asset_id?: string | null;
+        };
+        /**
+         * UpdateLight
+         * @description Change the given fields; fields left out stay as they are.
+         */
+        "UpdateLight-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "update_light";
+            /** Light Id */
+            light_id: string;
+            /** Kind */
+            kind: ("pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip") | null;
+            /** Anchor */
+            anchor: (components["schemas"]["WallAnchor-Output"] | components["schemas"]["RoomAnchor-Output"]) | null;
+            /** Height M */
+            height_m: number | null;
+            /** Colour Temp K */
+            colour_temp_k: number | null;
+            /** Lumens */
+            lumens: number | null;
+            /** Beam Deg */
+            beam_deg: number | null;
+            /** Length M */
+            length_m: number | null;
+            /** Fixture Asset Id */
+            fixture_asset_id: string | null;
+        };
+        /**
          * UpdateOpening
          * @description Change the given fields; fields left out stay as they are.
          */
@@ -2400,7 +2752,7 @@ export interface components {
             /** Views */
             views: components["schemas"]["SavedView-Output"][];
             /** Ops */
-            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
+            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
         };
         /** WallAnchor */
         "WallAnchor-Input": {
@@ -2884,7 +3236,8 @@ export interface components {
                 [key: string]: "floor" | "walls" | "ceiling" | "accent_wall" | "wet_wall" | "skirting" | "door_frame" | "builtin_front" | "builtin_top" | "hardware" | "sanitaryware" | "textile";
             };
             /** Lights */
-            lights?: components["schemas"]["Light"][];
+            lights?: components["schemas"]["Light-Input"][];
+            site?: components["schemas"]["Site-Input"] | null;
             /**
              * Version
              * @default 1
@@ -2942,7 +3295,8 @@ export interface components {
                 [key: string]: "floor" | "walls" | "ceiling" | "accent_wall" | "wet_wall" | "skirting" | "door_frame" | "builtin_front" | "builtin_top" | "hardware" | "sanitaryware" | "textile";
             };
             /** Lights */
-            lights: components["schemas"]["Light"][];
+            lights: components["schemas"]["Light-Output"][];
+            site: components["schemas"]["Site-Output"] | null;
             /**
              * Version
              * @default 1
@@ -4298,7 +4652,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
+                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
             };
         };
         responses: {
@@ -4334,7 +4688,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
+                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
             };
         };
         responses: {
@@ -4511,6 +4865,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResolvedScene"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    variant_daylight_projects__project_id__variants__variant_id__daylight_get: {
+        parameters: {
+            query?: {
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                variant_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Daylight"];
                 };
             };
             /** @description Validation Error */

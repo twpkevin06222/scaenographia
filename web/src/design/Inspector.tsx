@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { dist } from "./plan";
-import { removeOp, updateOpening } from "./ops";
-import { OPENING_TYPES, ROOM_TYPES, WALL_KINDS } from "./schema";
+import { removeOp, updateLight, updateOpening } from "./ops";
+import type { Light } from "../types/scene";
+import { LIGHT_KINDS, OPENING_TYPES, ROOM_TYPES, WALL_KINDS } from "./schema";
 import { useDesign } from "./store";
 
 /** A number input that sends its value when you press Enter or leave it. */
@@ -162,6 +163,40 @@ export function Inspector() {
         />
       </>
     );
+  } else if (selection.kind === "light") {
+    const l = s.lights.find((x) => x.id === selection.id);
+    const at = resolved.lights[selection.id];
+    if (!l) return null;
+    const update = (change: Parameters<typeof updateLight>[1]) => send(updateLight(l.id, change));
+    body = (
+      <>
+        <label className="field">
+          Kind
+          <select value={l.kind} onChange={(e) => update({ kind: e.target.value as Light["kind"] })}>
+            {LIGHT_KINDS.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+        </label>
+        <NumberField
+          label="Colour (K)"
+          value={l.colour_temp_k}
+          step={100}
+          onCommit={(v) => update({ colour_temp_k: Math.round(v) })}
+        />
+        <NumberField label="Lumens" value={l.lumens} step={50} onCommit={(lumens) => update({ lumens })} />
+        <NumberField label="Beam (°)" value={l.beam_deg} step={5} onCommit={(beam_deg) => update({ beam_deg })} />
+        <NumberField label="Height (m)" value={at?.z ?? 0} onCommit={(height_m) => update({ height_m })} />
+        {l.kind === "strip" && (
+          <NumberField label="Length (m)" value={l.length_m} onCommit={(length_m) => update({ length_m })} />
+        )}
+        <p>
+          in {l.anchor.room_id}
+          {l.anchor.kind === "wall" ? ` on ${l.anchor.wall_id}` : ""}
+          {at && <span className="swatch-inline" style={{ background: at.colour }} />}
+        </p>
+      </>
+    );
   } else if (selection.kind === "issue") {
     const w = resolved.warnings[Number(selection.id)];
     if (!w) return null;
@@ -186,6 +221,7 @@ export function Inspector() {
       if (s.openings.some((x) => x.id === id)) return { kind: "opening" as const, id };
       if (s.objects.some((x) => x.id === id)) return { kind: "object" as const, id };
       if (s.rooms.some((x) => x.id === id)) return { kind: "room" as const, id };
+      if (s.lights.some((x) => x.id === id)) return { kind: "light" as const, id };
       return undefined;
     }
   }

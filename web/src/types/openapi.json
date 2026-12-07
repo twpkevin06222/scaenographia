@@ -1816,6 +1816,18 @@
            "$ref": "#/components/schemas/SwapObjectDesign-Input"
           },
           {
+           "$ref": "#/components/schemas/AddLight-Input"
+          },
+          {
+           "$ref": "#/components/schemas/UpdateLight-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RemoveLight-Input"
+          },
+          {
+           "$ref": "#/components/schemas/SetSite-Input"
+          },
+          {
            "$ref": "#/components/schemas/AddMaterial-Input"
           },
           {
@@ -1858,6 +1870,10 @@
            "resize_object": "#/components/schemas/ResizeObject-Input",
            "remove_object": "#/components/schemas/RemoveObject-Input",
            "swap_object_design": "#/components/schemas/SwapObjectDesign-Input",
+           "add_light": "#/components/schemas/AddLight-Input",
+           "update_light": "#/components/schemas/UpdateLight-Input",
+           "remove_light": "#/components/schemas/RemoveLight-Input",
+           "set_site": "#/components/schemas/SetSite-Input",
            "add_material": "#/components/schemas/AddMaterial-Input",
            "set_style": "#/components/schemas/SetStyle-Input",
            "set_material": "#/components/schemas/SetMaterial-Input",
@@ -1986,6 +2002,18 @@
            "$ref": "#/components/schemas/SwapObjectDesign-Input"
           },
           {
+           "$ref": "#/components/schemas/AddLight-Input"
+          },
+          {
+           "$ref": "#/components/schemas/UpdateLight-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RemoveLight-Input"
+          },
+          {
+           "$ref": "#/components/schemas/SetSite-Input"
+          },
+          {
            "$ref": "#/components/schemas/AddMaterial-Input"
           },
           {
@@ -2028,6 +2056,10 @@
            "resize_object": "#/components/schemas/ResizeObject-Input",
            "remove_object": "#/components/schemas/RemoveObject-Input",
            "swap_object_design": "#/components/schemas/SwapObjectDesign-Input",
+           "add_light": "#/components/schemas/AddLight-Input",
+           "update_light": "#/components/schemas/UpdateLight-Input",
+           "remove_light": "#/components/schemas/RemoveLight-Input",
+           "set_site": "#/components/schemas/SetSite-Input",
            "add_material": "#/components/schemas/AddMaterial-Input",
            "set_style": "#/components/schemas/SetStyle-Input",
            "set_material": "#/components/schemas/SetMaterial-Input",
@@ -2312,6 +2344,72 @@
     }
    }
   },
+  "/projects/{project_id}/variants/{variant_id}/daylight": {
+   "get": {
+    "summary": "Variant Daylight",
+    "description": "The sun over one day (default today) at the scene's site, as plan directions, and the\npresets' times. Without a site, a default one: set it with the set_site op.",
+    "operationId": "variant_daylight_projects__project_id__variants__variant_id__daylight_get",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Date"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Daylight"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/projects/{project_id}/variants/{variant_id}/export.dxf": {
    "get": {
     "summary": "Export Dxf",
@@ -2490,6 +2588,45 @@
      "annotation"
     ],
     "title": "AddAnnotation"
+   },
+   "AddLight-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_light",
+      "title": "Op",
+      "default": "add_light"
+     },
+     "light": {
+      "$ref": "#/components/schemas/Light-Input"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "light"
+    ],
+    "title": "AddLight"
+   },
+   "AddLight-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_light",
+      "title": "Op",
+      "default": "add_light"
+     },
+     "light": {
+      "$ref": "#/components/schemas/Light-Output"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "light"
+    ],
+    "title": "AddLight"
    },
    "AddMaterial-Input": {
     "properties": {
@@ -2999,6 +3136,18 @@
          "$ref": "#/components/schemas/SwapObjectDesign-Output"
         },
         {
+         "$ref": "#/components/schemas/AddLight-Output"
+        },
+        {
+         "$ref": "#/components/schemas/UpdateLight-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveLight-Output"
+        },
+        {
+         "$ref": "#/components/schemas/SetSite-Output"
+        },
+        {
          "$ref": "#/components/schemas/AddMaterial-Output"
         },
         {
@@ -3024,6 +3173,7 @@
         "propertyName": "op",
         "mapping": {
          "add_annotation": "#/components/schemas/AddAnnotation-Output",
+         "add_light": "#/components/schemas/AddLight-Output",
          "add_material": "#/components/schemas/AddMaterial-Output",
          "add_opening": "#/components/schemas/AddOpening-Output",
          "add_room": "#/components/schemas/AddRoom-Output",
@@ -3032,6 +3182,7 @@
          "move_object": "#/components/schemas/MoveObject-Output",
          "move_wall": "#/components/schemas/MoveWall-Output",
          "place_object": "#/components/schemas/PlaceObject-Output",
+         "remove_light": "#/components/schemas/RemoveLight-Output",
          "remove_object": "#/components/schemas/RemoveObject-Output",
          "remove_opening": "#/components/schemas/RemoveOpening-Output",
          "remove_wall": "#/components/schemas/RemoveWall-Output",
@@ -3042,11 +3193,13 @@
          "set_material": "#/components/schemas/SetMaterial-Output",
          "set_north": "#/components/schemas/SetNorth-Output",
          "set_room_type": "#/components/schemas/SetRoomType-Output",
+         "set_site": "#/components/schemas/SetSite-Output",
          "set_style": "#/components/schemas/SetStyle-Output",
          "set_surface_role": "#/components/schemas/SetSurfaceRole-Output",
          "set_wall_kind": "#/components/schemas/SetWallKind-Output",
          "swap_object_design": "#/components/schemas/SwapObjectDesign-Output",
          "update_annotation": "#/components/schemas/UpdateAnnotation-Output",
+         "update_light": "#/components/schemas/UpdateLight-Output",
          "update_opening": "#/components/schemas/UpdateOpening-Output"
         }
        }
@@ -3343,6 +3496,50 @@
     ],
     "title": "CreateProject"
    },
+   "Daylight": {
+    "properties": {
+     "site": {
+      "$ref": "#/components/schemas/Site-Output"
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     },
+     "path": {
+      "items": {
+       "$ref": "#/components/schemas/SunSample"
+      },
+      "type": "array",
+      "title": "Path",
+      "description": "Every 10 minutes of the day."
+     },
+     "presets": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Presets",
+      "description": "Preset -> local minute; evening is None: artificial light only."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "site",
+     "date",
+     "path",
+     "presets"
+    ],
+    "title": "Daylight"
+   },
    "DerivedRoom": {
     "properties": {
      "id": {
@@ -3509,7 +3706,8 @@
        "anchor_off_wall",
        "opening_off_wall",
        "material_missing",
-       "style_missing"
+       "style_missing",
+       "light_above_ceiling"
       ],
       "title": "Code"
      },
@@ -3568,19 +3766,207 @@
     ],
     "title": "Issue"
    },
-   "Light": {
+   "Light-Input": {
     "properties": {
      "id": {
       "type": "string",
       "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "pendant",
+       "downlight",
+       "wall",
+       "floor_lamp",
+       "table_lamp",
+       "strip"
+      ],
+      "title": "Kind"
+     },
+     "anchor": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/WallAnchor-Input"
+       },
+       {
+        "$ref": "#/components/schemas/RoomAnchor-Input"
+       }
+      ],
+      "title": "Anchor",
+      "discriminator": {
+       "propertyName": "kind",
+       "mapping": {
+        "room": "#/components/schemas/RoomAnchor-Input",
+        "wall": "#/components/schemas/WallAnchor-Input"
+       }
+      }
+     },
+     "height_m": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height M",
+      "description": "Fixture height above the floor; None: its kind's default (downlights on the ceiling, pendants 0.8 m below it, strips 1.45 m: under wall cabinets)."
+     },
+     "colour_temp_k": {
+      "type": "integer",
+      "maximum": 10000.0,
+      "minimum": 1000.0,
+      "title": "Colour Temp K",
+      "default": 3000
+     },
+     "lumens": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Lumens",
+      "default": 800
+     },
+     "beam_deg": {
+      "type": "number",
+      "maximum": 180.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Beam Deg",
+      "default": 60
+     },
+     "length_m": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Length M",
+      "description": "Strips: their length; else 0.",
+      "default": 0
+     },
+     "fixture_asset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fixture Asset Id"
      }
     },
     "additionalProperties": false,
     "type": "object",
     "required": [
-     "id"
+     "id",
+     "kind",
+     "anchor"
     ],
-    "title": "Light"
+    "title": "Light",
+    "description": "A luminaire. Its anchor places it like an object, so it follows wall edits; a strip's\nanchor is its middle and it runs along the anchor's wall."
+   },
+   "Light-Output": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "pendant",
+       "downlight",
+       "wall",
+       "floor_lamp",
+       "table_lamp",
+       "strip"
+      ],
+      "title": "Kind"
+     },
+     "anchor": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/WallAnchor-Output"
+       },
+       {
+        "$ref": "#/components/schemas/RoomAnchor-Output"
+       }
+      ],
+      "title": "Anchor",
+      "discriminator": {
+       "propertyName": "kind",
+       "mapping": {
+        "room": "#/components/schemas/RoomAnchor-Output",
+        "wall": "#/components/schemas/WallAnchor-Output"
+       }
+      }
+     },
+     "height_m": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height M",
+      "description": "Fixture height above the floor; None: its kind's default (downlights on the ceiling, pendants 0.8 m below it, strips 1.45 m: under wall cabinets)."
+     },
+     "colour_temp_k": {
+      "type": "integer",
+      "maximum": 10000.0,
+      "minimum": 1000.0,
+      "title": "Colour Temp K",
+      "default": 3000
+     },
+     "lumens": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Lumens",
+      "default": 800
+     },
+     "beam_deg": {
+      "type": "number",
+      "maximum": 180.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Beam Deg",
+      "default": 60
+     },
+     "length_m": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Length M",
+      "description": "Strips: their length; else 0.",
+      "default": 0
+     },
+     "fixture_asset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fixture Asset Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "anchor",
+     "height_m",
+     "colour_temp_k",
+     "lumens",
+     "beam_deg",
+     "length_m",
+     "fixture_asset_id"
+    ],
+    "title": "Light",
+    "description": "A luminaire. Its anchor places it like an object, so it follows wall edits; a strip's\nanchor is its middle and it runs along the anchor's wall."
    },
    "MapRequest": {
     "properties": {
@@ -4662,6 +5048,47 @@
     ],
     "title": "RegionPlan"
    },
+   "RemoveLight-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "remove_light",
+      "title": "Op",
+      "default": "remove_light"
+     },
+     "light_id": {
+      "type": "string",
+      "title": "Light Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "light_id"
+    ],
+    "title": "RemoveLight"
+   },
+   "RemoveLight-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "remove_light",
+      "title": "Op",
+      "default": "remove_light"
+     },
+     "light_id": {
+      "type": "string",
+      "title": "Light Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "light_id"
+    ],
+    "title": "RemoveLight"
+   },
    "RemoveObject-Input": {
     "properties": {
      "op": {
@@ -4900,6 +5327,77 @@
     ],
     "title": "ResizeObject"
    },
+   "ResolvedLight": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "pendant",
+       "downlight",
+       "wall",
+       "floor_lamp",
+       "table_lamp",
+       "strip"
+      ],
+      "title": "Kind"
+     },
+     "room_id": {
+      "type": "string",
+      "title": "Room Id"
+     },
+     "x": {
+      "type": "number",
+      "title": "X"
+     },
+     "y": {
+      "type": "number",
+      "title": "Y"
+     },
+     "z": {
+      "type": "number",
+      "title": "Z"
+     },
+     "yaw": {
+      "type": "number",
+      "title": "Yaw",
+      "description": "Degrees CCW; a wall light or strip faces this rotated +y."
+     },
+     "colour": {
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}$",
+      "title": "Colour",
+      "description": "Its colour temperature as sRGB."
+     },
+     "lumens": {
+      "type": "number",
+      "title": "Lumens"
+     },
+     "beam_deg": {
+      "type": "number",
+      "title": "Beam Deg"
+     },
+     "length_m": {
+      "type": "number",
+      "title": "Length M"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "room_id",
+     "x",
+     "y",
+     "z",
+     "yaw",
+     "colour",
+     "lumens",
+     "beam_deg",
+     "length_m"
+    ],
+    "title": "ResolvedLight",
+    "description": "A light where it ends up: plan x, y, height z above the floor (metres)."
+   },
    "ResolvedScene": {
     "properties": {
      "scene": {
@@ -4965,6 +5463,14 @@
       "title": "Materials",
       "description": "Every material the surfaces use."
      },
+     "lights": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/ResolvedLight"
+      },
+      "type": "object",
+      "title": "Lights",
+      "description": "Light id -> where it is; none for unplaceable ones."
+     },
      "warnings": {
       "items": {
        "$ref": "#/components/schemas/Issue"
@@ -4985,6 +5491,7 @@
      "meshes",
      "surfaces",
      "materials",
+     "lights",
      "warnings"
     ],
     "title": "ResolvedScene"
@@ -5767,6 +6274,61 @@
     ],
     "title": "SetRoomType"
    },
+   "SetSite-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "set_site",
+      "title": "Op",
+      "default": "set_site"
+     },
+     "site": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Site-Input"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "site"
+    ],
+    "title": "SetSite",
+    "description": "Where the house is, for daylight; None: the default site."
+   },
+   "SetSite-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "set_site",
+      "title": "Op",
+      "default": "set_site"
+     },
+     "site": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Site-Output"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "site"
+    ],
+    "title": "SetSite",
+    "description": "Where the house is, for daylight; None: the default site."
+   },
    "SetStyle-Input": {
     "properties": {
      "op": {
@@ -6016,6 +6578,69 @@
     ],
     "title": "Shape",
     "description": "A polygon: CCW exterior ring and CW holes, not closed (last point != first)."
+   },
+   "Site-Input": {
+    "properties": {
+     "latitude": {
+      "type": "number",
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Latitude"
+     },
+     "longitude": {
+      "type": "number",
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Longitude",
+      "description": "Degrees east."
+     },
+     "timezone": {
+      "type": "string",
+      "title": "Timezone",
+      "description": "IANA, e.g. Europe/Vienna.",
+      "default": "UTC"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "latitude",
+     "longitude"
+    ],
+    "title": "Site",
+    "description": "Where the house is, for the sun."
+   },
+   "Site-Output": {
+    "properties": {
+     "latitude": {
+      "type": "number",
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Latitude"
+     },
+     "longitude": {
+      "type": "number",
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Longitude",
+      "description": "Degrees east."
+     },
+     "timezone": {
+      "type": "string",
+      "title": "Timezone",
+      "description": "IANA, e.g. Europe/Vienna.",
+      "default": "UTC"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "latitude",
+     "longitude",
+     "timezone"
+    ],
+    "title": "Site",
+    "description": "Where the house is, for the sun."
    },
    "SpatialPrompt": {
     "properties": {
@@ -6349,6 +6974,52 @@
     "title": "StyleSpec",
     "description": "A look described from reference photos and text, before any material is chosen."
    },
+   "SunSample": {
+    "properties": {
+     "minute": {
+      "type": "integer",
+      "title": "Minute",
+      "description": "Local minutes after midnight."
+     },
+     "azimuth": {
+      "type": "number",
+      "title": "Azimuth",
+      "description": "Degrees clockwise from north."
+     },
+     "elevation": {
+      "type": "number",
+      "title": "Elevation",
+      "description": "Degrees above the horizon; below 0 is night."
+     },
+     "direction": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Direction",
+      "description": "Unit vector towards the sun: plan x, plan y, up."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "minute",
+     "azimuth",
+     "elevation",
+     "direction"
+    ],
+    "title": "SunSample"
+   },
    "SwapObjectDesign-Input": {
     "properties": {
      "op": {
@@ -6627,6 +7298,277 @@
      "status"
     ],
     "title": "UpdateAnnotation"
+   },
+   "UpdateLight-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "update_light",
+      "title": "Op",
+      "default": "update_light"
+     },
+     "light_id": {
+      "type": "string",
+      "title": "Light Id"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "pendant",
+         "downlight",
+         "wall",
+         "floor_lamp",
+         "table_lamp",
+         "strip"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "anchor": {
+      "anyOf": [
+       {
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/WallAnchor-Input"
+         },
+         {
+          "$ref": "#/components/schemas/RoomAnchor-Input"
+         }
+        ],
+        "discriminator": {
+         "propertyName": "kind",
+         "mapping": {
+          "room": "#/components/schemas/RoomAnchor-Input",
+          "wall": "#/components/schemas/WallAnchor-Input"
+         }
+        }
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Anchor"
+     },
+     "height_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height M"
+     },
+     "colour_temp_k": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Colour Temp K"
+     },
+     "lumens": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lumens"
+     },
+     "beam_deg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Beam Deg"
+     },
+     "length_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Length M"
+     },
+     "fixture_asset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fixture Asset Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "light_id"
+    ],
+    "title": "UpdateLight",
+    "description": "Change the given fields; fields left out stay as they are."
+   },
+   "UpdateLight-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "update_light",
+      "title": "Op",
+      "default": "update_light"
+     },
+     "light_id": {
+      "type": "string",
+      "title": "Light Id"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "pendant",
+         "downlight",
+         "wall",
+         "floor_lamp",
+         "table_lamp",
+         "strip"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "anchor": {
+      "anyOf": [
+       {
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/WallAnchor-Output"
+         },
+         {
+          "$ref": "#/components/schemas/RoomAnchor-Output"
+         }
+        ],
+        "discriminator": {
+         "propertyName": "kind",
+         "mapping": {
+          "room": "#/components/schemas/RoomAnchor-Output",
+          "wall": "#/components/schemas/WallAnchor-Output"
+         }
+        }
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Anchor"
+     },
+     "height_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Height M"
+     },
+     "colour_temp_k": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Colour Temp K"
+     },
+     "lumens": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lumens"
+     },
+     "beam_deg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Beam Deg"
+     },
+     "length_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Length M"
+     },
+     "fixture_asset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fixture Asset Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "light_id",
+     "kind",
+     "anchor",
+     "height_m",
+     "colour_temp_k",
+     "lumens",
+     "beam_deg",
+     "length_m",
+     "fixture_asset_id"
+    ],
+    "title": "UpdateLight",
+    "description": "Change the given fields; fields left out stay as they are."
    },
    "UpdateOpening-Input": {
     "properties": {
@@ -7004,6 +7946,18 @@
          "$ref": "#/components/schemas/SwapObjectDesign-Output"
         },
         {
+         "$ref": "#/components/schemas/AddLight-Output"
+        },
+        {
+         "$ref": "#/components/schemas/UpdateLight-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveLight-Output"
+        },
+        {
+         "$ref": "#/components/schemas/SetSite-Output"
+        },
+        {
          "$ref": "#/components/schemas/AddMaterial-Output"
         },
         {
@@ -7029,6 +7983,7 @@
         "propertyName": "op",
         "mapping": {
          "add_annotation": "#/components/schemas/AddAnnotation-Output",
+         "add_light": "#/components/schemas/AddLight-Output",
          "add_material": "#/components/schemas/AddMaterial-Output",
          "add_opening": "#/components/schemas/AddOpening-Output",
          "add_room": "#/components/schemas/AddRoom-Output",
@@ -7037,6 +7992,7 @@
          "move_object": "#/components/schemas/MoveObject-Output",
          "move_wall": "#/components/schemas/MoveWall-Output",
          "place_object": "#/components/schemas/PlaceObject-Output",
+         "remove_light": "#/components/schemas/RemoveLight-Output",
          "remove_object": "#/components/schemas/RemoveObject-Output",
          "remove_opening": "#/components/schemas/RemoveOpening-Output",
          "remove_wall": "#/components/schemas/RemoveWall-Output",
@@ -7047,11 +8003,13 @@
          "set_material": "#/components/schemas/SetMaterial-Output",
          "set_north": "#/components/schemas/SetNorth-Output",
          "set_room_type": "#/components/schemas/SetRoomType-Output",
+         "set_site": "#/components/schemas/SetSite-Output",
          "set_style": "#/components/schemas/SetStyle-Output",
          "set_surface_role": "#/components/schemas/SetSurfaceRole-Output",
          "set_wall_kind": "#/components/schemas/SetWallKind-Output",
          "swap_object_design": "#/components/schemas/SwapObjectDesign-Output",
          "update_annotation": "#/components/schemas/UpdateAnnotation-Output",
+         "update_light": "#/components/schemas/UpdateLight-Output",
          "update_opening": "#/components/schemas/UpdateOpening-Output"
         }
        }
@@ -8155,10 +9113,20 @@
      },
      "lights": {
       "items": {
-       "$ref": "#/components/schemas/Light"
+       "$ref": "#/components/schemas/Light-Input"
       },
       "type": "array",
       "title": "Lights"
+     },
+     "site": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Site-Input"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "version": {
       "type": "integer",
@@ -8283,10 +9251,20 @@
      },
      "lights": {
       "items": {
-       "$ref": "#/components/schemas/Light"
+       "$ref": "#/components/schemas/Light-Output"
       },
       "type": "array",
       "title": "Lights"
+     },
+     "site": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Site-Output"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "version": {
       "type": "integer",
@@ -8311,6 +9289,7 @@
      "surface_styles",
      "surface_roles",
      "lights",
+     "site",
      "version"
     ],
     "title": "Scene"

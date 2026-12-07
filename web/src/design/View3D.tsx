@@ -9,11 +9,20 @@ import * as THREE from "three";
 import { API } from "../api";
 import { EYE_HEIGHT, Fallback, WalkMovement } from "../components/three";
 import type { DerivedRoom, Pose, ResolvedScene, SavedView, SceneObject } from "../types/scene";
-import { itemFor, wallGlbUrl, type CatalogItem } from "./api";
+import { itemFor, loadDaylight, wallGlbUrl, type CatalogItem } from "./api";
+import { Lighting } from "./Lighting3D";
+import type { Daylight } from "./schema";
 import { surfaceMaterial, threeMaterial } from "./materials";
 import { useDesign } from "./store";
 
 type Mode = "orbit" | "walk" | "dollhouse";
+const PRESETS = [
+  ["morning", "Morning"],
+  ["midday", "Midday"],
+  ["golden_hour", "Golden hour"],
+  ["evening", "Evening"],
+] as const;
+const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 type Camera = Omit<SavedView, "name">;
 /** What the toolbar (outside the canvas) can ask of the camera. */
 type CameraLink = { read: () => Camera; go: (v: Camera) => void };
@@ -238,6 +247,29 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
   const [isolate, setIsolate] = useState<string | null>(null);
   const [view, setView] = useState("");
   const link = useRef<CameraLink | null>(null);
+  const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [daylight, setDaylight] = useState<Daylight | null>(null);
+  const [minute, setMinute] = useState<number | null>(null); // null: evening, lamps only
+  const site = r?.scene.site;
+  const north = r?.scene.north_deg;
+  useEffect(() => {
+    if (!variantId) return;
+    let live = true;
+    loadDaylight(projectId, variantId, day).then(
+      (d) => {
+        if (!live) return;
+        setDaylight(d);
+        setMinute((m) => m ?? d.presets.midday ?? null);
+      },
+      () => live && setDaylight(null),
+    );
+    return () => {
+      live = false;
+    };
+    // refetch when the site or north changes, not on every edit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, variantId, day, JSON.stringify(site), north]);
+  const sun = daylight && minute !== null ? (daylight.path.find((p) => p.minute === minute) ?? null) : null;
   const views = variants.find((v) => v.id === variantId)?.views ?? [];
 
   const room = isolate ? r?.rooms.find((x) => x.id === isolate) : undefined;
@@ -318,6 +350,34 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
           ))}
         </select>
         <button onClick={saveView}>Save view</button>
+        <span className="sep" />
+        {PRESETS.map(([key, label]) => {
+          const at = key === "evening" ? null : (daylight?.presets[key] ?? undefined);
+          return (
+            <button
+              key={key}
+              disabled={at === undefined}
+              className={at !== undefined && minute === at ? "active" : ""}
+              title={at === null ? "Artificial light only" : at === undefined ? "No sun then" : clock(at)}
+              onClick={() => at !== undefined && setMinute(at)}
+            >
+              {label}
+            </button>
+          );
+        })}
+        <input
+          type="range"
+          min={0}
+          max={1430}
+          step={10}
+          value={minute ?? 1290}
+          title="Time of day"
+          onChange={(e) => setMinute(Number(e.target.value))}
+        />
+        <span className="clock">
+          {minute === null ? "lamps only" : `${clock(minute)}${sun && sun.elevation <= 0 ? " (night)" : ""}`}
+        </span>
+        <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} title="Date" />
         {view && (
           <button
             onClick={() => {
@@ -331,8 +391,14 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
       </div>
       <Canvas shadows camera={{ fov: 50, near: 0.05, far: 500 }} onPointerMissed={() => select(null)}>
         <color attach="background" args={["#dfe3e8"]} />
-        <hemisphereLight args={["#ffffff", "#b0a89a", 0.9]} />
-        <directionalLight position={[focus.max.x + 6, 14, focus.max.z + 8]} intensity={1.4} castShadow />
+        <Lighting
+          r={r}
+          focus={focus}
+          sun={sun}
+          shown={(roomId) => !isolate || roomId === isolate}
+          selectedId={selection?.kind === "light" ? selection.id : undefined}
+          onSelect={(id) => select({ kind: "light", id })}
+        />
         {r.meshes
           .filter((m) => !shownWalls || shownWalls.has(m.wall_id))
           .map((m) => (

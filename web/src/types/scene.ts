@@ -60,6 +60,7 @@ export interface Scene {
       | "textile";
   };
   lights: Light[];
+  site: Site | null;
   version: number;
 }
 export interface Wall {
@@ -299,8 +300,40 @@ export interface RoleSpec {
    */
   pattern: string | null;
 }
+/**
+ * A luminaire. Its anchor places it like an object, so it follows wall edits; a strip's
+ * anchor is its middle and it runs along the anchor's wall.
+ */
 export interface Light {
   id: string;
+  kind: "pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip";
+  anchor: WallAnchor | RoomAnchor;
+  /**
+   * Fixture height above the floor; None: its kind's default (downlights on the ceiling, pendants 0.8 m below it, strips 1.45 m: under wall cabinets).
+   */
+  height_m: number | null;
+  colour_temp_k: number;
+  lumens: number;
+  beam_deg: number;
+  /**
+   * Strips: their length; else 0.
+   */
+  length_m: number;
+  fixture_asset_id: string | null;
+}
+/**
+ * Where the house is, for the sun.
+ */
+export interface Site {
+  latitude: number;
+  /**
+   * Degrees east.
+   */
+  longitude: number;
+  /**
+   * IANA, e.g. Europe/Vienna.
+   */
+  timezone: string;
 }
 export interface ResolvedScene {
   scene: Scene;
@@ -329,6 +362,12 @@ export interface ResolvedScene {
    */
   materials: {
     [k: string]: Material;
+  };
+  /**
+   * Light id -> where it is; none for unplaceable ones.
+   */
+  lights: {
+    [k: string]: ResolvedLight;
   };
   warnings: Issue[];
 }
@@ -473,6 +512,27 @@ export interface ResolvedSurface {
   material_id: string | null;
   source: "override" | "surface_style" | "room" | "house" | "default" | "none";
 }
+/**
+ * A light where it ends up: plan x, y, height z above the floor (metres).
+ */
+export interface ResolvedLight {
+  kind: "pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip";
+  room_id: string;
+  x: number;
+  y: number;
+  z: number;
+  /**
+   * Degrees CCW; a wall light or strip faces this rotated +y.
+   */
+  yaw: number;
+  /**
+   * Its colour temperature as sRGB.
+   */
+  colour: string;
+  lumens: number;
+  beam_deg: number;
+  length_m: number;
+}
 export interface Issue {
   code:
     | "door_swing_blocked"
@@ -490,7 +550,8 @@ export interface Issue {
     | "anchor_off_wall"
     | "opening_off_wall"
     | "material_missing"
-    | "style_missing";
+    | "style_missing"
+    | "light_above_ceiling";
   severity: "warning" | "error";
   message: string;
   /**
@@ -526,6 +587,10 @@ export interface Variant {
     | ResizeObject
     | RemoveObject
     | SwapObjectDesign
+    | AddLight
+    | UpdateLight
+    | RemoveLight
+    | SetSite
     | AddMaterial
     | SetStyle
     | SetMaterial
@@ -678,6 +743,36 @@ export interface SwapObjectDesign {
   asset_id: string;
   category: string | null;
   h: number | null;
+}
+export interface AddLight {
+  op: "add_light";
+  light: Light;
+}
+/**
+ * Change the given fields; fields left out stay as they are.
+ */
+export interface UpdateLight {
+  op: "update_light";
+  light_id: string;
+  kind: ("pendant" | "downlight" | "wall" | "floor_lamp" | "table_lamp" | "strip") | null;
+  anchor: (WallAnchor | RoomAnchor) | null;
+  height_m: number | null;
+  colour_temp_k: number | null;
+  lumens: number | null;
+  beam_deg: number | null;
+  length_m: number | null;
+  fixture_asset_id: string | null;
+}
+export interface RemoveLight {
+  op: "remove_light";
+  light_id: string;
+}
+/**
+ * Where the house is, for daylight; None: the default site.
+ */
+export interface SetSite {
+  op: "set_site";
+  site: Site | null;
 }
 /**
  * Add a material to the scene (an exact colour the mapper made); replaces one with its id.

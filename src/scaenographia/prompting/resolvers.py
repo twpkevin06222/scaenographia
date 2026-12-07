@@ -37,6 +37,10 @@ from scaenographia.prompting.tools import (
     AddOpeningInRegion,
     AddPartition,
     ApplyStyle,
+    LightGrid,
+    LightsOver,
+    LightStrip,
+    PlaceLight,
     PlaceObjectInRegion,
     Position,
     SetMaterial,
@@ -712,6 +716,16 @@ def resolve_call(
         if isinstance(a, SetMaterial):
             return prompting.set_material(a, r, region, selected)
         return prompting.apply_style(a, r, region, selected)
+    if isinstance(a, LightGrid | LightsOver | LightStrip | PlaceLight):
+        from scaenographia.styling import light_prompting as lp
+
+        if isinstance(a, LightGrid):
+            return lp.light_grid(a, r, region)
+        if isinstance(a, LightsOver):
+            return lp.lights_over(a, r, region, selected)
+        if isinstance(a, LightStrip):
+            return lp.light_strip(a, r, region, selected)
+        return lp.place_light(a, r, region)
     raise ResolveError(
         "furnishing a zone is not available yet (prompt 14)"
     )  # TODO(prompt 14)

@@ -8,6 +8,7 @@ import type { SavedView } from "../types/scene";
 import { z } from "zod";
 import type { StyleSpec } from "../types/scene";
 import {
+  daylightSchema,
   mappedStyleSchema,
   materialSchema,
   regionPlanSchema,
@@ -249,4 +250,14 @@ export const readStyle = async (projectId: string, referenceImageIds: string[], 
 export const mapStyle = async (projectId: string, variantId: string, spec: StyleSpec) =>
   mappedStyleSchema.parse(
     await unwrap(client.POST("/styles/map", { body: { spec, project_id: projectId, variant_id: variantId } })),
+  );
+
+/** The sun over `date` (YYYY-MM-DD, default today) at the variant's site, as plan directions. */
+export const loadDaylight = async (projectId: string, variantId: string, date?: string) =>
+  daylightSchema.parse(
+    await unwrap(
+      client.GET("/projects/{project_id}/variants/{variant_id}/daylight", {
+        params: { path: { project_id: projectId, variant_id: variantId }, query: { date: date ?? null } },
+      }),
+    ),
   );

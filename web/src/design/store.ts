@@ -13,7 +13,7 @@ export const proposalOps = (p: Proposal): Op[] =>
   p.plan.calls.flatMap((call, i) => call.candidates[p.picks[i] ?? 0]?.ops ?? []);
 export type OpeningType = "door" | "sliding" | "pocket" | "window" | "archway";
 export type Selection = {
-  kind: "wall" | "opening" | "room" | "object" | "issue" | "dimension";
+  kind: "wall" | "opening" | "room" | "object" | "light" | "issue" | "dimension";
   id: string;
   /** The face clicked in 3D ("wall:w1:a", "floor:r1", "object:o1:body"); `id` stays its wall,
    * room or object, which the plan highlights. */

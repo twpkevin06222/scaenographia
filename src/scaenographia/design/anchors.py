@@ -26,25 +26,32 @@ def footprint(pose: Pose, dims: Dims) -> Polygon:
 
 
 def _wall_pose(obj: SceneObject, anchor: WallAnchor, scene: Scene) -> Pose | Issue:
+    return wall_pose(obj.category, obj.id, obj.dims.d, anchor, scene)
+
+
+def wall_pose(
+    what: str, item_id: str, depth: float, anchor: WallAnchor, scene: Scene
+) -> Pose | Issue:
+    """The pose of something `depth` deep anchored to a wall (an object, a light)."""
     wall = next((w for w in scene.walls if w.id == anchor.wall_id), None)
     if wall is None:
         return Issue(
             code="anchor_wall_missing",
-            message=f"{obj.category} {obj.id} was anchored to wall {anchor.wall_id}, now gone",
-            ids=[obj.id, anchor.wall_id],
+            message=f"{what} {item_id} was anchored to wall {anchor.wall_id}, now gone",
+            ids=[item_id, anchor.wall_id],
             at=None,
         )
     (ax, ay), (bx, by) = wall.a, wall.b
     ux, uy = (bx - ax) / wall.length, (by - ay) / wall.length
     nx, ny = (-uy, ux) if anchor.side == "left" else (uy, -ux)
-    out = wall.thickness / 2 + anchor.distance_from_wall_m + obj.dims.d / 2
+    out = wall.thickness / 2 + anchor.distance_from_wall_m + depth / 2
     x = ax + ux * anchor.offset_m + nx * out
     y = ay + uy * anchor.offset_m + ny * out
     if not 0 <= anchor.offset_m <= wall.length:
         return Issue(
             code="anchor_off_wall",
-            message=f"{obj.category} {obj.id} sits past the end of wall {wall.id}",
-            ids=[obj.id, wall.id],
+            message=f"{what} {item_id} sits past the end of wall {wall.id}",
+            ids=[item_id, wall.id],
             at=(x, y),
         )
     yaw = math.degrees(math.atan2(ny, nx)) - 90 + anchor.yaw_rel
@@ -54,12 +61,18 @@ def _wall_pose(obj: SceneObject, anchor: WallAnchor, scene: Scene) -> Pose | Iss
 def _room_pose(
     obj: SceneObject, anchor: RoomAnchor, rooms: dict[str, DerivedRoom]
 ) -> Pose | Issue:
+    return room_pose(obj.category, obj.id, anchor, rooms)
+
+
+def room_pose(
+    what: str, item_id: str, anchor: RoomAnchor, rooms: dict[str, DerivedRoom]
+) -> Pose | Issue:
     room = rooms.get(anchor.room_id)
     if room is None or room.polygon is None:
         return Issue(
             code="anchor_room_missing",
-            message=f"{obj.category} {obj.id} was placed in room {anchor.room_id}, which has no outline",
-            ids=[obj.id, anchor.room_id],
+            message=f"{what} {item_id} was placed in room {anchor.room_id}, which has no outline",
+            ids=[item_id, anchor.room_id],
             at=None,
         )
     xs = [p[0] for p in room.polygon.exterior]

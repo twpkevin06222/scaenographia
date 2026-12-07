@@ -119,6 +119,56 @@ class SwapObjectDesign(Model):
     )
 
 
+Kelvin = Annotated[int, Field(ge=1800, le=6500, description="2700 warm, 3000 warm white, 4000 neutral, 5000+ cool.")]  # fmt: skip
+Lumens = Annotated[float, Field(gt=0, le=20000, description="Per fixture; a downlight ~500-800, a pendant ~800-1500.")]  # fmt: skip
+
+
+class LightGrid(Model):
+    kind: Literal["downlight", "pendant"] = "downlight"
+    spacing_m: float = Field(ge=0.3, le=5, description="Distance between neighbours.")
+    colour_temp_k: Kelvin
+    lumens: Lumens
+    beam_deg: float = Field(default=60, ge=10, le=120)
+
+
+class LightsOver(Model):
+    kind: Literal["pendant", "downlight"]
+    count: int = Field(
+        ge=1, le=12, description="Lights over each object, in a row along it."
+    )
+    over: str = Field(
+        description="'selected' for the selected objects, else a furniture category in the "
+        "region, e.g. dining_table, kitchen_island, desk."
+    )
+    colour_temp_k: Kelvin
+    lumens: Lumens
+    drop_above_m: float | None = Field(
+        default=None,
+        description="Pendants: fixture height above the object's top; null: 0.75 m.",
+    )
+
+
+class LightStrip(Model):
+    under: str | None = Field(
+        description="A category the strip runs under (wall_cabinet, shelf, ...); null: along the "
+        "wall the region follows."
+    )
+    height_m: float | None = Field(
+        default=None, description="Above the floor; null: 1.45 m (under wall cabinets)."
+    )
+    colour_temp_k: Kelvin
+    lumens_per_m: float = Field(
+        gt=0, le=5000, description="An LED strip gives ~300-1000 lm/m."
+    )
+
+
+class PlaceLight(Model):
+    kind: Literal["pendant", "downlight", "wall", "floor_lamp", "table_lamp"]
+    colour_temp_k: Kelvin
+    lumens: Lumens
+    beam_deg: float = Field(default=60, ge=10, le=120)
+
+
 TOOLS = [
     Tool(
         "place_object_in_region",
@@ -161,6 +211,26 @@ TOOLS = [
         "keeping where it stands.",
         SwapObjectDesign,
     ),
+    Tool(
+        "place_light_grid",
+        "Downlights (or pendants) on a regular grid over the region.",
+        LightGrid,
+    ),
+    Tool(
+        "place_lights_over",
+        "A row of lights over each of some furniture (pendants over a table).",
+        LightsOver,
+    ),
+    Tool(
+        "place_light_strip",
+        "An LED strip along a wall: under cabinets or shelves, or along the region.",
+        LightStrip,
+    ),
+    Tool(
+        "place_light",
+        "One light at the region (a wall light goes on the nearest wall).",
+        PlaceLight,
+    ),
 ]
 
 SYSTEM = """You edit a house plan by calling tools. The user drew a region on the plan; the region
@@ -171,6 +241,7 @@ Colours and materials: describe them (kind, colour as #rrggbb, finish, pattern);
 a material. When the user clicked a surface or object ("this wall", "this chair"), use
 surfaces "selected". A look from attached photos is apply_style; furniture "like this" photo
 is swap_object_design with the photo's id.
+Lights: give the colour temperature and lumens a designer would pick when the user does not.
 
 Furniture categories: {categories}.
 

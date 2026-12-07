@@ -413,6 +413,7 @@
   "surface_styles": {},
   "surface_roles": {},
   "lights": [],
+  "site": null,
   "version": 1
  },
  "rooms": [
@@ -2344,5 +2345,6 @@
    "source": "curated"
   }
  },
+ "lights": {},
  "warnings": []
 }
