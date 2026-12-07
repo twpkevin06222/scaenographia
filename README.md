@@ -1,20 +1,68 @@
 ![scaenographia: a 2D floor plan and a walkthrough video, turned into a 3D home you can furnish by prompt.](docs/figures/scaenographia_banner.png)
 
-Reconstruct a house in 3D from a 2D floor plan image and a first-person walkthrough
-video, then add furniture by typing prompts. Everything runs locally on one GPU; no
-cloud ML APIs.
+Interior-design concepts for a new, empty house, on one local GPU. Upload the floor plan, design
+on it in 2D by drawing regions and typing prompts ("a kitchen run along this wall", "a reading
+corner like this photo"), and see the same scene in 3D. No cloud ML APIs: prompts and images go to
+a local vision-language model.
 
 The name comes from Vitruvius' three drawings: *ichnographia* (ground plan),
 *orthographia* (elevation) and *scaenographia* (perspective view).
 
-## Pipeline
+## How it works
 
-1. Floor plan image → walls, doors and windows → corrected in a 2D editor → scaled → DXF + scene JSON.
-2. Walkthrough video → keyframes → camera poses and point cloud.
-3. Point cloud → room layout and object boxes.
-4. Video reconstruction registered to the floor plan.
-5. Scene graph → three.js viewer; optional photoreal view from a Gaussian splat fitted to the keyframes.
-6. Prompt → local LLM picks placement tools → solver places furniture in the scene.
+1. **Plan in:** floor plan image → walls, doors, windows and rooms (CubiCasa5k) → corrected and
+   scaled in the 2D editor.
+2. **Design in 2D:** draw a box, lasso or line on the plan and type what you want there. The local
+   VLM picks a tool and its parameters; deterministic resolvers decide positions, materials and
+   assets. Ambiguous requests return candidates, shown as ghosts until you accept one.
+3. **Reference image → object:** SAM 2.1 cuts the object out of a photo, the VLM reads its
+   category and size, SigLIP 2 finds it in the catalogue, or TRELLIS.2 generates it.
+4. **3D view of the same scene:** click a surface or an object and prompt its colour, material,
+   style or lighting. Changes show in 2D at once.
+5. **Out:** DXF with as-built, proposed and demolished layers. Space-plan PDF/SVG, renders and glTF
+   export are not built yet.
+6. **Later (phase 4):** a walkthrough video is reconstructed (VGGT, SpatialLM), registered to the
+   plan and used to check its dimensions. These stages exist from the first version of the project.
+
+### Design model
+
+- One scene graph, two views: 2D and 3D both render the same resolved scene.
+- The base scene is the as-built plan. Every change is a typed op in a variant's op log, and the
+  scene you see is the base with the ops replayed. This gives undo, side-by-side variants and an
+  audit trail.
+- Room polygons are derived from the walls. Wall outlines, joins, openings and meshes are built
+  once in Python and sent to every client.
+- Objects, built-ins and lights are anchored to a wall or to their room, so they follow edits.
+- Validation runs after every op and gives located warnings: blocked door swings, narrow walkways,
+  overlaps, objects outside rooms, blocked windows and structural wall edits.
+- Styles resolve per surface role (floor, walls, wet_wall, builtin_front, ...) in this order:
+  surface override, room style, house style, default.
+
+### Region prompt tools
+
+| Tool | Does |
+|---|---|
+| `place_object_in_region` | One piece of furniture or decor in the region |
+| `add_partition`, `remove_walls_in_region`, `add_opening` | Walls and openings |
+| `set_room_type` | Room type of the room the region is in |
+| `furnish_zone` | Several pieces arranged together (seating area, dining set, bedroom), from a room program |
+| `generate_builtin` | Fitted run along a wall: kitchen, wardrobe, vanity, shelving, TV unit, window seat |
+| `set_material`, `apply_style`, `swap_object_design` | Colours, materials, styles, furniture design |
+| `place_light_grid`, `place_lights_over`, `place_light_strip`, `place_light` | Lighting |
+
+### Room programs and built-ins
+
+- `programs/<room_type>.yaml` (living, dining, kitchen, bedroom, study) lists each room type's
+  items, how they relate (against_wall, facing, centred_on, beside, near), their clearances and
+  their zones.
+- Every clearance names its source (ADA, Neufert, Panero & Zelnik, NKBA, DIN 18011, SMPTE).
+  Edit the values there; no code change is needed.
+- `fixtures/solver.py` places a zone inside the drawn region:
+  - It is deterministic, with a fixed seed.
+  - Hard constraints: no overlaps, clearances, door swings.
+  - Soft constraints: relations, and a walkable path from the door.
+  - It returns ops and the soft constraints it gave up, or an error that says why.
+- Built-in module kinds and standard widths are in `src/scaenographia/fixtures/constants.py`.
 
 ## Requirements
 
@@ -122,10 +170,25 @@ runs these steps through the API with the models mocked: `uv run pytest tests/e2
 
 ## Status
 
-All pipeline stages run on local models: `vectorize_floorplan` (CubiCasa5k), `extract_frames`
-(ffmpeg), `reconstruct` (VGGT), `layout` (SpatialLM) and `register` (chamfer search + ICP), `splat` (gsplat, no pretrained weights; ~1.5 min for 60 keyframes), plus
-prompt-driven furnishing through the local LLM. Tested on rendered plans and the VGGT example
-videos and one real walkthrough of an empty house.
+Phase 1 runs end to end: plan → vectorize → correct → variants → region prompts →
+reference image → object → warnings → DXF. Built on top of it so far:
+- the 3D view
+- materials and styles
+- lights with a daylight path and presets (morning, midday, golden hour, evening)
+- parametric built-ins
+- zone furnishing
+
+Not built yet:
+- the space-plan PDF/SVG
+- diffusion renders
+- glTF export
+- the client review bundle
+- phase 4 calibration on the new design model
+
+The video stages (`extract_frames`, `reconstruct` (VGGT), `layout` (SpatialLM), `register`, `splat`
+(gsplat)) run on local models. They have been tested on one real walkthrough of an empty house.
+
+Tests: `just test` (pytest and vitest), `just lint`.
 
 ## License
 
