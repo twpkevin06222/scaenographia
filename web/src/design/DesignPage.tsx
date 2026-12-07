@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API } from "../api";
 import { loadMeta, saveMeta, type MetaPatch, type ProjectMeta } from "../meta";
 import * as api from "./api";
 import "./design.css";
@@ -183,6 +184,11 @@ export function DesignPage({ projectId }: { projectId: string }) {
         <button onClick={() => void variantAction("delete")} disabled={!variant}>
           Delete
         </button>
+        {variant && (
+          <a className="button" href={`${API}/projects/${projectId}/variants/${variant.id}/export.dxf`} download>
+            Export DXF
+          </a>
+        )}
         <span className="sep" />
         <button onClick={() => void d.undo()} disabled={!variant || variant.ops.length === 0} title="Ctrl+Z">
           Undo

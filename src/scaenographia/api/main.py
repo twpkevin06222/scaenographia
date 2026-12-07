@@ -25,7 +25,15 @@ from rq.job import Job, JobStatus
 
 from scaenographia import scene_store, variant_store
 from scaenographia.design.ops import Op, OpError
-from scaenographia.design.variants import SceneDiff, Variant, diff, replay, resolve
+from scaenographia.design.variants import (
+    SceneDiff,
+    Variant,
+    as_built,
+    diff,
+    replay,
+    resolve,
+)
+from scaenographia.ichnographia.dxf import scene_to_dxf
 from scaenographia.objects.catalog import CatalogItem, load_catalog
 from scaenographia.objects.normalize import MODEL_EXTS
 from scaenographia.placement.client import LLMError, plan_edits
@@ -585,6 +593,18 @@ def region_prompt(root: ProjectDir, body: SpatialPrompt) -> RegionPlan:
 @app.get("/projects/{project_id}/variants/{variant_id}/resolved")
 def resolved_variant(root: ProjectDir, variant_id: str) -> ResolvedScene:
     return _resolve(root, _variant(root, variant_id))
+
+
+@app.get("/projects/{project_id}/variants/{variant_id}/export.dxf")
+def export_dxf(root: ProjectDir, variant_id: str) -> FileResponse:
+    """The variant's ground plan as DXF in metres: as-built, proposed and demolished walls on
+    their own layers, openings, rooms, furniture and dimensions. Kept in exports/."""
+    v = _variant(root, variant_id)
+    base = variant_store.load_base(root.name, v.base_version)
+    out = root / "exports" / f"{v.id}.dxf"
+    out.parent.mkdir(exist_ok=True)
+    scene_to_dxf(_resolve(root, v), out, as_built(base, v.ops))
+    return FileResponse(out, media_type="image/vnd.dxf", filename=f"{v.name}.dxf")
 
 
 @app.get("/projects/{project_id}/artifacts/{path:path}")

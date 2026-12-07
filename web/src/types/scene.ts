@@ -335,6 +335,7 @@ export interface Variant {
     | RenameRoom
     | AddRoom
     | SetNorth
+    | ScalePlan
     | AddWall
     | MoveWall
     | RemoveWall
@@ -384,6 +385,15 @@ export interface AddRoom {
 export interface SetNorth {
   op: "set_north";
   deg: number;
+}
+/**
+ * Scale calibration: everything on the plan scales about the origin by `factor` (a measured
+ * length over its drawn length), so a draft read at the wrong scale can be fixed after it was
+ * accepted. Thicknesses, heights, opening widths and object sizes are real sizes and keep.
+ */
+export interface ScalePlan {
+  op: "scale_plan";
+  factor: number;
 }
 export interface AddWall {
   op: "add_wall";

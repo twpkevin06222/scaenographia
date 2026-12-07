@@ -1571,6 +1571,9 @@
            "$ref": "#/components/schemas/SetNorth-Input"
           },
           {
+           "$ref": "#/components/schemas/ScalePlan-Input"
+          },
+          {
            "$ref": "#/components/schemas/AddWall-Input"
           },
           {
@@ -1620,6 +1623,7 @@
            "rename_room": "#/components/schemas/RenameRoom-Input",
            "add_room": "#/components/schemas/AddRoom-Input",
            "set_north": "#/components/schemas/SetNorth-Input",
+           "scale_plan": "#/components/schemas/ScalePlan-Input",
            "add_wall": "#/components/schemas/AddWall-Input",
            "move_wall": "#/components/schemas/MoveWall-Input",
            "remove_wall": "#/components/schemas/RemoveWall-Input",
@@ -1713,6 +1717,9 @@
            "$ref": "#/components/schemas/SetNorth-Input"
           },
           {
+           "$ref": "#/components/schemas/ScalePlan-Input"
+          },
+          {
            "$ref": "#/components/schemas/AddWall-Input"
           },
           {
@@ -1762,6 +1769,7 @@
            "rename_room": "#/components/schemas/RenameRoom-Input",
            "add_room": "#/components/schemas/AddRoom-Input",
            "set_north": "#/components/schemas/SetNorth-Input",
+           "scale_plan": "#/components/schemas/ScalePlan-Input",
            "add_wall": "#/components/schemas/AddWall-Input",
            "move_wall": "#/components/schemas/MoveWall-Input",
            "remove_wall": "#/components/schemas/RemoveWall-Input",
@@ -1987,6 +1995,53 @@
         "schema": {
          "$ref": "#/components/schemas/ResolvedScene"
         }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/variants/{variant_id}/export.dxf": {
+   "get": {
+    "summary": "Export Dxf",
+    "description": "The variant's ground plan as DXF in metres: as-built, proposed and demolished walls on\ntheir own layers, openings, rooms, furniture and dimensions. Kept in exports/.",
+    "operationId": "export_dxf_projects__project_id__variants__variant_id__export_dxf_get",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
        }
       }
      },
@@ -2445,6 +2500,9 @@
          "$ref": "#/components/schemas/SetNorth-Output"
         },
         {
+         "$ref": "#/components/schemas/ScalePlan-Output"
+        },
+        {
          "$ref": "#/components/schemas/AddWall-Output"
         },
         {
@@ -2503,6 +2561,7 @@
          "rename_room": "#/components/schemas/RenameRoom-Output",
          "resize_object": "#/components/schemas/ResizeObject-Output",
          "rotate_object": "#/components/schemas/RotateObject-Output",
+         "scale_plan": "#/components/schemas/ScalePlan-Output",
          "set_north": "#/components/schemas/SetNorth-Output",
          "set_room_type": "#/components/schemas/SetRoomType-Output",
          "set_wall_kind": "#/components/schemas/SetWallKind-Output",
@@ -4208,6 +4267,51 @@
     "title": "RotateObject",
     "description": "Set the rotation: relative to the wall for wall anchors, absolute for room anchors."
    },
+   "ScalePlan-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "scale_plan",
+      "title": "Op",
+      "default": "scale_plan"
+     },
+     "factor": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Factor"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "factor"
+    ],
+    "title": "ScalePlan",
+    "description": "Scale calibration: everything on the plan scales about the origin by `factor` (a measured\nlength over its drawn length), so a draft read at the wrong scale can be fixed after it was\naccepted. Thicknesses, heights, opening widths and object sizes are real sizes and keep."
+   },
+   "ScalePlan-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "scale_plan",
+      "title": "Op",
+      "default": "scale_plan"
+     },
+     "factor": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Factor"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "factor"
+    ],
+    "title": "ScalePlan",
+    "description": "Scale calibration: everything on the plan scales about the origin by `factor` (a measured\nlength over its drawn length), so a draft read at the wrong scale can be fixed after it was\naccepted. Thicknesses, heights, opening widths and object sizes are real sizes and keep."
+   },
    "SceneDiff": {
     "properties": {
      "walls": {
@@ -5039,6 +5143,9 @@
          "$ref": "#/components/schemas/SetNorth-Output"
         },
         {
+         "$ref": "#/components/schemas/ScalePlan-Output"
+        },
+        {
          "$ref": "#/components/schemas/AddWall-Output"
         },
         {
@@ -5097,6 +5204,7 @@
          "rename_room": "#/components/schemas/RenameRoom-Output",
          "resize_object": "#/components/schemas/ResizeObject-Output",
          "rotate_object": "#/components/schemas/RotateObject-Output",
+         "scale_plan": "#/components/schemas/ScalePlan-Output",
          "set_north": "#/components/schemas/SetNorth-Output",
          "set_room_type": "#/components/schemas/SetRoomType-Output",
          "set_wall_kind": "#/components/schemas/SetWallKind-Output",

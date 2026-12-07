@@ -6,7 +6,7 @@ import itertools
 import math
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from shapely import LineString, Point, Polygon
 from shapely.geometry.base import BaseGeometry
@@ -451,6 +451,10 @@ def _extent(points: list[Point2], axis: Point2) -> tuple[float, float]:
     return min(ts), max(ts)
 
 
+def _source(args: PlaceObjectInRegion) -> Literal["reference", "prompt"]:
+    return "reference" if args.reference_object_id else "prompt"
+
+
 def _against_wall(
     args: PlaceObjectInRegion, r: ResolvedScene, g: BaseGeometry, room: DerivedRoom, size: tuple[float, float],
     h: float, category: str, asset_id: str | None,
@@ -496,7 +500,7 @@ def _against_wall(
             room_id=room.id, wall_id=w.id, side=side, offset_m=round((t0 + t1) / 2, 3)
         )
         obj = SceneObject(id=_id("obj"), category=category, asset_id=asset_id, anchor=anchor,
-                          dims=Dims(w=dims[0], d=dims[1], h=h), source="prompt")  # fmt: skip
+                          dims=Dims(w=dims[0], d=dims[1], h=h), source=_source(args))  # fmt: skip
         out.append(
             Candidate(
                 label=f"{category} against {w.kind} wall {w.id}",
@@ -618,7 +622,7 @@ def place_object(
         room_id=room.id, u=round(u, 4), v=round(v, 4), yaw=round(yaw, 2)
     )
     obj = SceneObject(id=_id("obj"), category=category, asset_id=asset_id, anchor=anchor,
-                      dims=Dims(w=w, d=d, h=item.size[2]), source="prompt")  # fmt: skip
+                      dims=Dims(w=w, d=d, h=item.size[2]), source=_source(args))  # fmt: skip
     return [
         Candidate(
             label=f"{category} {w:.2f} x {d:.2f} m in {room.label}",

@@ -59,13 +59,13 @@ def _read(path: Path) -> dict[str, CatalogItem]:
 
 
 def load_catalog(
-    path: Path = CATALOG, local: Path | None = LOCAL_CATALOG
+    path: Path = CATALOG, local: Path | None = None
 ) -> dict[str, CatalogItem]:
     """Curated entries, then local ones (a local entry never replaces a curated id)."""
     items = _read(path)
-    if local is not None:
-        for k, v in _read(local).items():
-            items.setdefault(k, v)
+    # looked up at call time, so a test can point it at a temporary file
+    for k, v in _read(local or LOCAL_CATALOG).items():
+        items.setdefault(k, v)
     return items
 
 
@@ -88,8 +88,9 @@ def find_category(
     )
 
 
-def register(item_id: str, item: CatalogItem, path: Path = LOCAL_CATALOG) -> None:
+def register(item_id: str, item: CatalogItem, path: Path | None = None) -> None:
     """Add or replace a local entry; written atomically so a reader never sees half a file."""
+    path = path or LOCAL_CATALOG
     raw = json.loads(path.read_text()) if path.exists() else {}
     raw[item_id] = item.model_dump(mode="json", exclude_none=True)
     path.parent.mkdir(parents=True, exist_ok=True)

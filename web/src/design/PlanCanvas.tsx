@@ -545,7 +545,22 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
             e.preventDefault();
             const value = Number(new FormData(e.currentTarget).get("length"));
             const drawn = dist(calibration[0], calibration[1]);
-            if (value > 0 && drawn > 0) saveMeta({ metresPerPx: (meta.metresPerPx * value) / drawn });
+            const k = value / drawn;
+            if (value > 0 && drawn > 0) {
+              // Image and plan scale together about the origin: a vectorized draft stays on its image.
+              const off = meta.underlayOffset;
+              saveMeta({
+                metresPerPx: meta.metresPerPx * k,
+                ...(off && { underlayOffset: [off[0] * k, off[1] * k] }),
+                ...(meta.dimensions && {
+                  dimensions: meta.dimensions.map(([a, b]) => [
+                    [a[0] * k, a[1] * k],
+                    [b[0] * k, b[1] * k],
+                  ]),
+                }),
+              });
+              if (walls.length > 0) void apply([{ op: "scale_plan", factor: k }]);
+            }
             setCalibration(null);
           }}
         >
