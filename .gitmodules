@@ -7,3 +7,6 @@
 [submodule "third_party/CubiCasa5k"]
 	path = third_party/CubiCasa5k
 	url = https://github.com/CubiCasa/CubiCasa5k.git
+[submodule "third_party/TRELLIS.2"]
+	path = third_party/TRELLIS.2
+	url = https://github.com/microsoft/TRELLIS.2.git

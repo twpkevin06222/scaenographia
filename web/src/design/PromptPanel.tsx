@@ -1,19 +1,29 @@
 import { useEffect, useState } from "react";
 import { artifactUrl } from "../api";
 import * as api from "./api";
+import { ReferenceViewer } from "./ReferenceViewer";
 import { proposalOps, useDesign } from "./store";
 
 type Ref = { id: string; path: string };
 
 /** Region prompting: text and reference images about the drawn region (or the selection), the
  * answer as candidates to pick from, previewed as a ghost, then accepted or rejected. */
-export function PromptPanel({ projectId }: { projectId: string }) {
+export function PromptPanel({
+  projectId,
+  catalog,
+  onCatalogChange,
+}: {
+  projectId: string;
+  catalog: Record<string, api.CatalogItem>;
+  onCatalogChange: () => void;
+}) {
   const { variantId, region, selection, proposal, ghost, resolved, busy, setRegion, propose, apply, setError } =
     useDesign();
   const [text, setText] = useState("");
   const [refs, setRefs] = useState<Ref[]>([]);
   const [attached, setAttached] = useState<string[]>([]);
   const [asking, setAsking] = useState(false);
+  const [viewing, setViewing] = useState<Ref | null>(null);
 
   useEffect(() => {
     api
@@ -95,8 +105,9 @@ export function PromptPanel({ projectId }: { projectId: string }) {
             key={r.id}
             src={artifactUrl(projectId, r.path)}
             className={attached.includes(r.id) ? "attached" : ""}
-            title={attached.includes(r.id) ? "Attached (click to detach)" : "Click to attach"}
+            title={`${attached.includes(r.id) ? "Attached (click to detach)" : "Click to attach"}; double-click to cut an object out of it`}
             onClick={() => setAttached((a) => (a.includes(r.id) ? a.filter((x) => x !== r.id) : [...a, r.id]))}
+            onDoubleClick={() => setViewing(r)}
           />
         ))}
         <label className="button" title="Attach a reference image">
@@ -108,6 +119,15 @@ export function PromptPanel({ projectId }: { projectId: string }) {
         {asking ? "Asking the local model…" : "Ask"}
       </button>
 
+      {viewing && (
+        <ReferenceViewer
+          projectId={projectId}
+          reference={viewing}
+          catalog={catalog}
+          onClose={() => setViewing(null)}
+          onCatalogChange={onCatalogChange}
+        />
+      )}
       {proposal && (
         <div className="proposal">
           {proposal.plan.calls.map((call, i) => (

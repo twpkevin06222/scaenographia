@@ -1,7 +1,7 @@
 /** Typed calls for the design editor: openapi-fetch over the generated API types, and every scene
  * the editor draws parsed with zod first. */
 import createClient from "openapi-fetch";
-import { API } from "../api";
+import { API, getJob, startJob, type JobStatus } from "../api";
 import type { paths } from "../types/api";
 import type { ResolvedScene } from "../types/scene";
 import { regionPlanSchema, resolvedSchema, variantSchema, type Op, type Region, type VariantInfo } from "./schema";
@@ -132,16 +132,35 @@ export const redo = async (projectId: string, variantId: string) =>
     await unwrap(client.POST("/projects/{project_id}/variants/{variant_id}/redo", variantPath(projectId, variantId))),
   );
 
-export type CatalogItem = { size: [number, number, number]; symbol?: string };
+/** The furniture catalogue: curated entries plus this machine's (fetched, made from references,
+ * imported). Paths in it ("assets/...") are served by the API. */
+export const loadCatalog = () => unwrap(client.GET("/catalog"));
+export type CatalogItem = Awaited<ReturnType<typeof loadCatalog>>[string];
 
-/** The furniture catalogue (category -> size and plan symbol), served with the assets. */
-export async function loadCatalog(): Promise<Record<string, CatalogItem>> {
-  const res = await fetch(`${API}/assets/catalog.json`);
-  if (!res.ok) return {};
-  const raw = (await res.json()) as Record<string, unknown>;
-  return Object.fromEntries(
-    Object.entries(raw).filter((e): e is [string, CatalogItem] => typeof e[1] === "object" && e[1] !== null),
-  );
+/** Run a worker stage and wait for it; rejects with the stage's error. */
+export async function runJob(
+  projectId: string,
+  stage: string,
+  params: object,
+  onProgress?: (s: JobStatus) => void,
+): Promise<unknown> {
+  const { job_id } = await startJob(projectId, stage, params);
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 1000));
+    const s = await getJob(job_id);
+    onProgress?.(s);
+    if (s.status === "finished") return s.result;
+    if (s.status === "failed" || s.status === "stopped" || s.status === "canceled")
+      throw new Error(s.error?.trim().split("\n").pop() ?? `${stage} ${s.status}`);
+  }
+}
+
+export async function uploadModel(projectId: string, file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(`${API}/projects/${projectId}/models`, { method: "POST", body: form });
+  if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+  return ((await res.json()) as { file: string }).file;
 }
 
 export type SpatialPrompt = {

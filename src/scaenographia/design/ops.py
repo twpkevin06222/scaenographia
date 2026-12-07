@@ -100,6 +100,33 @@ class SetNorth(Model):
         s.north_deg = self.deg % 360
 
 
+class ScalePlan(Model):
+    """Scale calibration: everything on the plan scales about the origin by `factor` (a measured
+    length over its drawn length), so a draft read at the wrong scale can be fixed after it was
+    accepted. Thicknesses, heights, opening widths and object sizes are real sizes and keep."""
+
+    op: Literal["scale_plan"] = "scale_plan"
+    factor: Annotated[float, Field(gt=0)]
+
+    def apply(self, s: Scene) -> None:
+        k = self.factor
+
+        def sc(p: Point2) -> Point2:
+            return (p[0] * k, p[1] * k)
+
+        for w in s.walls:
+            w.a, w.b = sc(w.a), sc(w.b)
+        for o in s.openings:  # the opening's centre scales; its width is real
+            o.offset = max(0.0, (o.offset + o.width / 2) * k - o.width / 2)
+        for r in s.rooms:
+            r.seed = sc(r.seed)
+        for a in s.annotations:
+            a.position = sc(a.position)
+        for obj in s.objects:  # room anchors are fractions of the room: they follow
+            if isinstance(obj.anchor, WallAnchor):
+                obj.anchor.offset_m *= k
+
+
 class AddWall(Model):
     op: Literal["add_wall"] = "add_wall"
     wall: Wall
@@ -298,6 +325,7 @@ Op = Annotated[
     | RenameRoom
     | AddRoom
     | SetNorth
+    | ScalePlan
     | AddWall
     | MoveWall
     | RemoveWall

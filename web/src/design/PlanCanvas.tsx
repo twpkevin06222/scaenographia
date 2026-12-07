@@ -52,6 +52,14 @@ type Props = {
 
 /** The SVG plan: draws the resolved scene (and the ghost of a pending edit) and turns pointer
  * input into ops. */
+/** The object's own asset's symbol, else its category's: the curated entry keyed by the
+ * category, else any entry of that category. */
+function symbolFor(catalog: Record<string, CatalogItem>, assetId: string | null, category: string) {
+  const own = assetId ? catalog[assetId] : undefined;
+  const cat = catalog[category] ?? Object.values(catalog).find((c) => c.category === category);
+  return (own ?? cat)?.symbol ?? undefined;
+}
+
 export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   const {
     resolved,
@@ -364,7 +372,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         {r.scene.objects.map((obj) => {
           const pose = r.poses[obj.id];
           if (!pose) return null;
-          const symbol = catalog[obj.category]?.symbol;
+          const symbol = symbolFor(catalog, obj.asset_id, obj.category);
           const { w, d } = obj.dims;
           return (
             <g
@@ -537,7 +545,22 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
             e.preventDefault();
             const value = Number(new FormData(e.currentTarget).get("length"));
             const drawn = dist(calibration[0], calibration[1]);
-            if (value > 0 && drawn > 0) saveMeta({ metresPerPx: (meta.metresPerPx * value) / drawn });
+            const k = value / drawn;
+            if (value > 0 && drawn > 0) {
+              // Image and plan scale together about the origin: a vectorized draft stays on its image.
+              const off = meta.underlayOffset;
+              saveMeta({
+                metresPerPx: meta.metresPerPx * k,
+                ...(off && { underlayOffset: [off[0] * k, off[1] * k] }),
+                ...(meta.dimensions && {
+                  dimensions: meta.dimensions.map(([a, b]) => [
+                    [a[0] * k, a[1] * k],
+                    [b[0] * k, b[1] * k],
+                  ]),
+                }),
+              });
+              if (walls.length > 0) void apply([{ op: "scale_plan", factor: k }]);
+            }
             setCalibration(null);
           }}
         >

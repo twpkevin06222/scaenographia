@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API } from "../api";
 import { loadMeta, saveMeta, type MetaPatch, type ProjectMeta } from "../meta";
 import * as api from "./api";
 import "./design.css";
@@ -45,15 +46,18 @@ export function DesignPage({ projectId }: { projectId: string }) {
   const [meta, setMeta] = useState<ProjectMeta | null>(null);
   const [catalog, setCatalog] = useState<Record<string, api.CatalogItem>>({});
 
+  const reloadCatalog = () =>
+    void api
+      .loadCatalog()
+      .then(setCatalog)
+      .catch(() => setCatalog({})); // objects fall back to labelled boxes
+
   useEffect(() => {
     void d.init(projectId);
     loadMeta(projectId)
       .then(setMeta)
       .catch((e: unknown) => d.setError(String(e)));
-    api
-      .loadCatalog()
-      .then(setCatalog)
-      .catch(() => setCatalog({})); // objects fall back to labelled boxes
+    reloadCatalog();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
@@ -180,6 +184,11 @@ export function DesignPage({ projectId }: { projectId: string }) {
         <button onClick={() => void variantAction("delete")} disabled={!variant}>
           Delete
         </button>
+        {variant && (
+          <a className="button" href={`${API}/projects/${projectId}/variants/${variant.id}/export.dxf`} download>
+            Export DXF
+          </a>
+        )}
         <span className="sep" />
         <button onClick={() => void d.undo()} disabled={!variant || variant.ops.length === 0} title="Ctrl+Z">
           Undo
@@ -246,7 +255,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
           {d.variantId && (
             <section>
               <h3>Prompt</h3>
-              <PromptPanel projectId={projectId} />
+              <PromptPanel projectId={projectId} catalog={catalog} onCatalogChange={reloadCatalog} />
             </section>
           )}
           <section>

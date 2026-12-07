@@ -15,7 +15,7 @@ from typing import Protocol
 from pydantic import Field, TypeAdapter
 
 from scaenographia.design.anchors import resolve_poses
-from scaenographia.design.ops import Op
+from scaenographia.design.ops import Op, ScalePlan
 from scaenographia.design.rooms import derive_rooms
 from scaenographia.design.validate import WALKWAY_WIDTH, validate
 from scaenographia.geometry.joins import build_graph
@@ -81,6 +81,13 @@ def replay(base: Scene, ops: list[Op]) -> Scene:
     return scene
 
 
+def as_built(base: Scene, ops: list[Op]) -> Scene:
+    """The base as calibrated: a scale_plan op corrects the drawing, not the house, so walls
+    it only rescaled still count as as-built (for structural warnings and the DXF layers)."""
+    scales: list[Op] = [op for op in ops if isinstance(op, ScalePlan)]
+    return replay(base, scales) if scales else base
+
+
 def resolve(
     base: Scene, ops: list[Op], walkway_width: float = WALKWAY_WIDTH
 ) -> ResolvedScene:
@@ -107,7 +114,7 @@ def resolve(
         meshes=meshes,
         warnings=room_issues + pose_issues,
     )
-    resolved.warnings += validate(resolved, base, walkway_width)
+    resolved.warnings += validate(resolved, as_built(base, ops), walkway_width)
     return resolved
 
 

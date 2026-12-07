@@ -9,3 +9,6 @@ node_modules/
 CLAUDE.md
 HANDOFF.md
 real_data/
+# catalogue entries and models this machine added (fetched, retrieved, generated, imported)
+assets/local/
+assets/catalog.local.json

@@ -15,6 +15,9 @@ from PIL import Image
 
 from scaenographia import scene_store
 from scaenographia.ichnographia import segmenter
+from scaenographia.objects import pipeline as objects
+from scaenographia.objects import retrieval as object_retrieval
+from scaenographia.objects import segment as object_segment
 from scaenographia.reconstruction import spatiallm_layout, vggt_recon
 from scaenographia.reconstruction import splat as splatting
 from scaenographia.reconstruction.register import RegistrationRejected, register_scene
@@ -356,3 +359,55 @@ def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
         if k not in ("video_walls", "video_openings", "cameras")
     }
     return metrics | {"objects": sum(o.source == "video" for o in scene.objects)}
+
+
+# Reference image -> object (objects/pipeline.py) ------------------------------------------
+
+
+@stage("segment_reference", heavy=True)
+def segment_reference(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
+    """Cut an object out of a reference image. Params: reference_id, and point [x, y] and/or
+    box [x0, y0, x1, y1] in image pixels."""
+    report(0.2, "segmenting")
+    return objects.cut_out(
+        project_id, str(params["reference_id"]), lambda: models.get("sam2", object_segment.load_model),
+        point=params.get("point"), box=params.get("box"),
+    )  # fmt: skip
+
+
+@stage("read_reference")
+def read_reference(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
+    """The local VLM reads a cutout: category, style, materials, colours, printed dims."""
+    report(0.2, "reading")
+    return objects.read(project_id, str(params["draft_id"])).model_dump()
+
+
+@stage("make_object", heavy=True)
+def make_object(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
+    """Retrieve (SigLIP 2) or generate (TRELLIS.2) the draft's object, normalize it, draw its
+    symbol and register it. Params: draft_id, mode, dims_cm, region_m, category, turn, seed."""
+    report(0.1, "matching the catalogue")
+    return objects.make(
+        project_id, str(params["draft_id"]), params,
+        lambda: models.get("siglip2", object_retrieval.load_model), models.unload,
+    )  # fmt: skip
+
+
+@stage("import_object")
+def import_object(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
+    """Normalize an uploaded model (inputs/models/<file>) into the catalogue. Params: file,
+    category, dims_cm, up, turn, licence, keep_size."""
+    name = Path(
+        str(params["file"])
+    ).name  # no path tricks: only files in inputs/models/
+    path = project_dir(project_id) / "inputs" / "models" / name
+    if not path.is_file():
+        raise FileNotFoundError(f"no uploaded model {name}")
+    report(0.3, "normalizing")
+    return objects.import_model(path, str(params["category"]), params)
+
+
+@stage("reorient_object")
+def reorient_object(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
+    """Turn a local catalogue object by quarter turns (the front flip control)."""
+    return objects.reorient(str(params["asset_id"]), int(params.get("turn", 2)))

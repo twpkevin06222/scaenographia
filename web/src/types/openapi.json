@@ -328,6 +328,81 @@
     }
    }
   },
+  "/projects/{project_id}/models": {
+   "post": {
+    "summary": "Upload Model",
+    "description": "A bought or downloaded 3D model for the import_object stage. A .gltf must be\nself-contained (embedded buffers and textures); prefer .glb.",
+    "operationId": "upload_model_projects__project_id__models_post",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_model_projects__project_id__models_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Upload Model Projects  Project Id  Models Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/catalog": {
+   "get": {
+    "summary": "Get Catalog",
+    "description": "The furniture catalogue: curated entries plus this machine's (fetched, retrieved,\ngenerated, imported). Files are under /assets/.",
+    "operationId": "get_catalog_catalog_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "$ref": "#/components/schemas/CatalogItem"
+         },
+         "type": "object",
+         "title": "Response Get Catalog Catalog Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/projects/{project_id}/video": {
    "post": {
     "summary": "Upload Video",
@@ -1496,6 +1571,9 @@
            "$ref": "#/components/schemas/SetNorth-Input"
           },
           {
+           "$ref": "#/components/schemas/ScalePlan-Input"
+          },
+          {
            "$ref": "#/components/schemas/AddWall-Input"
           },
           {
@@ -1545,6 +1623,7 @@
            "rename_room": "#/components/schemas/RenameRoom-Input",
            "add_room": "#/components/schemas/AddRoom-Input",
            "set_north": "#/components/schemas/SetNorth-Input",
+           "scale_plan": "#/components/schemas/ScalePlan-Input",
            "add_wall": "#/components/schemas/AddWall-Input",
            "move_wall": "#/components/schemas/MoveWall-Input",
            "remove_wall": "#/components/schemas/RemoveWall-Input",
@@ -1638,6 +1717,9 @@
            "$ref": "#/components/schemas/SetNorth-Input"
           },
           {
+           "$ref": "#/components/schemas/ScalePlan-Input"
+          },
+          {
            "$ref": "#/components/schemas/AddWall-Input"
           },
           {
@@ -1687,6 +1769,7 @@
            "rename_room": "#/components/schemas/RenameRoom-Input",
            "add_room": "#/components/schemas/AddRoom-Input",
            "set_north": "#/components/schemas/SetNorth-Input",
+           "scale_plan": "#/components/schemas/ScalePlan-Input",
            "add_wall": "#/components/schemas/AddWall-Input",
            "move_wall": "#/components/schemas/MoveWall-Input",
            "remove_wall": "#/components/schemas/RemoveWall-Input",
@@ -1912,6 +1995,53 @@
         "schema": {
          "$ref": "#/components/schemas/ResolvedScene"
         }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/variants/{variant_id}/export.dxf": {
+   "get": {
+    "summary": "Export Dxf",
+    "description": "The variant's ground plan as DXF in metres: as-built, proposed and demolished walls on\ntheir own layers, openings, rooms, furniture and dimensions. Kept in exports/.",
+    "operationId": "export_dxf_projects__project_id__variants__variant_id__export_dxf_get",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
        }
       }
      },
@@ -2280,6 +2410,20 @@
     ],
     "title": "Body_upload_floorplan_projects__project_id__floorplan_post"
    },
+   "Body_upload_model_projects__project_id__models_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_model_projects__project_id__models_post"
+   },
    "Body_upload_reference_projects__project_id__references_post": {
     "properties": {
      "file": {
@@ -2356,6 +2500,9 @@
          "$ref": "#/components/schemas/SetNorth-Output"
         },
         {
+         "$ref": "#/components/schemas/ScalePlan-Output"
+        },
+        {
          "$ref": "#/components/schemas/AddWall-Output"
         },
         {
@@ -2414,6 +2561,7 @@
          "rename_room": "#/components/schemas/RenameRoom-Output",
          "resize_object": "#/components/schemas/ResizeObject-Output",
          "rotate_object": "#/components/schemas/RotateObject-Output",
+         "scale_plan": "#/components/schemas/ScalePlan-Output",
          "set_north": "#/components/schemas/SetNorth-Output",
          "set_room_type": "#/components/schemas/SetRoomType-Output",
          "set_wall_kind": "#/components/schemas/SetWallKind-Output",
@@ -2553,6 +2701,120 @@
      "frame_index"
     ],
     "title": "Capture"
+   },
+   "CatalogItem": {
+    "properties": {
+     "glb": {
+      "type": "string",
+      "title": "Glb"
+     },
+     "size": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Size"
+     },
+     "facing_distance": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Facing Distance"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "symbol": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Symbol"
+     },
+     "thumbnail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Thumbnail"
+     },
+     "style_tags": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Style Tags"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "curated",
+       "retrieved",
+       "generated",
+       "imported"
+      ],
+      "title": "Source",
+      "default": "curated"
+     },
+     "provenance": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Provenance"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "licence": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Licence"
+     }
+    },
+    "type": "object",
+    "required": [
+     "glb",
+     "size"
+    ],
+    "title": "CatalogItem"
    },
    "Changes": {
     "properties": {
@@ -3444,6 +3706,67 @@
     ],
     "title": "PromptResult"
    },
+   "Provenance": {
+    "properties": {
+     "reference_image": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Image"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     },
+     "seed": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seed"
+     },
+     "retrieved_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Retrieved From"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     }
+    },
+    "type": "object",
+    "title": "Provenance"
+   },
    "Region": {
     "properties": {
      "kind": {
@@ -3943,6 +4266,51 @@
     ],
     "title": "RotateObject",
     "description": "Set the rotation: relative to the wall for wall anchors, absolute for room anchors."
+   },
+   "ScalePlan-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "scale_plan",
+      "title": "Op",
+      "default": "scale_plan"
+     },
+     "factor": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Factor"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "factor"
+    ],
+    "title": "ScalePlan",
+    "description": "Scale calibration: everything on the plan scales about the origin by `factor` (a measured\nlength over its drawn length), so a draft read at the wrong scale can be fixed after it was\naccepted. Thicknesses, heights, opening widths and object sizes are real sizes and keep."
+   },
+   "ScalePlan-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "scale_plan",
+      "title": "Op",
+      "default": "scale_plan"
+     },
+     "factor": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Factor"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "factor"
+    ],
+    "title": "ScalePlan",
+    "description": "Scale calibration: everything on the plan scales about the origin by `factor` (a measured\nlength over its drawn length), so a draft read at the wrong scale can be fixed after it was\naccepted. Thicknesses, heights, opening widths and object sizes are real sizes and keep."
    },
    "SceneDiff": {
     "properties": {
@@ -4775,6 +5143,9 @@
          "$ref": "#/components/schemas/SetNorth-Output"
         },
         {
+         "$ref": "#/components/schemas/ScalePlan-Output"
+        },
+        {
          "$ref": "#/components/schemas/AddWall-Output"
         },
         {
@@ -4833,6 +5204,7 @@
          "rename_room": "#/components/schemas/RenameRoom-Output",
          "resize_object": "#/components/schemas/ResizeObject-Output",
          "rotate_object": "#/components/schemas/RotateObject-Output",
+         "scale_plan": "#/components/schemas/ScalePlan-Output",
          "set_north": "#/components/schemas/SetNorth-Output",
          "set_room_type": "#/components/schemas/SetRoomType-Output",
          "set_wall_kind": "#/components/schemas/SetWallKind-Output",

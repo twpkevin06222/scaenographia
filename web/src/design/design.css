@@ -349,3 +349,90 @@
   font-size: 13px;
   margin: 2px 0;
 }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.35);
+  display: grid;
+  place-items: center;
+  z-index: 20;
+}
+.reference-viewer {
+  background: #fff;
+  border-radius: 6px;
+  padding: 12px 16px;
+  width: min(1100px, 94vw);
+  max-height: 90vh;
+  overflow: auto;
+}
+.reference-viewer header {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+.reference-viewer header .link {
+  margin-left: auto;
+}
+.reference-viewer .panes {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 16px;
+}
+.reference-viewer .source {
+  position: relative;
+}
+.reference-viewer .source img {
+  width: 100%;
+  cursor: crosshair;
+  user-select: none;
+  display: block;
+}
+.reference-viewer .overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.reference-viewer .overlay rect {
+  fill: rgb(45 108 223 / 0.15);
+  stroke: #2d6cdf;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.reference-viewer .cutout,
+.reference-viewer .made img {
+  max-width: 180px;
+  max-height: 180px;
+  background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+}
+.reference-viewer .made img.symbol {
+  width: 90px;
+  height: 90px;
+  background: #fff;
+  border: 1px solid #ddd;
+  margin-left: 8px;
+}
+.reference-viewer dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+}
+.reference-viewer dd {
+  margin: 0;
+}
+.reference-viewer .dims input {
+  width: 64px;
+  margin-right: 4px;
+}
+.reference-viewer .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.reference-viewer label.button.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}

@@ -78,6 +78,47 @@ A project saved before the store existed is imported from its `scene.json` the f
 is opened. Switching backends does not copy history across. Postgres tests run when
 `SCAENOGRAPHIA_TEST_PG` names a disposable database.
 
+## Quickstart: plan to furnished DXF (phase 1)
+
+```bash
+uv sync --all-groups && (cd web && pnpm install)
+just llm   # local VLM on 127.0.0.1:8000 (first run: see infra/llm/README.md)
+just dev   # redis, API :8080, worker, web http://localhost:5173
+```
+
+Then, in the web app:
+
+1. Create a project, upload the floor plan image and click **Run vectorize_floorplan**
+   (CubiCasa5k: walls, doors, windows, rooms).
+2. Click **Open design editor (variants)**, then **Start from the current plan**: the corrected draft becomes the base scene, and
+   your work goes into a variant (an op log you can undo and duplicate).
+3. **Calibrate image**: draw over a length you know and type its real length. The image and the
+   plan scale together (a `scale_plan` op). Walls that were only rescaled still count as as-built.
+4. Draw a **line** across a room and ask *"a partition here with a door in the middle"*. The answer
+   is shown as a ghost, so you can check it before you accept it.
+5. Attach a product photo, double-click it, and drag a box around the object. SAM 2.1 cuts it
+   out, and the VLM reads its category and any printed size. Then click **Find or generate**:
+   SigLIP 2 looks for it in the catalogue, and if it isn't there, TRELLIS.2 generates it.
+   Draw a box on the plan and ask *"this table here"*.
+6. The **Warnings** list beside the plan (blocked doors, overlaps, narrow walkways) updates after every change.
+7. Click **Export DXF** (or `GET /projects/<id>/variants/<variant id>/export.dxf`). Walls are on
+   separate as-built, proposed and demolished layers. The DXF also has openings, rooms,
+   furniture blocks and dimensions, all in metres.
+
+Step 5 needs models that are downloaded only when you ask (licences in
+[third_party/LICENSES.md](third_party/LICENSES.md)):
+
+```bash
+uv run python -c 'from huggingface_hub import hf_hub_download as d; d("facebook/sam2.1-hiera-large", "sam2.1_hiera_large.pt", local_dir="checkpoints/sam2")'
+uv run python -c 'from huggingface_hub import hf_hub_download as d; [d("timm/ViT-B-16-SigLIP2-256", f, local_dir="checkpoints/siglip2") for f in ("open_clip_config.json", "open_clip_model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json")]'
+uv run scripts/fetch_catalog.py --list   # CC0 starter furniture: what and how much, then without --list
+# Generation (optional): TRELLIS.2 in its own env; DINOv3 is gated, so accept Meta's terms on Hugging Face first
+envs/trellis2/prepare_sources.sh && (cd envs/trellis2 && uv sync)
+```
+
+You can also import your own GLB, glTF, OBJ or FBX model in the same viewer. `tests/e2e/test_phase1.py`
+runs these steps through the API with the models mocked: `uv run pytest tests/e2e`.
+
 ## Status
 
 All pipeline stages run on local models: `vectorize_floorplan` (CubiCasa5k), `extract_frames`

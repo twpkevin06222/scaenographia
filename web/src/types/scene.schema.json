@@ -881,6 +881,27 @@
       "title": "RotateObject",
       "type": "object"
     },
+    "ScalePlan": {
+      "additionalProperties": false,
+      "description": "Scale calibration: everything on the plan scales about the origin by `factor` (a measured\nlength over its drawn length), so a draft read at the wrong scale can be fixed after it was\naccepted. Thicknesses, heights, opening widths and object sizes are real sizes and keep.",
+      "properties": {
+        "op": {
+          "const": "scale_plan",
+          "default": "scale_plan",
+          "type": "string"
+        },
+        "factor": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "op",
+        "factor"
+      ],
+      "title": "ScalePlan",
+      "type": "object"
+    },
     "Scene": {
       "additionalProperties": false,
       "properties": {
@@ -1436,6 +1457,7 @@
                 "rename_room": "#/$defs/RenameRoom",
                 "resize_object": "#/$defs/ResizeObject",
                 "rotate_object": "#/$defs/RotateObject",
+                "scale_plan": "#/$defs/ScalePlan",
                 "set_north": "#/$defs/SetNorth",
                 "set_room_type": "#/$defs/SetRoomType",
                 "set_wall_kind": "#/$defs/SetWallKind",
@@ -1456,6 +1478,9 @@
               },
               {
                 "$ref": "#/$defs/SetNorth"
+              },
+              {
+                "$ref": "#/$defs/ScalePlan"
               },
               {
                 "$ref": "#/$defs/AddWall"
