@@ -219,7 +219,7 @@
 .design .north {
   position: absolute;
   top: 10px;
-  right: 290px;
+  left: 10px; /* the plan's corner, in split view too */
   pointer-events: none;
 }
 .design .north path {
@@ -435,4 +435,28 @@
 .reference-viewer label.button.disabled {
   opacity: 0.5;
   pointer-events: none;
+}
+
+/* 3D view of the resolved scene; side by side with the plan in split view */
+.view-3d {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  border-left: 1px solid #ccc;
+}
+.view-3d.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.view-3d .toolbar {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { API, artifactUrl } from "../api";
 import type { MetaPatch, ProjectMeta } from "../meta";
 import type { ResolvedScene, Wall } from "../types/scene";
-import type { CatalogItem } from "./api";
+import { itemFor, type CatalogItem } from "./api";
 import { addOpening, addWall, moveObject, moveWall, OPENING_DEFAULTS, updateOpening } from "./ops";
 import {
   bounds,
@@ -52,13 +52,6 @@ type Props = {
 
 /** The SVG plan: draws the resolved scene (and the ghost of a pending edit) and turns pointer
  * input into ops. */
-/** The object's own asset's symbol, else its category's: the curated entry keyed by the
- * category, else any entry of that category. */
-function symbolFor(catalog: Record<string, CatalogItem>, assetId: string | null, category: string) {
-  const own = assetId ? catalog[assetId] : undefined;
-  const cat = catalog[category] ?? Object.values(catalog).find((c) => c.category === category);
-  return (own ?? cat)?.symbol ?? undefined;
-}
 
 export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   const {
@@ -372,7 +365,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         {r.scene.objects.map((obj) => {
           const pose = r.poses[obj.id];
           if (!pose) return null;
-          const symbol = symbolFor(catalog, obj.asset_id, obj.category);
+          const symbol = itemFor(catalog, obj.asset_id ?? null, obj.category)?.symbol ?? undefined;
           const { w, d } = obj.dims;
           return (
             <g

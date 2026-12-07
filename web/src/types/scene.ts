@@ -218,6 +218,10 @@ export interface DerivedRoom {
   polygon: Shape | null;
   area: number;
   /**
+   * Walls on the room's boundary or standing inside it.
+   */
+  wall_ids: string[];
+  /**
    * A face no seed claimed, given an id of its own.
    */
   auto: boolean;
@@ -286,18 +290,13 @@ export interface Swing {
   end_deg: number;
 }
 /**
- * Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z).
+ * Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z). Clients get only
+ * the key and fetch the mesh as GLB (GET .../walls/<key>.glb): the key is a hash of the
+ * wall's inputs, so an unchanged wall keeps its key, and its download, across edits.
  */
 export interface WallMesh {
   wall_id: string;
-  /**
-   * Flat x, y, z triples.
-   */
-  vertices: number[];
-  /**
-   * Flat vertex-index triples, CCW seen from outside.
-   */
-  faces: number[];
+  key: string;
 }
 export interface Issue {
   code:
@@ -330,6 +329,7 @@ export interface Variant {
   id: string;
   name: string;
   base_version: number;
+  views: SavedView[];
   ops: (
     | SetRoomType
     | RenameRoom
@@ -351,6 +351,24 @@ export interface Variant {
     | AddAnnotation
     | UpdateAnnotation
   )[];
+}
+/**
+ * A named camera of the 3D view, in plan metres with z up (x, y on the plan, z height),
+ * so renders and exports can use it without knowing three.js's axes.
+ */
+export interface SavedView {
+  name: string;
+  /**
+   * @minItems 3
+   * @maxItems 3
+   */
+  eye: [number, number, number];
+  /**
+   * @minItems 3
+   * @maxItems 3
+   */
+  target: [number, number, number];
+  fov_deg: number;
 }
 export interface SetRoomType {
   op: "set_room_type";

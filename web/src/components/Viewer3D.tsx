@@ -1,16 +1,16 @@
+// TODO(prompt "3D view of the resolved scene"): superseded by design/View3D.tsx for the design
+// editor; remove with the legacy split editor.
 import { GizmoHelper, GizmoViewport, Line, OrbitControls, PointerLockControls, useGLTF } from "@react-three/drei";
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
-import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Canvas, useLoader, useThree } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader.js";
 import { artifactUrl, assetUrl } from "../api";
 import { wallElevation, wallLength } from "../lib/geometry";
 import { useStore } from "../store";
+import { EYE_HEIGHT, Fallback, WalkMovement } from "./three";
 import type { Opening, Room, SceneObject, Wall } from "../types/legacy_scene";
-
-const EYE_HEIGHT = 1.6;
-const WALK_SPEED = 1.4; // m/s, doubled with Shift
 
 /** Plan (x, y) metres -> world (x, height, y); y is up in three.js. */
 const world = (x: number, y: number, up = 0) => new THREE.Vector3(x, up, y);
@@ -108,16 +108,6 @@ function Glb({ object, url }: { object: SceneObject; url: string }) {
   );
 }
 
-class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
-}
-
 function ObjectModel({ object, projectId }: { object: SceneObject; projectId: string }) {
   const box = <BoxPlaceholder object={object} />;
   if (!object.asset) return box;
@@ -198,38 +188,6 @@ function usePlacedSplat(projectId: string, capture: unknown): PlacedSplat | null
       .catch(() => setSplat(null));
   }, [projectId, capture]); // register re-places the splat
   return splat;
-}
-
-/** WASD on the floor plane at eye height while the pointer is locked. Starts level at `start`,
- * facing `toward`. */
-function WalkMovement({ start, toward, eye }: { start: THREE.Vector3; toward: THREE.Vector3; eye: number }) {
-  const get = useThree((s) => s.get);
-  const keys = useRef(new Set<string>());
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => keys.current.add(e.code);
-    const up = (e: KeyboardEvent) => keys.current.delete(e.code);
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    const { camera } = get();
-    camera.position.set(start.x, eye, start.z);
-    camera.lookAt(toward.x, eye, toward.z);
-    return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-    };
-  }, [get, start, toward, eye]);
-  useFrame(({ camera }, dt) => {
-    const k = keys.current;
-    const fwd = Number(k.has("KeyW") || k.has("ArrowUp")) - Number(k.has("KeyS") || k.has("ArrowDown"));
-    const side = Number(k.has("KeyD") || k.has("ArrowRight")) - Number(k.has("KeyA") || k.has("ArrowLeft"));
-    if (!fwd && !side) return;
-    const dir = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
-    const right = new THREE.Vector3().crossVectors(dir, camera.up).normalize();
-    const speed = WALK_SPEED * (k.has("ShiftLeft") || k.has("ShiftRight") ? 2 : 1) * Math.min(dt, 0.1);
-    camera.position.addScaledVector(dir, fwd * speed).addScaledVector(right, side * speed);
-    camera.position.y = eye;
-  });
-  return null;
 }
 
 export function Viewer3D({ projectId }: { projectId: string }) {

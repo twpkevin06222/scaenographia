@@ -171,6 +171,13 @@
         "area": {
           "type": "number"
         },
+        "wall_ids": {
+          "description": "Walls on the room's boundary or standing inside it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "auto": {
           "description": "A face no seed claimed, given an id of its own.",
           "type": "boolean"
@@ -183,6 +190,7 @@
         "seed",
         "polygon",
         "area",
+        "wall_ids",
         "auto"
       ],
       "title": "DerivedRoom",
@@ -881,6 +889,63 @@
       "title": "RotateObject",
       "type": "object"
     },
+    "SavedView": {
+      "additionalProperties": false,
+      "description": "A named camera of the 3D view, in plan metres with z up (x, y on the plan, z height),\nso renders and exports can use it without knowing three.js's axes.",
+      "properties": {
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        },
+        "eye": {
+          "maxItems": 3,
+          "minItems": 3,
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "target": {
+          "maxItems": 3,
+          "minItems": 3,
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "fov_deg": {
+          "default": 50.0,
+          "exclusiveMaximum": 170,
+          "exclusiveMinimum": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "eye",
+        "target",
+        "fov_deg"
+      ],
+      "title": "SavedView",
+      "type": "object"
+    },
     "ScalePlan": {
       "additionalProperties": false,
       "description": "Scale calibration: everything on the plan scales about the origin by `factor` (a measured\nlength over its drawn length), so a draft read at the wrong scale can be fixed after it was\naccepted. Thicknesses, heights, opening widths and object sizes are real sizes and keep.",
@@ -1440,6 +1505,12 @@
         "base_version": {
           "type": "integer"
         },
+        "views": {
+          "items": {
+            "$ref": "#/$defs/SavedView"
+          },
+          "type": "array"
+        },
         "ops": {
           "items": {
             "discriminator": {
@@ -1533,6 +1604,7 @@
         "id",
         "name",
         "base_version",
+        "views",
         "ops"
       ],
       "title": "Variant",
@@ -1679,30 +1751,18 @@
     },
     "WallMesh": {
       "additionalProperties": false,
-      "description": "Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z).",
+      "description": "Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z). Clients get only\nthe key and fetch the mesh as GLB (GET .../walls/<key>.glb): the key is a hash of the\nwall's inputs, so an unchanged wall keeps its key, and its download, across edits.",
       "properties": {
         "wall_id": {
           "type": "string"
         },
-        "vertices": {
-          "description": "Flat x, y, z triples.",
-          "items": {
-            "type": "number"
-          },
-          "type": "array"
-        },
-        "faces": {
-          "description": "Flat vertex-index triples, CCW seen from outside.",
-          "items": {
-            "type": "integer"
-          },
-          "type": "array"
+        "key": {
+          "type": "string"
         }
       },
       "required": [
         "wall_id",
-        "vertices",
-        "faces"
+        "key"
       ],
       "title": "WallMesh",
       "type": "object"

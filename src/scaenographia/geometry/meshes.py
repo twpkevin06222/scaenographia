@@ -67,10 +67,26 @@ def wall_mesh(wall: Wall, footprint: Polygon, openings: list[Opening]) -> WallMe
     hit = _cache.get(key)
     if hit is None:
         vertices, faces = _build(wall, footprint, openings)
-        hit = WallMesh(wall_id=wall.id, vertices=vertices, faces=faces)
+        hit = WallMesh(wall_id=wall.id, key=key, vertices=vertices, faces=faces)
         _cache[key] = hit
         if len(_cache) > CACHE_SIZE:
             _cache.popitem(last=False)
     else:
         _cache.move_to_end(key)
     return hit.model_copy(update={"wall_id": wall.id})
+
+
+def cached(key: str) -> WallMesh | None:
+    return _cache.get(key)
+
+
+def to_glb(mesh: WallMesh) -> bytes:
+    """The mesh as binary glTF, y up: plan (x, y, z up) -> glTF (x, z, y). That swap mirrors,
+    so each triangle's winding is reversed to keep it facing out."""
+    import trimesh
+
+    v = np.asarray(mesh.vertices, dtype=np.float64).reshape(-1, 3)[:, [0, 2, 1]]
+    f = np.asarray(mesh.faces, dtype=np.int64).reshape(-1, 3)[:, ::-1]
+    mesh3 = trimesh.Trimesh(v, f, process=False)
+    mesh3.unmerge_vertices()  # flat shading: a corner shared by two faces gets two normals
+    return mesh3.export(file_type="glb")

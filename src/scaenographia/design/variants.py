@@ -30,10 +30,24 @@ CACHE_SIZE = 512
 _scenes: OrderedDict[str, Scene] = OrderedDict()
 
 
+Point3 = tuple[float, float, float]
+
+
+class SavedView(Model):
+    """A named camera of the 3D view, in plan metres with z up (x, y on the plan, z height),
+    so renders and exports can use it without knowing three.js's axes."""
+
+    name: str = Field(min_length=1, max_length=100)
+    eye: Point3
+    target: Point3
+    fov_deg: float = Field(50.0, gt=1, lt=170)
+
+
 class Variant(Model):
     id: str
     name: str
     base_version: int
+    views: list[SavedView] = Field(default_factory=list)
     ops: list[Op] = Field(default_factory=list)
 
 

@@ -454,6 +454,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/variants/{variant_id}/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Views
+         * @description Replace the variant's saved views (named cameras of the 3D view).
+         */
+        put: operations["set_views_projects__project_id__variants__variant_id__views_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/variants/{variant_id}/walls/{key}.glb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wall Glb
+         * @description One wall's mesh as GLB, by the key the resolved scene gives it. The key is a hash of
+         *     the wall's inputs, so the response never changes: browsers keep it.
+         */
+        get: operations["wall_glb_projects__project_id__variants__variant_id__walls__key__glb_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/variants/{variant_id}/ops": {
         parameters: {
             query?: never;
@@ -862,6 +903,11 @@ export interface components {
             polygon: components["schemas"]["Shape"] | null;
             /** Area */
             area: number;
+            /**
+             * Wall Ids
+             * @description Walls on the room's boundary or standing inside it.
+             */
+            wall_ids: string[];
             /**
              * Auto
              * @description A face no seed claimed, given an id of its own.
@@ -1378,6 +1424,58 @@ export interface components {
             yaw: number;
         };
         /**
+         * SavedView
+         * @description A named camera of the 3D view, in plan metres with z up (x, y on the plan, z height),
+         *     so renders and exports can use it without knowing three.js's axes.
+         */
+        "SavedView-Input": {
+            /** Name */
+            name: string;
+            /** Eye */
+            eye: [
+                number,
+                number,
+                number
+            ];
+            /** Target */
+            target: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Fov Deg
+             * @default 50
+             */
+            fov_deg: number;
+        };
+        /**
+         * SavedView
+         * @description A named camera of the 3D view, in plan metres with z up (x, y on the plan, z height),
+         *     so renders and exports can use it without knowing three.js's axes.
+         */
+        "SavedView-Output": {
+            /** Name */
+            name: string;
+            /** Eye */
+            eye: [
+                number,
+                number,
+                number
+            ];
+            /** Target */
+            target: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Fov Deg
+             * @default 50
+             */
+            fov_deg: number;
+        };
+        /**
          * ScalePlan
          * @description Scale calibration: everything on the plan scales about the origin by `factor` (a measured
          *     length over its drawn length), so a draft read at the wrong scale can be fixed after it was
@@ -1666,6 +1764,8 @@ export interface components {
             name: string;
             /** Base Version */
             base_version: number;
+            /** Views */
+            views: components["schemas"]["SavedView-Output"][];
             /** Ops */
             ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
         };
@@ -1753,21 +1853,15 @@ export interface components {
         };
         /**
          * WallMesh
-         * @description Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z).
+         * @description Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z). Clients get only
+         *     the key and fetch the mesh as GLB (GET .../walls/<key>.glb): the key is a hash of the
+         *     wall's inputs, so an unchanged wall keeps its key, and its download, across edits.
          */
         WallMesh: {
             /** Wall Id */
             wall_id: string;
-            /**
-             * Vertices
-             * @description Flat x, y, z triples.
-             */
-            vertices: number[];
-            /**
-             * Faces
-             * @description Flat vertex-index triples, CCW seen from outside.
-             */
-            faces: number[];
+            /** Key */
+            key: string;
         };
         /** Opening */
         "scaenographia__scene__legacy__Opening-Input": {
@@ -3344,6 +3438,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Variant"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_views_projects__project_id__variants__variant_id__views_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedView-Input"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Variant"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wall_glb_projects__project_id__variants__variant_id__walls__key__glb_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+                key: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

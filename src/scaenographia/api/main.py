@@ -15,7 +15,7 @@ from typing import Annotated, Any
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from redis import Redis
@@ -26,6 +26,7 @@ from rq.job import Job, JobStatus
 from scaenographia import scene_store, variant_store
 from scaenographia.design.ops import Op, OpError
 from scaenographia.design.variants import (
+    SavedView,
     SceneDiff,
     Variant,
     as_built,
@@ -33,6 +34,7 @@ from scaenographia.design.variants import (
     replay,
     resolve,
 )
+from scaenographia.geometry import meshes
 from scaenographia.ichnographia.dxf import scene_to_dxf
 from scaenographia.objects.catalog import CatalogItem, load_catalog
 from scaenographia.objects.normalize import MODEL_EXTS
@@ -512,7 +514,7 @@ def duplicate_variant(
 ) -> Variant:
     v = _variant(root, variant_id)
     return variant_store.create(
-        root.name, body.name or f"{v.name} (copy)", v.base_version, v.ops
+        root.name, body.name or f"{v.name} (copy)", v.base_version, v.ops, v.views
     )
 
 
@@ -520,6 +522,36 @@ def duplicate_variant(
 def rename_variant(root: ProjectDir, variant_id: str, body: RenameBody) -> Variant:
     _variant(root, variant_id)
     return variant_store.rename(root.name, variant_id, body.name)
+
+
+@app.put("/projects/{project_id}/variants/{variant_id}/views")
+def set_views(
+    root: ProjectDir, variant_id: str, views: Annotated[list[SavedView], Body()]
+) -> Variant:
+    """Replace the variant's saved views (named cameras of the 3D view)."""
+    _variant(root, variant_id)
+    names = [v.name for v in views]
+    if len(set(names)) != len(names):
+        raise HTTPException(422, "view names must be unique")
+    return variant_store.set_views(root.name, variant_id, views)
+
+
+@app.get("/projects/{project_id}/variants/{variant_id}/walls/{key}.glb")
+def wall_glb(root: ProjectDir, variant_id: str, key: str) -> Response:
+    """One wall's mesh as GLB, by the key the resolved scene gives it. The key is a hash of
+    the wall's inputs, so the response never changes: browsers keep it."""
+    mesh = meshes.cached(key)
+    if mesh is None:  # evicted, or the server restarted: rebuild it from the variant
+        found = [
+            m for m in _resolve(root, _variant(root, variant_id)).meshes if m.key == key
+        ]
+        if not found:
+            raise HTTPException(404, "no such wall mesh in this variant")
+        mesh = found[0]
+    return Response(
+        meshes.to_glb(mesh), media_type="model/gltf-binary",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )  # fmt: skip
 
 
 @app.delete("/projects/{project_id}/variants/{variant_id}", status_code=204)

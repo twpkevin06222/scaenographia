@@ -8,6 +8,7 @@ import type {
   OpeningGeometry,
   ResolvedScene,
   Room,
+  SavedView,
   Scene,
   SceneObject,
   Shape,
@@ -119,6 +120,7 @@ export const sceneSchema = z.object({
 const derivedRoom = room.extend({
   polygon: shape.nullable(),
   area: z.number(),
+  wall_ids: z.array(z.string()),
   auto: z.boolean(),
 }) satisfies z.ZodType<DerivedRoom>;
 
@@ -166,15 +168,24 @@ export const resolvedSchema = z.object({
   walls: z.array(wallGeometry),
   plan_outline: z.array(shape),
   openings: z.array(openingGeometry),
-  meshes: z.array(z.object({ wall_id: z.string(), vertices: z.array(z.number()), faces: z.array(z.number()) })),
+  meshes: z.array(z.object({ wall_id: z.string(), key: z.string() })),
   warnings: z.array(issue),
 }) satisfies z.ZodType<ResolvedScene>;
 
 /** A variant as the editor lists it; its ops are only counted, so they are not parsed. */
+const point3 = z.tuple([z.number(), z.number(), z.number()]);
+export const savedViewSchema = z.object({
+  name: z.string(),
+  eye: point3,
+  target: point3,
+  fov_deg: z.number(),
+}) satisfies z.ZodType<SavedView>;
+
 export const variantSchema = z.object({
   id: z.string(),
   name: z.string(),
   base_version: z.number(),
+  views: z.array(savedViewSchema),
   ops: z.array(z.unknown()),
 });
 export type VariantInfo = z.infer<typeof variantSchema>;

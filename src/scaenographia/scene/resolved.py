@@ -28,6 +28,10 @@ class DerivedRoom(Model):
         description="Face of the wall centrelines the seed lands in; None if in none."
     )
     area: float
+    wall_ids: list[str] = Field(
+        default_factory=list,
+        description="Walls on the room's boundary or standing inside it.",
+    )
     auto: bool = Field(description="A face no seed claimed, given an id of its own.")
 
 
@@ -63,12 +67,15 @@ class WallGeometry(Model):
 
 
 class WallMesh(Model):
-    """Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z)."""
+    """Triangle mesh in plan coordinates, z up (glTF/three.js swap y and z). Clients get only
+    the key and fetch the mesh as GLB (GET .../walls/<key>.glb): the key is a hash of the
+    wall's inputs, so an unchanged wall keeps its key, and its download, across edits."""
 
     wall_id: str
-    vertices: list[float] = Field(description="Flat x, y, z triples.")
+    key: str
+    vertices: list[float] = Field(exclude=True, description="Flat x, y, z triples.")
     faces: list[int] = Field(
-        description="Flat vertex-index triples, CCW seen from outside."
+        exclude=True, description="Flat vertex-index triples, CCW seen from outside."
     )
 
 

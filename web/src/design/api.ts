@@ -4,6 +4,7 @@ import createClient from "openapi-fetch";
 import { API, getJob, startJob, type JobStatus } from "../api";
 import type { paths } from "../types/api";
 import type { ResolvedScene } from "../types/scene";
+import type { SavedView } from "../types/scene";
 import { regionPlanSchema, resolvedSchema, variantSchema, type Op, type Region, type VariantInfo } from "./schema";
 
 const client = createClient<paths>({ baseUrl: API });
@@ -137,6 +138,13 @@ export const redo = async (projectId: string, variantId: string) =>
 export const loadCatalog = () => unwrap(client.GET("/catalog"));
 export type CatalogItem = Awaited<ReturnType<typeof loadCatalog>>[string];
 
+/** The object's own asset, else its category's: the curated entry keyed by the category, else
+ * any entry of that category. */
+export function itemFor(catalog: Record<string, CatalogItem>, assetId: string | null, category: string) {
+  const own = assetId ? catalog[assetId] : undefined;
+  return own ?? catalog[category] ?? Object.values(catalog).find((c) => c.category === category);
+}
+
 /** Run a worker stage and wait for it; rejects with the stage's error. */
 export async function runJob(
   projectId: string,
@@ -192,3 +200,17 @@ export async function uploadReference(projectId: string, file: File): Promise<st
   const { id } = (await res.json()) as { id: string };
   return id;
 }
+
+export const saveViews = async (projectId: string, variantId: string, views: SavedView[]) =>
+  variant(
+    await unwrap(
+      client.PUT("/projects/{project_id}/variants/{variant_id}/views", {
+        ...variantPath(projectId, variantId),
+        body: views,
+      }),
+    ),
+  );
+
+/** One wall's GLB; the key changes only when the wall does, so the URL is cached for good. */
+export const wallGlbUrl = (projectId: string, variantId: string, key: string) =>
+  `${API}/projects/${projectId}/variants/${variantId}/walls/${key}.glb`;
