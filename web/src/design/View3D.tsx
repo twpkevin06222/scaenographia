@@ -8,7 +8,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from "
 import * as THREE from "three";
 import { API } from "../api";
 import { EYE_HEIGHT, Fallback, WalkMovement } from "../components/three";
-import type { DerivedRoom, Pose, ResolvedScene, SavedView, SceneObject } from "../types/scene";
+import type { DerivedRoom, Pose, ResolvedBuiltIn, ResolvedScene, SavedView, SceneObject } from "../types/scene";
 import { itemFor, loadDaylight, wallGlbUrl, type CatalogItem } from "./api";
 import { Lighting } from "./Lighting3D";
 import type { Daylight } from "./schema";
@@ -178,6 +178,53 @@ function SceneObjectModel(props: {
           <Edges color={SELECTED} />
         </mesh>
       )}
+    </group>
+  );
+}
+
+const TOP = 0.03; // worktop or top slab, metres
+
+/** A built-in run: a box per module in the front material, base units under a top slab. Click the
+ * top for the worktop surface, anything else for the fronts. */
+function BuiltInModel(props: {
+  b: ResolvedBuiltIn;
+  front: THREE.Material;
+  top: THREE.Material;
+  selected: boolean;
+  onSelect: (part: "front" | "top") => void;
+}) {
+  const { b, front, top, selected, onSelect } = props;
+  return (
+    <group>
+      {b.modules.map((m, i) => {
+        const slab = m.z === 0 && m.h < 1.2;
+        const body = slab ? m.h - TOP : m.h;
+        return (
+          <group key={i} position={world(m.x, m.y, m.z)} rotation={[0, -THREE.MathUtils.degToRad(m.yaw), 0]}>
+            <mesh
+              position={[0, body / 2, 0]}
+              material={front}
+              castShadow
+              receiveShadow
+              onClick={(e) => stop(e, () => onSelect("front"))}
+            >
+              <boxGeometry args={[m.w, body, m.d]} />
+              {selected && <Edges color={SELECTED} />}
+            </mesh>
+            {slab && (
+              <mesh
+                position={[0, m.h - TOP / 2, 0.01]}
+                material={top}
+                castShadow
+                receiveShadow
+                onClick={(e) => stop(e, () => onSelect("top"))}
+              >
+                <boxGeometry args={[m.w, TOP, m.d + 0.02]} />
+              </mesh>
+            )}
+          </group>
+        );
+      })}
     </group>
   );
 }
@@ -440,6 +487,18 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
                 />
               )}
             </group>
+          ))}
+        {Object.entries(r.builtins)
+          .filter(([, b]) => !isolate || b.room_id === isolate)
+          .map(([id, b]) => (
+            <BuiltInModel
+              key={id}
+              b={b}
+              front={mat(`builtin:${id}:front`, "#f2efe9")}
+              top={mat(`builtin:${id}:top`, "#9a9a96")}
+              selected={selectedId === id}
+              onSelect={(part) => select({ kind: "builtin", id, surface: `builtin:${id}:${part}` })}
+            />
           ))}
         {r.scene.objects
           .filter((o) => !isolate || o.anchor.room_id === isolate)

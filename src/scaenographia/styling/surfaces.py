@@ -6,6 +6,7 @@ Every surface has a key and a role:
   else walls;
 - floor:<room>, ceiling:<room>, skirting:<room>;
 - door_frame:<opening> for doors;
+- builtin:<id>:front and builtin:<id>:top for built-in runs (fronts, worktops);
 - object:<id>:body for every object; its role comes from its category (sofas: textile, toilets:
   sanitaryware, wardrobes: builtin_front, ...), and an object without one (a table) only
   changes when its surface is given a material: styles leave it as modelled.
@@ -94,6 +95,9 @@ def surface_roles(r: ResolvedScene) -> dict[str, tuple[Role | None, str | None]]
         if o.type in DOORS and o.wall_id in walls:
             room = faces.get(f"{o.wall_id}:a") or faces.get(f"{o.wall_id}:b")
             out[f"door_frame:{o.id}"] = ("door_frame", room and room.id)
+    for run in s.builtins:
+        out[f"builtin:{run.id}:front"] = ("builtin_front", run.room_id)
+        out[f"builtin:{run.id}:top"] = ("builtin_top", run.room_id)
     for obj in s.objects:
         out[f"object:{obj.id}:body"] = (
             OBJECT_ROLES.get(obj.category),

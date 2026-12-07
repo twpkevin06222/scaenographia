@@ -18,6 +18,7 @@ from scaenographia.design.anchors import resolve_poses
 from scaenographia.design.ops import Op, ScalePlan
 from scaenographia.design.rooms import derive_rooms
 from scaenographia.design.validate import WALKWAY_WIDTH, validate
+from scaenographia.geometry.builtins import resolve_builtins
 from scaenographia.geometry.joins import build_graph
 from scaenographia.geometry.meshes import wall_mesh
 from scaenographia.geometry.openings import opening_geometry
@@ -130,6 +131,8 @@ def resolve(
         meshes=meshes,
         warnings=room_issues + pose_issues,
     )
+    resolved.builtins, issues = resolve_builtins(scene)
+    resolved.warnings += issues
     resolved.warnings += validate(resolved, as_built(base, ops), walkway_width)
     resolved.surfaces, resolved.materials, issues = resolve_surfaces(resolved)
     resolved.warnings += issues

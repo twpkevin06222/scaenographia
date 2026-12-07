@@ -60,6 +60,7 @@ export interface Scene {
       | "textile";
   };
   lights: Light[];
+  builtins: BuiltInRun[];
   site: Site | null;
   version: number;
 }
@@ -322,6 +323,35 @@ export interface Light {
   fixture_asset_id: string | null;
 }
 /**
+ * A fitted run of modules along one face of a wall, from start_m to start_m + length_m
+ * (measured from wall.a). Its modules fill the length exactly (fillers take the rest);
+ * fixtures/builtins.py lays them out, and again when the length changes.
+ */
+export interface BuiltInRun {
+  id: string;
+  family: "kitchen" | "wardrobe" | "vanity" | "shelving" | "tv_unit" | "window_seat";
+  room_id: string;
+  wall_id: string;
+  /**
+   * Face of the wall, looking from a to b.
+   */
+  side: "left" | "right";
+  start_m: number;
+  length_m: number;
+  modules: BuiltInModule[];
+  /**
+   * Kitchens: wall units above the base run.
+   */
+  upper: boolean;
+}
+export interface BuiltInModule {
+  /**
+   * One of its family's module kinds (fixtures/constants.py).
+   */
+  kind: string;
+  width: number;
+}
+/**
  * Where the house is, for the sun.
  */
 export interface Site {
@@ -362,6 +392,12 @@ export interface ResolvedScene {
    */
   materials: {
     [k: string]: Material;
+  };
+  /**
+   * Built-in run id -> its placed modules.
+   */
+  builtins: {
+    [k: string]: ResolvedBuiltIn;
   };
   /**
    * Light id -> where it is; none for unplaceable ones.
@@ -512,6 +548,29 @@ export interface ResolvedSurface {
   material_id: string | null;
   source: "override" | "surface_style" | "room" | "house" | "default" | "none";
 }
+export interface ResolvedBuiltIn {
+  family: string;
+  room_id: string;
+  /**
+   * Base run first, then wall units.
+   */
+  modules: ResolvedModule[];
+}
+/**
+ * One module of a built-in run, placed: a box w wide, d deep, h high, its bottom z above
+ * the floor, its front facing rotated +y. symbol: plan polylines, in plan coordinates.
+ */
+export interface ResolvedModule {
+  kind: string;
+  x: number;
+  y: number;
+  yaw: number;
+  w: number;
+  d: number;
+  h: number;
+  z: number;
+  symbol: [number, number][][];
+}
 /**
  * A light where it ends up: plan x, y, height z above the floor (metres).
  */
@@ -587,6 +646,9 @@ export interface Variant {
     | ResizeObject
     | RemoveObject
     | SwapObjectDesign
+    | AddBuiltIn
+    | UpdateBuiltIn
+    | RemoveBuiltIn
     | AddLight
     | UpdateLight
     | RemoveLight
@@ -743,6 +805,32 @@ export interface SwapObjectDesign {
   asset_id: string;
   category: string | null;
   h: number | null;
+}
+/**
+ * A built-in run; with no modules, they are laid out for its length.
+ */
+export interface AddBuiltIn {
+  op: "add_builtin";
+  run: BuiltInRun;
+}
+/**
+ * Change the given fields. A new length or family lays the modules out again unless
+ * modules are given too.
+ */
+export interface UpdateBuiltIn {
+  op: "update_builtin";
+  run_id: string;
+  family: ("kitchen" | "wardrobe" | "vanity" | "shelving" | "tv_unit" | "window_seat") | null;
+  wall_id: string | null;
+  side: ("left" | "right") | null;
+  start_m: number | null;
+  length_m: number | null;
+  modules: BuiltInModule[] | null;
+  upper: boolean | null;
+}
+export interface RemoveBuiltIn {
+  op: "remove_builtin";
+  run_id: string;
 }
 export interface AddLight {
   op: "add_light";

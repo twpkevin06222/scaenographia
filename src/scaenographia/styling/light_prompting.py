@@ -8,7 +8,7 @@ from shapely import LineString, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
-from scaenographia.design.anchors import footprint
+from scaenographia.design.anchors import footprint, room_anchor
 from scaenographia.design.ops import AddLight, Op
 from scaenographia.geometry.walls import from_shape
 from scaenographia.prompting.region import Region, surface_target
@@ -60,16 +60,6 @@ def _rooms(r: ResolvedScene) -> list[tuple[DerivedRoom, Polygon]]:
         for x in r.rooms
         if x.polygon is not None and not x.auto
     ]
-
-
-def room_anchor(room: DerivedRoom, x: float, y: float) -> RoomAnchor:
-    """The inverse of anchors.room_pose: fractions of the room's bounding box."""
-    xs = [p[0] for p in room.polygon.exterior] if room.polygon else [x]
-    ys = [p[1] for p in room.polygon.exterior] if room.polygon else [y]
-    w, h = max(xs) - min(xs) or 1.0, max(ys) - min(ys) or 1.0
-    return RoomAnchor(
-        room_id=room.id, u=round((x - min(xs)) / w, 7), v=round((y - min(ys)) / h, 7)
-    )
 
 
 def _room_of(r: ResolvedScene, x: float, y: float) -> DerivedRoom:

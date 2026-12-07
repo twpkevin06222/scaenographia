@@ -532,6 +532,23 @@
   align-items: center;
   gap: 4px;
 }
+.builtins .builtin path {
+  fill: none;
+  stroke: #5a4a3a;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+.builtins .builtin path.base {
+  fill: rgba(240, 232, 220, 0.6);
+}
+.builtins .builtin path.upper {
+  stroke-dasharray: 4 3;
+}
+.builtins .builtin.selected path {
+  stroke: #2d6cdf;
+  stroke-width: 2;
+}
 .lights .light {
   fill: none;
   stroke: #8a6a10;

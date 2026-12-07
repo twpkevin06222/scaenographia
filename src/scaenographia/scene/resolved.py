@@ -112,6 +112,29 @@ class ResolvedLight(Model):
     length_m: float
 
 
+class ResolvedModule(Model):
+    """One module of a built-in run, placed: a box w wide, d deep, h high, its bottom z above
+    the floor, its front facing rotated +y. symbol: plan polylines, in plan coordinates."""
+
+    kind: str
+    x: float
+    y: float
+    yaw: float
+    w: float
+    d: float
+    h: float
+    z: float
+    symbol: list[list[Point2]]
+
+
+class ResolvedBuiltIn(Model):
+    family: str
+    room_id: str
+    modules: list[ResolvedModule] = Field(
+        description="Base run first, then wall units."
+    )
+
+
 class ResolvedSurface(Model):
     """A surface's role and the material the style hierarchy gave it."""
 
@@ -169,6 +192,9 @@ class ResolvedScene(Model):
     )
     materials: dict[str, Material] = Field(
         default_factory=dict, description="Every material the surfaces use."
+    )
+    builtins: dict[str, ResolvedBuiltIn] = Field(
+        default_factory=dict, description="Built-in run id -> its placed modules."
     )
     lights: dict[str, ResolvedLight] = Field(
         default_factory=dict,

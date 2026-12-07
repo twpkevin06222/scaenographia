@@ -19,7 +19,9 @@
    "wet_wall": "tile-white",
    "skirting": "satin-white",
    "door_frame": "satin-white",
-   "sanitaryware": "ceramic-white"
+   "sanitaryware": "ceramic-white",
+   "builtin_front": "satin-white",
+   "builtin_top": "stone-grey"
   }
  },
  "japandi": {

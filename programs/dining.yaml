@@ -1,0 +1,34 @@
+# Dining room program. Chairs face the table and stand at its edge; the table keeps room around
+# it for chairs to be pulled out.
+items:
+  - id: table
+    category: dining_table
+    required: true
+    front_clearance: chair_pull_out
+    side_clearance: chair_pull_out
+    back_clearance: chair_pull_out
+    relations: []
+  - id: chair
+    category: dining_chair
+    count: 4
+    relations:
+      - {type: facing, target: table, min_m: 0.0, max_m: 0.15}
+  - id: sideboard
+    category: tv_stand
+    front_clearance: storage_front
+    relations:
+      - {type: against_wall}
+      - {type: near, target: table, min_m: 0.9, max_m: 2.0, weight: 0.5}
+  - id: plant
+    category: plant
+    relations:
+      - {type: against_wall, weight: 0.3}
+clearances:
+  walkway: 0.9        # ADA 2010 Standards §403.5.1: 36 in (915 mm) minimum clear width of a route
+  door: 0.9           # Neufert, Architects' Data (4th ed.): ~90 cm free landing inside a door
+  chair_pull_out: 0.75 # Neufert, Architects' Data: 75 cm from the table edge to sit down and get up
+  storage_front: 0.9  # Panero & Zelnik, Human Dimension & Interior Space: 36 in to open a sideboard and pass
+zones:
+  dining:
+    items: [table, chair]
+    words: [dining, dinner, eat, meal, table]

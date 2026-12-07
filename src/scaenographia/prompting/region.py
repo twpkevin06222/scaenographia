@@ -62,7 +62,15 @@ class SpatialPrompt(Model):
     selected_ids: list[str] = Field(default_factory=list)
 
 
-SURFACE_KINDS = ("wall", "floor", "ceiling", "skirting", "door_frame", "object")
+SURFACE_KINDS = (
+    "wall",
+    "floor",
+    "ceiling",
+    "skirting",
+    "door_frame",
+    "object",
+    "builtin",
+)
 
 
 def surface_target(key: str) -> str:

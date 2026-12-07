@@ -18,6 +18,9 @@ from scaenographia.scene.models import (
     EPS,
     Anchor,
     Annotation,
+    BuiltInFamily,
+    BuiltInModule,
+    BuiltInRun,
     Dims,
     Light,
     LightKind,
@@ -130,6 +133,10 @@ class ScalePlan(Model):
             r.seed = sc(r.seed)
         for a in s.annotations:
             a.position = sc(a.position)
+        for (
+            run
+        ) in s.builtins:  # its start moves with the wall; its length is a real size
+            run.start_m *= k
         for obj in [*s.objects, *s.lights]:  # room anchors are fractions of the room
             if isinstance(obj.anchor, WallAnchor):
                 obj.anchor.offset_m *= k
@@ -326,7 +333,8 @@ class SwapObjectDesign(Model):
 # Surface keys (see styling/surfaces.py); the id must name something in the scene.
 _SURFACE = re.compile(
     r"^(?:wall:(?P<wall>[^:]+):[ab]|(?:floor|ceiling|skirting):(?P<room>[^:]+)"
-    r"|door_frame:(?P<opening>[^:]+)|object:(?P<object>[^:]+):[a-z_]+)$"
+    r"|door_frame:(?P<opening>[^:]+)|object:(?P<object>[^:]+):[a-z_]+"
+    r"|builtin:(?P<builtin>[^:]+):(?:front|top))$"
 )
 
 
@@ -339,10 +347,72 @@ def _check_surface(s: Scene, key: str) -> None:
         "room": s.rooms,
         "opening": s.openings,
         "object": s.objects,
+        "builtin": s.builtins,
     }
     for name, items in groups.items():
         if m[name]:
             _get(items, m[name], name)
+
+
+class AddBuiltIn(Model):
+    """A built-in run; with no modules, they are laid out for its length."""
+
+    op: Literal["add_builtin"] = "add_builtin"
+    run: BuiltInRun
+
+    def apply(self, s: Scene) -> None:
+        _new_id(s, self.run.id)
+        s.builtins.append(_laid_out(self.run, s))
+
+
+def _laid_out(run: BuiltInRun, s: Scene) -> BuiltInRun:
+    from scaenographia.fixtures.builtins import LayoutError, check, layout
+
+    _get(s.walls, run.wall_id, "wall")
+    try:
+        modules = run.modules or layout(run.family, run.length_m)
+    except LayoutError as e:
+        raise OpError(str(e)) from None
+    problem = check(run.family, run.length_m, modules)
+    if problem:
+        raise OpError(f"{run.family} {run.id}: {problem}")
+    return run.model_copy(
+        update={"modules": [m.model_copy() for m in modules]}, deep=True
+    )
+
+
+class UpdateBuiltIn(Model):
+    """Change the given fields. A new length or family lays the modules out again unless
+    modules are given too."""
+
+    op: Literal["update_builtin"] = "update_builtin"
+    run_id: str
+    family: BuiltInFamily | None = None
+    wall_id: str | None = None
+    side: Side | None = None
+    start_m: float | None = None
+    length_m: float | None = None
+    modules: list[BuiltInModule] | None = None
+    upper: bool | None = None
+
+    def apply(self, s: Scene) -> None:
+        old = _get(s.builtins, self.run_id, "built-in")
+        changes = self.model_dump(exclude={"op", "run_id"}, exclude_none=True)
+        if ("length_m" in changes or "family" in changes) and self.modules is None:
+            changes["modules"] = []
+        try:
+            new = BuiltInRun.model_validate(old.model_dump() | changes)
+        except ValidationError as e:
+            raise OpError(f"built-in {old.id}: {e}") from None
+        s.builtins[s.builtins.index(old)] = _laid_out(new, s)
+
+
+class RemoveBuiltIn(Model):
+    op: Literal["remove_builtin"] = "remove_builtin"
+    run_id: str
+
+    def apply(self, s: Scene) -> None:
+        s.builtins.remove(_get(s.builtins, self.run_id, "built-in"))
 
 
 class AddLight(Model):
@@ -518,6 +588,9 @@ Op = Annotated[
     | ResizeObject
     | RemoveObject
     | SwapObjectDesign
+    | AddBuiltIn
+    | UpdateBuiltIn
+    | RemoveBuiltIn
     | AddLight
     | UpdateLight
     | RemoveLight
