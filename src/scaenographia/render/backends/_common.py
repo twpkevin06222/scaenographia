@@ -3,6 +3,7 @@
 from typing import Any
 
 import torch
+from diffusers import QwenImageTransformer2DModel
 
 DTYPE = torch.bfloat16
 
@@ -17,3 +18,13 @@ def fp8_storage(model: Any) -> None:
 
 def generator(seed: int) -> torch.Generator:
     return torch.Generator("cpu").manual_seed(seed)
+
+
+def fp8_transformer(repo: str) -> Any:
+    """Load a Qwen-Image transformer and cast it to FP8 before the rest of the pipeline loads:
+    the bf16 transformer (41 GB) plus the text encoder outgrow RAM."""
+    transformer = QwenImageTransformer2DModel.from_pretrained(
+        repo, subfolder="transformer", torch_dtype=DTYPE
+    )
+    fp8_storage(transformer)
+    return transformer

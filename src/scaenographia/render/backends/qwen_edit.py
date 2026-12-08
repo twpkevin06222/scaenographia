@@ -7,14 +7,15 @@ from diffusers import QwenImageEditPlusPipeline
 from PIL import Image
 
 from scaenographia.render.backends import BACKENDS, Job
-from scaenographia.render.backends._common import DTYPE, fp8_storage, generator
+from scaenographia.render.backends._common import DTYPE, fp8_transformer, generator
 
 MODELS = BACKENDS["qwen_edit"][0]
 
 
 def load() -> Any:
-    pipe = QwenImageEditPlusPipeline.from_pretrained(MODELS[0], torch_dtype=DTYPE)
-    fp8_storage(pipe.transformer)
+    pipe = QwenImageEditPlusPipeline.from_pretrained(
+        MODELS[0], transformer=fp8_transformer(MODELS[0]), torch_dtype=DTYPE
+    )
     pipe.enable_model_cpu_offload()
     return pipe
 

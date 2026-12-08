@@ -11,7 +11,7 @@ from diffusers import (
 from PIL import Image
 
 from scaenographia.render.backends import BACKENDS, Job
-from scaenographia.render.backends._common import DTYPE, fp8_storage, generator
+from scaenographia.render.backends._common import DTYPE, fp8_transformer, generator
 
 MODELS = BACKENDS["qwen_controlnet"][0]
 
@@ -19,9 +19,11 @@ MODELS = BACKENDS["qwen_controlnet"][0]
 def load() -> Any:
     union = QwenImageControlNetModel.from_pretrained(MODELS[1], torch_dtype=DTYPE)
     pipe = QwenImageControlNetPipeline.from_pretrained(
-        MODELS[0], controlnet=QwenImageMultiControlNetModel([union]), torch_dtype=DTYPE
+        MODELS[0],
+        transformer=fp8_transformer(MODELS[0]),
+        controlnet=QwenImageMultiControlNetModel([union]),
+        torch_dtype=DTYPE,
     )
-    fp8_storage(pipe.transformer)
     pipe.enable_model_cpu_offload()
     return pipe
 
