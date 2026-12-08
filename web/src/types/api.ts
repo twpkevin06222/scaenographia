@@ -728,6 +728,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/variants/{variant_id}/space-plan.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Space Plan Pdf
+         * @description The variant's space plan: furniture, finishes and lighting plans, room schedule and
+         *     any warnings, one sheet per page. scale: 50 or 100; omitted, 1:50 if the plan fits.
+         *     Kept in exports/.
+         */
+        get: operations["export_space_plan_pdf_projects__project_id__variants__variant_id__space_plan_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/variants/{variant_id}/space-plan/{sheet}.svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Space Plan Svg
+         * @description One sheet of the space plan as SVG, numbered from 1 as in its title block.
+         */
+        get: operations["export_space_plan_svg_projects__project_id__variants__variant_id__space_plan__sheet__svg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/artifacts/{path}": {
         parameters: {
             query?: never;
@@ -5153,6 +5195,77 @@ export interface operations {
             header?: never;
             path: {
                 variant_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_space_plan_pdf_projects__project_id__variants__variant_id__space_plan_pdf_get: {
+        parameters: {
+            query?: {
+                paper?: "A3" | "A4";
+                scale?: number | null;
+            };
+            header?: never;
+            path: {
+                variant_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_space_plan_svg_projects__project_id__variants__variant_id__space_plan__sheet__svg_get: {
+        parameters: {
+            query?: {
+                paper?: "A3" | "A4";
+                scale?: number | null;
+            };
+            header?: never;
+            path: {
+                variant_id: string;
+                sheet: number;
                 project_id: string;
             };
             cookie?: never;

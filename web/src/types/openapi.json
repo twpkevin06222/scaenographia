@@ -2481,6 +2481,169 @@
     }
    }
   },
+  "/projects/{project_id}/variants/{variant_id}/space-plan.pdf": {
+   "get": {
+    "summary": "Export Space Plan Pdf",
+    "description": "The variant's space plan: furniture, finishes and lighting plans, room schedule and\nany warnings, one sheet per page. scale: 50 or 100; omitted, 1:50 if the plan fits.\nKept in exports/.",
+    "operationId": "export_space_plan_pdf_projects__project_id__variants__variant_id__space_plan_pdf_get",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     },
+     {
+      "name": "paper",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "A3",
+        "A4"
+       ],
+       "type": "string",
+       "default": "A3",
+       "title": "Paper"
+      }
+     },
+     {
+      "name": "scale",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Scale"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/variants/{variant_id}/space-plan/{sheet}.svg": {
+   "get": {
+    "summary": "Export Space Plan Svg",
+    "description": "One sheet of the space plan as SVG, numbered from 1 as in its title block.",
+    "operationId": "export_space_plan_svg_projects__project_id__variants__variant_id__space_plan__sheet__svg_get",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "sheet",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Sheet"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     },
+     {
+      "name": "paper",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "A3",
+        "A4"
+       ],
+       "type": "string",
+       "default": "A3",
+       "title": "Paper"
+      }
+     },
+     {
+      "name": "scale",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Scale"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/projects/{project_id}/artifacts/{path}": {
    "head": {
     "summary": "Get Artifact",

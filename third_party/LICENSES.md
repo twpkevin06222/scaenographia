@@ -24,6 +24,7 @@
 | CuMesh @ 12289e1, FlexGEMM @ 6dd94a8, o-voxel (TRELLIS.2) (built in `envs/trellis2` for sm_120) | TRELLIS.2's mesh, sparse-conv and voxel kernels | MIT | Allowed | https://github.com/JeffreyXiang/CuMesh, https://github.com/JeffreyXiang/FlexGEMM |
 | nvdiffrast v0.4.0 @ 253ac4f (built in `envs/trellis2`) | TRELLIS.2's GLB export (`o_voxel.postprocess.to_glb` bakes textures by rasterizing UVs with it) | **⚠ NON-COMMERCIAL: NVIDIA Source Code License (1-Way Commercial)**: research or evaluation only, except by NVIDIA. Generated objects depend on it until the texture bake is replaced | No | https://github.com/NVlabs/nvdiffrast/blob/main/LICENSE.txt |
 | `xformers` 0.0.36 + `mslk` (cu130 index) (in `envs/trellis2`) | TRELLIS.2 sparse attention | BSD-3-Clause | Allowed | https://github.com/facebookresearch/xformers |
+| `cairosvg` 2.9.1 + `cairocffi` (PyPI, core; needs system libcairo) | space plan: SVG sheets -> PDF | LGPL-3.0-or-later (cairosvg), BSD-3-Clause (cairocffi), LGPL-2.1/MPL-1.1 (cairo); used unmodified as a dynamically imported library | Allowed | https://github.com/Kozea/CairoSVG |
 | `@sparkjsdev/spark` 2.4.0 (npm) | Photoreal view: renders the splat in three.js | MIT | Allowed | https://github.com/sparkjsdev/spark |
 
 ## Model weights
