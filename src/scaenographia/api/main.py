@@ -14,7 +14,16 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, UploadFile
+from fastapi import (
+    Body,
+    Depends,
+    FastAPI,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -44,6 +53,17 @@ from scaenographia.placement.client import LLMError, plan_edits
 from scaenographia.placement.solver import PlacementError, apply_calls
 from scaenographia.prompting.region import SpatialPrompt
 from scaenographia.prompting.resolvers import RegionPlan, plan_prompt
+from scaenographia.render.backends import BACKENDS
+from scaenographia.render.passes import (
+    PassError,
+    RenderCamera,
+    RenderEntry,
+    RenderOutput,
+    RenderPasses,
+    list_renders,
+    load_outputs,
+    save_passes,
+)
 from scaenographia.scene.legacy import Project, Scene, to_design
 from scaenographia.scene.models import Material, Style, StyleSpec
 from scaenographia.scene.models import Scene as DesignScene
@@ -756,6 +776,89 @@ def export_space_plan_svg(
     if not 1 <= sheet <= len(svgs):
         raise HTTPException(404, f"sheet {sheet} not in 1..{len(svgs)}")
     return Response(svgs[sheet - 1], media_type="image/svg+xml")
+
+
+class RenderUpload(BaseModel):
+    """What comes with the passes: the variant, the camera and the object-ID legend."""
+
+    model_config = ConfigDict(extra="forbid")
+    variant_id: str
+    view: str | None = None
+    camera: RenderCamera
+    legend: dict[int, str] = Field(description="Object id in ids.png -> surface key.")
+
+
+@app.post("/projects/{project_id}/renders", status_code=201)
+async def upload_render(
+    root: ProjectDir,
+    meta: Annotated[str, Form(description="RenderUpload as JSON.")],
+    beauty: UploadFile,
+    normals: UploadFile,
+    ids: UploadFile,
+    depth: Annotated[
+        UploadFile,
+        Form(
+            description="Linear view depth, float32, row-major, top row first; 0 for background."
+        ),
+    ],
+) -> RenderPasses:
+    """Control passes from the 3D view -> renders/<render_id>/ (see render/passes.py). Generate
+    images from them with the render_concept stage."""
+    try:
+        up = RenderUpload.model_validate_json(meta)
+    except ValueError as e:
+        raise HTTPException(422, f"meta: {e}") from None
+    r = _resolve(root, _variant(root, up.variant_id))
+    try:
+        return save_passes(
+            root, uuid.uuid4().hex, up.variant_id, r, up.camera, up.legend, up.view,
+            await beauty.read(), await normals.read(), await ids.read(), await depth.read(),
+        )  # fmt: skip
+    except PassError as e:
+        raise HTTPException(422, str(e)) from None
+
+
+@app.get("/projects/{project_id}/renders")
+def renders(root: ProjectDir) -> list[RenderEntry]:
+    """Every render's passes and generated images, oldest first."""
+    return list_renders(root)
+
+
+class Approval(BaseModel):
+    approved: bool
+
+
+@app.put("/projects/{project_id}/renders/{render_id}/outputs/{output_id}/approved")
+def approve_render(
+    root: ProjectDir, render_id: str, output_id: str, body: Approval
+) -> RenderOutput:
+    """Mark an image approved: the room's first approved image is its style lock."""
+    try:
+        outputs = load_outputs(root, render_id)
+    except KeyError as e:
+        raise HTTPException(404, str(e)) from None
+    out = next((o for o in outputs if o.id == output_id), None)
+    if out is None:
+        raise HTTPException(404, "render not found")
+    out.approved = body.approved
+    path = root / "renders" / render_id / "outputs" / f"{output_id}.json"
+    path.write_text(out.model_dump_json(indent=1))
+    return out
+
+
+class BackendInfo(BaseModel):
+    name: str
+    models: list[str]
+    licence: str
+    defaults: dict[str, float | str]
+
+
+@app.get("/render/backends")
+def render_backends() -> list[BackendInfo]:
+    return [
+        BackendInfo(name=n, models=list(m), licence=lic, defaults=d)
+        for n, (m, lic, d) in BACKENDS.items()
+    ]
 
 
 @app.get("/projects/{project_id}/artifacts/{path:path}")

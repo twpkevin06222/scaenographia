@@ -10,6 +10,7 @@ import { PromptPanel } from "./PromptPanel";
 import { StylePanel } from "./StylePanel";
 import { WALL_KINDS } from "./schema";
 import { useDesign, type OpeningType, type Tool } from "./store";
+import { RenderGallery } from "./RenderGallery";
 import { View3D } from "./View3D";
 
 const TOOLS: [Tool | OpeningType, string, string][] = [
@@ -47,7 +48,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
   const d = useDesign();
   const [meta, setMeta] = useState<ProjectMeta | null>(null);
   const [catalog, setCatalog] = useState<Record<string, api.CatalogItem>>({});
-  const [layout, setLayout] = useState<"2d" | "split" | "3d">("2d");
+  const [layout, setLayout] = useState<"2d" | "split" | "3d" | "renders">("2d");
 
   const reloadCatalog = () =>
     void api
@@ -228,9 +229,9 @@ export function DesignPage({ projectId }: { projectId: string }) {
           </select>
         )}
         <span className="sep" />
-        {(["2d", "split", "3d"] as const).map((l) => (
+        {(["2d", "split", "3d", "renders"] as const).map((l) => (
           <button key={l} className={layout === l ? "active" : ""} onClick={() => setLayout(l)}>
-            {l === "2d" ? "2D" : l === "split" ? "Split" : "3D"}
+            {l === "2d" ? "2D" : l === "split" ? "Split" : l === "3d" ? "3D" : "Renders"}
           </button>
         ))}
         {d.busy && <span className="hint">saving…</span>}
@@ -251,13 +252,14 @@ export function DesignPage({ projectId }: { projectId: string }) {
           </div>
         ) : (
           <>
-            {meta && layout !== "3d" && (
+            {layout === "renders" && <RenderGallery projectId={projectId} />}
+            {meta && (layout === "2d" || layout === "split") && (
               <PlanCanvas projectId={projectId} meta={meta} saveMeta={patchMeta} catalog={catalog} />
             )}
-            {layout !== "2d" && <View3D projectId={projectId} catalog={catalog} />}
+            {(layout === "3d" || layout === "split") && <View3D projectId={projectId} catalog={catalog} />}
           </>
         )}
-        {scene && layout !== "3d" && (
+        {scene && (layout === "2d" || layout === "split") && (
           <div
             className="north"
             title={`North: ${scene.north_deg}° from plan up`}

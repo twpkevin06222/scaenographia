@@ -12,7 +12,10 @@ import type { DerivedRoom, Pose, ResolvedBuiltIn, ResolvedScene, SavedView, Scen
 import { itemFor, loadDaylight, wallGlbUrl, type CatalogItem } from "./api";
 import { Lighting } from "./Lighting3D";
 import type { Daylight } from "./schema";
+import { capturePasses, type Passes } from "./capture";
+import type { LongSide } from "./renderSize";
 import { surfaceMaterial, threeMaterial } from "./materials";
+import { RenderPanel } from "./RenderPanel";
 import { useDesign } from "./store";
 
 type Mode = "orbit" | "walk" | "dollhouse";
@@ -25,7 +28,7 @@ const PRESETS = [
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 type Camera = Omit<SavedView, "name">;
 /** What the toolbar (outside the canvas) can ask of the camera. */
-type CameraLink = { read: () => Camera; go: (v: Camera) => void };
+type CameraLink = { read: () => Camera; go: (v: Camera) => void; capture: (long: LongSide) => Promise<Passes> };
 
 const DEFAULT_HEIGHT = 2.6;
 const SELECTED = "#f0a030";
@@ -56,12 +59,13 @@ const highlight = new THREE.MeshStandardMaterial({ color: SELECTED, side: THREE.
 /** A wall's GLB: faces "a" (left of a->b) and "b" each take their surface's material; "edge"
  * (top, ends, reveals) stays plain. Clicking a face selects that surface. */
 function Wall(props: {
+  wallId: string;
   url: string;
   materials: Partial<Record<Face, THREE.Material>>;
   selected: Face | "all" | null;
   onSelect: (face: Face) => void;
 }) {
-  const { url, materials, selected, onSelect } = props;
+  const { wallId, url, materials, selected, onSelect } = props;
   const { scene } = useGLTF(url, false); // no Draco: its decoder would come from a CDN
   const parts = useMemo(() => {
     const found: { face: Face; geometry: THREE.BufferGeometry }[] = [];
@@ -78,6 +82,7 @@ function Wall(props: {
         <mesh
           key={face}
           geometry={geometry}
+          userData={{ surface: `wall:${wallId}:${face}` }}
           castShadow
           receiveShadow
           material={
@@ -96,10 +101,12 @@ function Wall(props: {
 function Slab({
   room,
   height,
+  surface,
   material,
   onSelect,
 }: {
   room: DerivedRoom;
+  surface: string;
   height: number;
   material: THREE.Material;
   onSelect: () => void;
@@ -115,7 +122,15 @@ function Slab({
   }, [room.polygon, height]);
   useEffect(() => () => geometry?.dispose(), [geometry]);
   if (!geometry) return null;
-  return <mesh geometry={geometry} material={material} receiveShadow onClick={(e) => stop(e, onSelect)} />;
+  return (
+    <mesh
+      geometry={geometry}
+      material={material}
+      userData={{ surface }}
+      receiveShadow
+      onClick={(e) => stop(e, onSelect)}
+    />
+  );
 }
 
 /** A catalogue model stretched to the object's box (w along x, h up, d along z), bottom centre at
@@ -160,7 +175,7 @@ function SceneObjectModel(props: {
   return (
     // SVG's rotate(yaw) on the plan turns +x towards +y; about three.js's y axis that is -yaw.
     <group position={world(pose.x, pose.y)} rotation={[0, -THREE.MathUtils.degToRad(pose.yaw), 0]}>
-      <group onClick={(e) => stop(e, onSelect)}>
+      <group onClick={(e) => stop(e, onSelect)} userData={{ surface: `object:${obj.id}:body` }}>
         {item ? (
           <Fallback fallback={box}>
             <Suspense fallback={box}>
@@ -187,13 +202,14 @@ const TOP = 0.03; // worktop or top slab, metres
 /** A built-in run: a box per module in the front material, base units under a top slab. Click the
  * top for the worktop surface, anything else for the fronts. */
 function BuiltInModel(props: {
+  id: string;
   b: ResolvedBuiltIn;
   front: THREE.Material;
   top: THREE.Material;
   selected: boolean;
   onSelect: (part: "front" | "top") => void;
 }) {
-  const { b, front, top, selected, onSelect } = props;
+  const { id, b, front, top, selected, onSelect } = props;
   return (
     <group>
       {b.modules.map((m, i) => {
@@ -204,6 +220,7 @@ function BuiltInModel(props: {
             <mesh
               position={[0, body / 2, 0]}
               material={front}
+              userData={{ surface: `builtin:${id}:front` }}
               castShadow
               receiveShadow
               onClick={(e) => stop(e, () => onSelect("front"))}
@@ -215,6 +232,7 @@ function BuiltInModel(props: {
               <mesh
                 position={[0, m.h - TOP / 2, 0.01]}
                 material={top}
+                userData={{ surface: `builtin:${id}:top` }}
                 castShadow
                 receiveShadow
                 onClick={(e) => stop(e, () => onSelect("top"))}
@@ -251,7 +269,7 @@ function Frame({ focus, mode }: { focus: THREE.Box3; mode: Mode }) {
 
 /** Lets the toolbar read and move the camera, in plan coordinates. */
 function CameraBridge({ linkRef }: { linkRef: RefObject<CameraLink | null> }) {
-  const { camera, get } = useThree();
+  const { camera, get, gl, scene } = useThree();
   useEffect(() => {
     const target = () =>
       orbit(get().controls)?.target ?? camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()));
@@ -275,11 +293,15 @@ function CameraBridge({ linkRef }: { linkRef: RefObject<CameraLink | null> }) {
           o.update();
         }
       },
+      capture: (long) => {
+        if (!(camera instanceof THREE.PerspectiveCamera)) throw new Error("renders need a perspective camera");
+        return capturePasses(gl, scene, camera, long);
+      },
     };
     return () => {
       linkRef.current = null;
     };
-  }, [camera, get, linkRef]);
+  }, [camera, get, gl, scene, linkRef]);
   return null;
 }
 
@@ -318,6 +340,11 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
   }, [projectId, variantId, day, JSON.stringify(site), north]);
   const sun = daylight && minute !== null ? (daylight.path.find((p) => p.minute === minute) ?? null) : null;
   const views = variants.find((v) => v.id === variantId)?.views ?? [];
+  // The lighting preset the view is at, for the render prompt: lamps only is "evening".
+  const preset =
+    minute === null
+      ? "evening"
+      : (PRESETS.find(([k]) => k !== "evening" && daylight?.presets[k] === minute)?.[0] ?? null);
 
   const room = isolate ? r?.rooms.find((x) => x.id === isolate) : undefined;
   const shownWalls = room ? new Set(room.wall_ids) : null;
@@ -397,6 +424,19 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
           ))}
         </select>
         <button onClick={saveView}>Save view</button>
+        <RenderPanel
+          projectId={projectId}
+          variantId={variantId}
+          view={view || null}
+          lighting={preset}
+          capture={async (long) => {
+            const l = link.current;
+            if (!l) throw new Error("the 3D view is not ready");
+            select(null); // no selection highlight in the beauty pass
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            return { camera: l.read(), passes: await l.capture(long) };
+          }}
+        />
         <span className="sep" />
         {PRESETS.map(([key, label]) => {
           const at = key === "evening" ? null : (daylight?.presets[key] ?? undefined);
@@ -452,6 +492,7 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
             <Fallback key={m.wall_id} fallback={null}>
               <Suspense fallback={null}>
                 <Wall
+                  wallId={m.wall_id}
                   url={wallGlbUrl(projectId, variantId, m.key)}
                   materials={{ a: mat(`wall:${m.wall_id}:a`, WALL_COLOUR), b: mat(`wall:${m.wall_id}:b`, WALL_COLOUR) }}
                   selected={wallSelected(m.wall_id)}
@@ -473,6 +514,7 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
               <Slab
                 room={x}
                 height={0}
+                surface={`floor:${x.id}`}
                 material={
                   selectedId === x.id && surface !== `ceiling:${x.id}` ? highlight : mat(`floor:${x.id}`, "#c4ab88")
                 }
@@ -482,6 +524,7 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
                 <Slab
                   room={x}
                   height={heightOf(r, x)}
+                  surface={`ceiling:${x.id}`}
                   material={surface === `ceiling:${x.id}` ? highlight : mat(`ceiling:${x.id}`, "#f6f4ef")}
                   onSelect={() => select({ kind: "room", id: x.id, surface: `ceiling:${x.id}` })}
                 />
@@ -493,6 +536,7 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
           .map(([id, b]) => (
             <BuiltInModel
               key={id}
+              id={id}
               b={b}
               front={mat(`builtin:${id}:front`, "#f2efe9")}
               top={mat(`builtin:${id}:top`, "#9a9a96")}

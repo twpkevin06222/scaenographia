@@ -25,6 +25,7 @@
 | nvdiffrast v0.4.0 @ 253ac4f (built in `envs/trellis2`) | TRELLIS.2's GLB export (`o_voxel.postprocess.to_glb` bakes textures by rasterizing UVs with it) | **⚠ NON-COMMERCIAL: NVIDIA Source Code License (1-Way Commercial)**: research or evaluation only, except by NVIDIA. Generated objects depend on it until the texture bake is replaced | No | https://github.com/NVlabs/nvdiffrast/blob/main/LICENSE.txt |
 | `xformers` 0.0.36 + `mslk` (cu130 index) (in `envs/trellis2`) | TRELLIS.2 sparse attention | BSD-3-Clause | Allowed | https://github.com/facebookresearch/xformers |
 | `cairosvg` 2.9.1 + `cairocffi` (PyPI, core; needs system libcairo) | space plan: SVG sheets -> PDF | LGPL-3.0-or-later (cairosvg), BSD-3-Clause (cairocffi), LGPL-2.1/MPL-1.1 (cairo); used unmodified as a dynamically imported library | Allowed | https://github.com/Kozea/CairoSVG |
+| `diffusers` 0.43.0 + `transformers` 5.27.0 + `accelerate` (PyPI, in `envs/render`) | render_concept stage: the diffusion pipelines | Apache-2.0 | Allowed | https://github.com/huggingface/diffusers |
 | `@sparkjsdev/spark` 2.4.0 (npm) | Photoreal view: renders the splat in three.js | MIT | Allowed | https://github.com/sparkjsdev/spark |
 
 ## Model weights
@@ -42,6 +43,10 @@
 | `facebook/dinov3-vitl16-pretrain-lvd1689m` (gated: accept its terms on Hugging Face) | TRELLIS.2's image encoder | DINOv3 License (Meta): commercial use allowed under its terms and Acceptable Use Policy | https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m |
 | `briaai/RMBG-2.0` (**not used, not downloaded**: TRELLIS.2's background remover is stubbed out; inputs are SAM cutouts) | — | **⚠ NON-COMMERCIAL: CC-BY-NC-4.0** | https://huggingface.co/briaai/RMBG-2.0 |
 | CubiCasa5k `model_best_val_loss_var.pkl` (the only published checkpoint; Google Drive, sha256 `dd20b4e1bf1d670f2125107b079df06958b1ccd36e49a464ab739aeb00b8e7a2`) | vectorize_floorplan stage | **⚠ NON-COMMERCIAL: CC-BY-NC-4.0** | https://drive.google.com/file/d/1gRB7ez1e4H7a9Y09lLqRuna0luZO5VRK |
+| `Qwen/Qwen-Image-Edit-2511` (not downloaded yet) | render_concept `qwen_edit`: multi-image edit of the 3D view (envs/render) | Apache-2.0 | https://huggingface.co/Qwen/Qwen-Image-Edit-2511 |
+| `Qwen/Qwen-Image` (not downloaded yet) | render_concept `qwen_controlnet`: base model | Apache-2.0 | https://huggingface.co/Qwen/Qwen-Image |
+| `InstantX/Qwen-Image-ControlNet-Union` (not downloaded yet) | render_concept `qwen_controlnet`: depth + canny control | Apache-2.0 | https://huggingface.co/InstantX/Qwen-Image-ControlNet-Union |
+| `black-forest-labs/FLUX.2-klein-4B` (not downloaded yet) | render_concept `flux2_klein4b`: fast previews. **Never the [klein] 9B or FLUX.2 [dev]: both non-commercial** | Apache-2.0 | https://huggingface.co/black-forest-labs/FLUX.2-klein-4B |
 
 ## 3D assets
 

@@ -21,6 +21,8 @@ from scaenographia.objects import segment as object_segment
 from scaenographia.reconstruction import spatiallm_layout, vggt_recon
 from scaenographia.reconstruction import splat as splatting
 from scaenographia.reconstruction.register import RegistrationRejected, register_scene
+from scaenographia.render import diffusion
+from scaenographia.render.passes import load_passes
 from scaenographia.scene.legacy import Scene
 from scaenographia.storage import find_input, project_dir
 from scaenographia.worker.models import models
@@ -411,3 +413,14 @@ def import_object(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
 def reorient_object(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     """Turn a local catalogue object by quarter turns (the front flip control)."""
     return objects.reorient(str(params["asset_id"]), int(params.get("turn", 2)))
+
+
+@stage("render_concept", heavy=True)
+def render_concept(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
+    """renders/<render_id>/ passes -> outputs/<n>.png and .json with a local diffusion backend
+    (see render/diffusion.py for the params). Never edits the scene."""
+    root = project_dir(project_id)
+    passes = load_passes(root, str(params["render_id"]))
+    report(0.05, "loading the diffusion model")
+    r = diffusion.resolve_for(project_id, passes.variant_id)
+    return diffusion.generate(root, r, params).model_dump(mode="json")

@@ -2,7 +2,7 @@
  * the editor draws parsed with zod first. */
 import createClient from "openapi-fetch";
 import { API, getJob, startJob, type JobStatus } from "../api";
-import type { paths } from "../types/api";
+import type { components, paths } from "../types/api";
 import type { ResolvedScene } from "../types/scene";
 import type { SavedView } from "../types/scene";
 import { z } from "zod";
@@ -261,3 +261,38 @@ export const loadDaylight = async (projectId: string, variantId: string, date?: 
       }),
     ),
   );
+
+export type RenderBackend = components["schemas"]["BackendInfo"];
+export type RenderCamera = { eye: number[]; target: number[]; fov_deg: number; width: number; height: number };
+
+export const listRenders = (projectId: string) =>
+  unwrap(client.GET("/projects/{project_id}/renders", { params: { path: { project_id: projectId } } }));
+
+export const renderBackends = () => unwrap(client.GET("/render/backends"));
+
+export const approveRender = (projectId: string, renderId: string, outputId: string, approved: boolean) =>
+  unwrap(
+    client.PUT("/projects/{project_id}/renders/{render_id}/outputs/{output_id}/approved", {
+      params: { path: { project_id: projectId, render_id: renderId, output_id: outputId } },
+      body: { approved },
+    }),
+  );
+
+/** Store the passes of one view (see capture.ts); returns the new render's id. */
+export async function uploadRender(
+  projectId: string,
+  meta: { variant_id: string; view: string | null; camera: RenderCamera; legend: Record<number, string> },
+  passes: { beauty: Blob; normals: Blob; ids: Blob; depth: Blob },
+): Promise<string> {
+  const form = new FormData();
+  form.append("meta", JSON.stringify(meta));
+  form.append("beauty", passes.beauty, "beauty.png");
+  form.append("normals", passes.normals, "normals.png");
+  form.append("ids", passes.ids, "ids.png");
+  form.append("depth", passes.depth, "depth.f32");
+  const res = await fetch(`${API}/projects/${projectId}/renders`, { method: "POST", body: form });
+  if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+  return ((await res.json()) as { id: string }).id;
+}
+export type RenderEntry = Awaited<ReturnType<typeof listRenders>>[number];
+export type RenderOutput = RenderEntry["outputs"][number];
