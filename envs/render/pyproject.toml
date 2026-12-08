@@ -1,0 +1,29 @@
+# Diffusion renders (render/backends), isolated from the main env: diffusers' Qwen-Image and
+# FLUX.2 pipelines need a transformers far newer than SpatialLM's pin (<=4.46.1) in the main
+# lock. The main env's render_concept stage runs run.py here as a subprocess (files in, PNG out).
+# Same torch and CUDA as the main env: torch 2.14.1+cu130, sm_120.
+[project]
+name = "render-env"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch==2.14.1",
+    "diffusers",
+    "transformers",
+    "accelerate",
+    "safetensors",
+    "huggingface-hub",
+    "pillow",
+    "numpy",
+]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }

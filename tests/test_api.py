@@ -499,3 +499,83 @@ def test_space_plan_exports(client, project, variant):
     assert client.get(f"{url}/space-plan/5.svg").status_code == 404
     too_small = client.get(f"{url}/space-plan.pdf", params={"paper": "A4", "scale": 50})
     assert too_small.status_code == 422 and "does not fit" in too_small.json()["detail"]
+
+
+def test_render_passes_upload_list_and_approve(client, project, variant, tmp_path):
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    def png(a):
+        buf = io.BytesIO()
+        Image.fromarray(a.astype(np.uint8)).save(buf, "PNG")
+        return buf.getvalue()
+
+    w, h = 1024, 576
+    ids = np.zeros((h, w, 3))
+    ids[:, :, 0] = 1
+    meta = {
+        "variant_id": variant,
+        "camera": {
+            "eye": [1, 1, 1.5],
+            "target": [3, 3, 1],
+            "fov_deg": 50,
+            "width": w,
+            "height": h,
+        },
+        "legend": {"1": "floor:living"},
+    }
+    files = {
+        "beauty": ("b.png", png(np.full((h, w, 3), 200))),
+        "normals": ("n.png", png(np.full((h, w, 3), 128))),
+        "ids": ("i.png", png(ids)),
+        "depth": ("d.f32", np.full((h, w), 3.0, "<f4").tobytes()),
+    }
+    url = f"/projects/{project}/renders"
+    r = client.post(url, data={"meta": json.dumps(meta)}, files=files)
+    assert r.status_code == 201, r.text
+    rid = r.json()["id"]
+    assert r.json()["room_id"] == "living" and r.json()["legend"][0]["role"] == "floor"
+    assert (
+        client.get(f"/projects/{project}/artifacts/renders/{rid}/depth.png").status_code
+        == 200
+    )
+    assert [e["id"] for e in client.get(url).json()] == [rid]
+
+    bad = dict(meta, camera=dict(meta["camera"], width=1000))
+    assert (
+        client.post(url, data={"meta": json.dumps(bad)}, files=files).status_code == 422
+    )
+    assert (
+        client.put(
+            f"{url}/{rid}/outputs/1/approved", json={"approved": True}
+        ).status_code
+        == 404
+    )
+    assert (
+        client.put(
+            f"{url}/..%2F/outputs/1/approved", json={"approved": True}
+        ).status_code
+        == 404
+    )
+
+    # An output, as the stage writes it, can be approved.
+    from datetime import UTC, datetime
+
+    from scaenographia.render.passes import RenderOutput
+
+    out = RenderOutput(
+        id="1", render_id=rid, variant_id=variant, room_id="living",
+        image=f"renders/{rid}/outputs/1.png", backend="flux2_klein4b", model="m", seed=1,
+        prompt="p", negative_prompt="n", strengths={}, lighting=None, extra_text="",
+        reference=None, style_lock=None, created=datetime.now(UTC),
+    )  # fmt: skip
+    (tmp_path / project / out.image).with_suffix(".json").write_text(
+        out.model_dump_json()
+    )
+    ok = client.put(f"{url}/{rid}/outputs/1/approved", json={"approved": True})
+    assert ok.status_code == 200 and ok.json()["approved"] is True
+    assert client.get(url).json()[0]["outputs"][0]["approved"] is True
+    names = {b["name"] for b in client.get("/render/backends").json()}
+    assert names == {"qwen_edit", "qwen_controlnet", "flux2_klein4b"}

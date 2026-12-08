@@ -770,6 +770,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/renders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Renders
+         * @description Every render's passes and generated images, oldest first.
+         */
+        get: operations["renders_projects__project_id__renders_get"];
+        put?: never;
+        /**
+         * Upload Render
+         * @description Control passes from the 3D view -> renders/<render_id>/ (see render/passes.py). Generate
+         *     images from them with the render_concept stage.
+         */
+        post: operations["upload_render_projects__project_id__renders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/renders/{render_id}/outputs/{output_id}/approved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Approve Render
+         * @description Mark an image approved: the room's first approved image is its style lock.
+         */
+        put: operations["approve_render_projects__project_id__renders__render_id__outputs__output_id__approved_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/render/backends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Render Backends */
+        get: operations["render_backends_render_backends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/artifacts/{path}": {
         parameters: {
             query?: never;
@@ -1018,6 +1080,24 @@ export interface components {
             /** Surfaces */
             surfaces: string[];
         };
+        /** Approval */
+        Approval: {
+            /** Approved */
+            approved: boolean;
+        };
+        /** BackendInfo */
+        BackendInfo: {
+            /** Name */
+            name: string;
+            /** Models */
+            models: string[];
+            /** Licence */
+            licence: string;
+            /** Defaults */
+            defaults: {
+                [key: string]: number | string;
+            };
+        };
         /** Body_upload_floorplan_projects__project_id__floorplan_post */
         Body_upload_floorplan_projects__project_id__floorplan_post: {
             /** File */
@@ -1032,6 +1112,25 @@ export interface components {
         Body_upload_reference_projects__project_id__references_post: {
             /** File */
             file: string;
+        };
+        /** Body_upload_render_projects__project_id__renders_post */
+        Body_upload_render_projects__project_id__renders_post: {
+            /**
+             * Meta
+             * @description RenderUpload as JSON.
+             */
+            meta: string;
+            /** Beauty */
+            beauty: string;
+            /** Normals */
+            normals: string;
+            /** Ids */
+            ids: string;
+            /**
+             * Depth
+             * @description Linear view depth, float32, row-major, top row first; 0 for background.
+             */
+            depth: string;
         };
         /** BuiltInModule */
         BuiltInModule: {
@@ -1323,6 +1422,24 @@ export interface components {
                 number,
                 number
             ] | null;
+        };
+        /** LegendEntry */
+        LegendEntry: {
+            /** Id */
+            id: number;
+            /**
+             * Key
+             * @description Surface key, e.g. floor:living, object:sofa:body.
+             */
+            key: string;
+            /** Room Id */
+            room_id: string | null;
+            /** Role */
+            role: ("floor" | "walls" | "ceiling" | "accent_wall" | "wet_wall" | "skirting" | "door_frame" | "builtin_front" | "builtin_top" | "hardware" | "sanitaryware" | "textile") | null;
+            /** Object Id */
+            object_id: string | null;
+            /** Category */
+            category: string | null;
         };
         /**
          * Light
@@ -1908,6 +2025,158 @@ export interface components {
             room_id: string;
             /** Label */
             label: string;
+        };
+        /**
+         * RenderCamera
+         * @description The 3D view's camera in plan metres, z up (as SavedView), and the passes' size.
+         */
+        RenderCamera: {
+            /** Eye */
+            eye: [
+                number,
+                number,
+                number
+            ];
+            /** Target */
+            target: [
+                number,
+                number,
+                number
+            ];
+            /**
+             * Fov Deg
+             * @description Vertical field of view.
+             */
+            fov_deg: number;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /**
+             * Near
+             * @description Depth of 0 in depth.png, metres (set here).
+             * @default 0
+             */
+            near: number;
+            /**
+             * Far
+             * @description Depth of 65535 in depth.png, metres (set here).
+             * @default 0
+             */
+            far: number;
+        };
+        /** RenderEntry */
+        RenderEntry: {
+            /** Id */
+            id: string;
+            /** Variant Id */
+            variant_id: string;
+            /**
+             * Room Id
+             * @description The room with the most pixels in view.
+             */
+            room_id: string | null;
+            /**
+             * View
+             * @description The saved view it was taken from, if any.
+             */
+            view: string | null;
+            camera: components["schemas"]["RenderCamera"];
+            /** Legend */
+            legend: components["schemas"]["LegendEntry"][];
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Outputs */
+            outputs: components["schemas"]["RenderOutput"][];
+        };
+        /**
+         * RenderOutput
+         * @description One generated image and everything needed to make it again.
+         */
+        RenderOutput: {
+            /** Id */
+            id: string;
+            /** Render Id */
+            render_id: string;
+            /** Variant Id */
+            variant_id: string;
+            /** Room Id */
+            room_id: string | null;
+            /**
+             * Image
+             * @description Path in the project, e.g. renders/<id>/outputs/1.png.
+             */
+            image: string;
+            /** Backend */
+            backend: string;
+            /** Model */
+            model: string;
+            /** Seed */
+            seed: number;
+            /** Prompt */
+            prompt: string;
+            /** Negative Prompt */
+            negative_prompt: string;
+            /** Strengths */
+            strengths: {
+                [key: string]: number | string;
+            };
+            /** Lighting */
+            lighting: string | null;
+            /** Extra Text */
+            extra_text: string;
+            /**
+             * Reference
+             * @description Reference image used, project path.
+             */
+            reference: string | null;
+            /**
+             * Style Lock
+             * @description The approved render reused, if locked.
+             */
+            style_lock: string | null;
+            /**
+             * Approved
+             * @default false
+             */
+            approved: boolean;
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Report */
+            report: {
+                [key: string]: number | string;
+            };
+        };
+        /** RenderPasses */
+        RenderPasses: {
+            /** Id */
+            id: string;
+            /** Variant Id */
+            variant_id: string;
+            /**
+             * Room Id
+             * @description The room with the most pixels in view.
+             */
+            room_id: string | null;
+            /**
+             * View
+             * @description The saved view it was taken from, if any.
+             */
+            view: string | null;
+            camera: components["schemas"]["RenderCamera"];
+            /** Legend */
+            legend: components["schemas"]["LegendEntry"][];
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
         };
         /** ResizeObject */
         "ResizeObject-Input": {
@@ -5288,6 +5557,129 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renders_projects__project_id__renders_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_render_projects__project_id__renders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_render_projects__project_id__renders_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderPasses"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_render_projects__project_id__renders__render_id__outputs__output_id__approved_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                render_id: string;
+                output_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Approval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderOutput"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    render_backends_render_backends_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackendInfo"][];
                 };
             };
         };

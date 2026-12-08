@@ -2644,6 +2644,188 @@
     }
    }
   },
+  "/projects/{project_id}/renders": {
+   "post": {
+    "summary": "Upload Render",
+    "description": "Control passes from the 3D view -> renders/<render_id>/ (see render/passes.py). Generate\nimages from them with the render_concept stage.",
+    "operationId": "upload_render_projects__project_id__renders_post",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_render_projects__project_id__renders_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RenderPasses"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "summary": "Renders",
+    "description": "Every render's passes and generated images, oldest first.",
+    "operationId": "renders_projects__project_id__renders_get",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/RenderEntry"
+         },
+         "title": "Response Renders Projects  Project Id  Renders Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/renders/{render_id}/outputs/{output_id}/approved": {
+   "put": {
+    "summary": "Approve Render",
+    "description": "Mark an image approved: the room's first approved image is its style lock.",
+    "operationId": "approve_render_projects__project_id__renders__render_id__outputs__output_id__approved_put",
+    "parameters": [
+     {
+      "name": "render_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Render Id"
+      }
+     },
+     {
+      "name": "output_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Output Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Approval"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RenderOutput"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/render/backends": {
+   "get": {
+    "summary": "Render Backends",
+    "operationId": "render_backends_render_backends_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/BackendInfo"
+         },
+         "type": "array",
+         "title": "Response Render Backends Render Backends Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/projects/{project_id}/artifacts/{path}": {
    "head": {
     "summary": "Get Artifact",
@@ -3218,6 +3400,60 @@
     "title": "ApplyStyle",
     "description": "Use a style for the whole house, one room, or the surfaces of a region. None as the\nstyle id removes it at that scope."
    },
+   "Approval": {
+    "properties": {
+     "approved": {
+      "type": "boolean",
+      "title": "Approved"
+     }
+    },
+    "type": "object",
+    "required": [
+     "approved"
+    ],
+    "title": "Approval"
+   },
+   "BackendInfo": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "models": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Models"
+     },
+     "licence": {
+      "type": "string",
+      "title": "Licence"
+     },
+     "defaults": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Defaults"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "models",
+     "licence",
+     "defaults"
+    ],
+    "title": "BackendInfo"
+   },
    "Body_upload_floorplan_projects__project_id__floorplan_post": {
     "properties": {
      "file": {
@@ -3259,6 +3495,45 @@
      "file"
     ],
     "title": "Body_upload_reference_projects__project_id__references_post"
+   },
+   "Body_upload_render_projects__project_id__renders_post": {
+    "properties": {
+     "meta": {
+      "type": "string",
+      "title": "Meta",
+      "description": "RenderUpload as JSON."
+     },
+     "beauty": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Beauty"
+     },
+     "normals": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Normals"
+     },
+     "ids": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Ids"
+     },
+     "depth": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Depth",
+      "description": "Linear view depth, float32, row-major, top row first; 0 for background."
+     }
+    },
+    "type": "object",
+    "required": [
+     "meta",
+     "beauty",
+     "normals",
+     "ids",
+     "depth"
+    ],
+    "title": "Body_upload_render_projects__project_id__renders_post"
    },
    "BuiltInModule": {
     "properties": {
@@ -4175,6 +4450,90 @@
      "at"
     ],
     "title": "Issue"
+   },
+   "LegendEntry": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "maximum": 65535.0,
+      "minimum": 1.0,
+      "title": "Id"
+     },
+     "key": {
+      "type": "string",
+      "title": "Key",
+      "description": "Surface key, e.g. floor:living, object:sofa:body."
+     },
+     "room_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Room Id"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "floor",
+         "walls",
+         "ceiling",
+         "accent_wall",
+         "wet_wall",
+         "skirting",
+         "door_frame",
+         "builtin_front",
+         "builtin_top",
+         "hardware",
+         "sanitaryware",
+         "textile"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "object_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Object Id"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "key",
+     "room_id",
+     "role",
+     "object_id",
+     "category"
+    ],
+    "title": "LegendEntry"
    },
    "Light-Input": {
     "properties": {
@@ -5728,6 +6087,374 @@
      "label"
     ],
     "title": "RenameRoom"
+   },
+   "RenderCamera": {
+    "properties": {
+     "eye": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Eye"
+     },
+     "target": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Target"
+     },
+     "fov_deg": {
+      "type": "number",
+      "exclusiveMaximum": 170.0,
+      "exclusiveMinimum": 1.0,
+      "title": "Fov Deg",
+      "description": "Vertical field of view."
+     },
+     "width": {
+      "type": "integer",
+      "title": "Width"
+     },
+     "height": {
+      "type": "integer",
+      "title": "Height"
+     },
+     "near": {
+      "type": "number",
+      "title": "Near",
+      "description": "Depth of 0 in depth.png, metres (set here).",
+      "default": 0.0
+     },
+     "far": {
+      "type": "number",
+      "title": "Far",
+      "description": "Depth of 65535 in depth.png, metres (set here).",
+      "default": 0.0
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "eye",
+     "target",
+     "fov_deg",
+     "width",
+     "height",
+     "near",
+     "far"
+    ],
+    "title": "RenderCamera",
+    "description": "The 3D view's camera in plan metres, z up (as SavedView), and the passes' size."
+   },
+   "RenderEntry": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "variant_id": {
+      "type": "string",
+      "title": "Variant Id"
+     },
+     "room_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Room Id",
+      "description": "The room with the most pixels in view."
+     },
+     "view": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "View",
+      "description": "The saved view it was taken from, if any."
+     },
+     "camera": {
+      "$ref": "#/components/schemas/RenderCamera"
+     },
+     "legend": {
+      "items": {
+       "$ref": "#/components/schemas/LegendEntry"
+      },
+      "type": "array",
+      "title": "Legend"
+     },
+     "created": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created"
+     },
+     "outputs": {
+      "items": {
+       "$ref": "#/components/schemas/RenderOutput"
+      },
+      "type": "array",
+      "title": "Outputs"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "variant_id",
+     "room_id",
+     "view",
+     "camera",
+     "legend",
+     "created",
+     "outputs"
+    ],
+    "title": "RenderEntry"
+   },
+   "RenderOutput": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "render_id": {
+      "type": "string",
+      "title": "Render Id"
+     },
+     "variant_id": {
+      "type": "string",
+      "title": "Variant Id"
+     },
+     "room_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Room Id"
+     },
+     "image": {
+      "type": "string",
+      "title": "Image",
+      "description": "Path in the project, e.g. renders/<id>/outputs/1.png."
+     },
+     "backend": {
+      "type": "string",
+      "title": "Backend"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "seed": {
+      "type": "integer",
+      "title": "Seed"
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt"
+     },
+     "negative_prompt": {
+      "type": "string",
+      "title": "Negative Prompt"
+     },
+     "strengths": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Strengths"
+     },
+     "lighting": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lighting"
+     },
+     "extra_text": {
+      "type": "string",
+      "title": "Extra Text"
+     },
+     "reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference",
+      "description": "Reference image used, project path."
+     },
+     "style_lock": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Style Lock",
+      "description": "The approved render reused, if locked."
+     },
+     "approved": {
+      "type": "boolean",
+      "title": "Approved",
+      "default": false
+     },
+     "created": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created"
+     },
+     "report": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Report"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "render_id",
+     "variant_id",
+     "room_id",
+     "image",
+     "backend",
+     "model",
+     "seed",
+     "prompt",
+     "negative_prompt",
+     "strengths",
+     "lighting",
+     "extra_text",
+     "reference",
+     "style_lock",
+     "approved",
+     "created",
+     "report"
+    ],
+    "title": "RenderOutput",
+    "description": "One generated image and everything needed to make it again."
+   },
+   "RenderPasses": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "variant_id": {
+      "type": "string",
+      "title": "Variant Id"
+     },
+     "room_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Room Id",
+      "description": "The room with the most pixels in view."
+     },
+     "view": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "View",
+      "description": "The saved view it was taken from, if any."
+     },
+     "camera": {
+      "$ref": "#/components/schemas/RenderCamera"
+     },
+     "legend": {
+      "items": {
+       "$ref": "#/components/schemas/LegendEntry"
+      },
+      "type": "array",
+      "title": "Legend"
+     },
+     "created": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "variant_id",
+     "room_id",
+     "view",
+     "camera",
+     "legend",
+     "created"
+    ],
+    "title": "RenderPasses"
    },
    "ResizeObject-Input": {
     "properties": {
