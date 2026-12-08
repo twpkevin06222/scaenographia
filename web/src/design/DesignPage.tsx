@@ -193,6 +193,11 @@ export function DesignPage({ projectId }: { projectId: string }) {
             Export DXF
           </a>
         )}
+        {variant && (
+          <a className="button" href={`${API}/projects/${projectId}/variants/${variant.id}/space-plan.pdf`} download>
+            Space plan PDF
+          </a>
+        )}
         <span className="sep" />
         <button onClick={() => void d.undo()} disabled={!variant || variant.ops.length === 0} title="Ctrl+Z">
           Undo

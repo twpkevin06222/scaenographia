@@ -37,6 +37,7 @@ from scaenographia.design.variants import (
 )
 from scaenographia.geometry import meshes
 from scaenographia.ichnographia.dxf import scene_to_dxf
+from scaenographia.ichnographia.space_plan import Paper, space_plan_svgs, to_pdf
 from scaenographia.objects.catalog import CatalogItem, load_catalog
 from scaenographia.objects.normalize import MODEL_EXTS
 from scaenographia.placement.client import LLMError, plan_edits
@@ -706,6 +707,55 @@ def export_dxf(root: ProjectDir, variant_id: str) -> FileResponse:
     out.parent.mkdir(exist_ok=True)
     scene_to_dxf(_resolve(root, v), out, as_built(base, v.ops))
     return FileResponse(out, media_type="image/vnd.dxf", filename=f"{v.name}.dxf")
+
+
+def _space_plan(
+    root: Path, variant_id: str, paper: Paper, scale: int | None
+) -> list[str]:
+    v = _variant(root, variant_id)
+    project = json.loads((root / "project.json").read_text())["name"]
+    try:
+        return space_plan_svgs(
+            _resolve(root, v),
+            project,
+            v.name,
+            paper=paper,
+            scale=scale,
+            revision=str(len(v.ops)),
+        )
+    except ValueError as e:  # the plan does not fit the paper at that scale
+        raise HTTPException(422, str(e)) from None
+
+
+@app.get("/projects/{project_id}/variants/{variant_id}/space-plan.pdf")
+def export_space_plan_pdf(
+    root: ProjectDir, variant_id: str, paper: Paper = "A3", scale: int | None = None
+) -> FileResponse:
+    """The variant's space plan: furniture, finishes and lighting plans, room schedule and
+    any warnings, one sheet per page. scale: 50 or 100; omitted, 1:50 if the plan fits.
+    Kept in exports/."""
+    v = _variant(root, variant_id)
+    out = root / "exports" / f"{v.id}-space-plan.pdf"
+    out.parent.mkdir(exist_ok=True)
+    out.write_bytes(to_pdf(_space_plan(root, variant_id, paper, scale)))
+    return FileResponse(
+        out, media_type="application/pdf", filename=f"{v.name} space plan.pdf"
+    )
+
+
+@app.get("/projects/{project_id}/variants/{variant_id}/space-plan/{sheet}.svg")
+def export_space_plan_svg(
+    root: ProjectDir,
+    variant_id: str,
+    sheet: int,
+    paper: Paper = "A3",
+    scale: int | None = None,
+) -> Response:
+    """One sheet of the space plan as SVG, numbered from 1 as in its title block."""
+    svgs = _space_plan(root, variant_id, paper, scale)
+    if not 1 <= sheet <= len(svgs):
+        raise HTTPException(404, f"sheet {sheet} not in 1..{len(svgs)}")
+    return Response(svgs[sheet - 1], media_type="image/svg+xml")
 
 
 @app.get("/projects/{project_id}/artifacts/{path:path}")

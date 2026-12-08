@@ -487,3 +487,15 @@ def test_daylight_follows_the_site_and_north(client, project, variant):
         json=[{"op": "set_site", "site": {**site, "timezone": "Mars/Base"}}],
     )
     assert bad.status_code == 422
+
+
+def test_space_plan_exports(client, project, variant):
+    url = f"/projects/{project}/variants/{variant}"
+    pdf = client.get(f"{url}/space-plan.pdf")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    assert pdf.headers["content-type"] == "application/pdf"
+    svg = client.get(f"{url}/space-plan/4.svg", params={"paper": "A4"})
+    assert svg.status_code == 200 and "Room schedule" in svg.text
+    assert client.get(f"{url}/space-plan/5.svg").status_code == 404
+    too_small = client.get(f"{url}/space-plan.pdf", params={"paper": "A4", "scale": 50})
+    assert too_small.status_code == 422 and "does not fit" in too_small.json()["detail"]
