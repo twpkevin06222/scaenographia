@@ -845,3 +845,4 @@
 .design .calibration-panel h4 {
   margin: 0.4rem 0 0;
 }
+.design .tidied li { cursor: pointer; }

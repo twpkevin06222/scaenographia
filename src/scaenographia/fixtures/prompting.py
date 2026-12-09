@@ -18,7 +18,12 @@ from scaenographia.prompting.resolvers import Candidate, ResolveError
 from scaenographia.prompting.tools import FurnishZone, GenerateBuiltIn
 from scaenographia.scene.models import BuiltInRun
 from scaenographia.scene.resolved import DerivedRoom, ResolvedScene
-from scaenographia.styling.light_prompting import _nearest_wall, _rooms, _wall_side
+from scaenographia.styling.light_prompting import (
+    _nearest_wall,
+    _rooms,
+    _wall_side,
+    not_in_room,
+)
 
 DOORS = ("door", "sliding", "pocket", "archway")
 END_GAP = 0.01  # a run stops this short of a corner or a door frame
@@ -29,7 +34,7 @@ def _room(r: ResolvedScene, g: BaseGeometry) -> DerivedRoom:
     best = max(((poly.intersection(g.buffer(0.05)).area, room.id, room) for room, poly in _rooms(r)),
                default=None, key=lambda t: (t[0], t[1]))  # fmt: skip
     if best is None or best[0] <= 0:
-        raise ResolveError("the region is not in a labelled room: label the room first")
+        raise not_in_room(r, g)
     return best[2]
 
 

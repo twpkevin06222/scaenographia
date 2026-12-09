@@ -62,11 +62,25 @@ def _rooms(r: ResolvedScene) -> list[tuple[DerivedRoom, Polygon]]:
     ]
 
 
+def not_in_room(r: ResolvedScene, g: BaseGeometry) -> ResolveError:
+    """Why g is in no labelled room: an unlabelled space, or a room whose walls do not close."""
+    if any(
+        x.auto and x.polygon and from_shape(x.polygon).intersects(g) for x in r.rooms
+    ):
+        return ResolveError(
+            "that space has no room label: add a Room label there first"
+        )
+    return ResolveError(
+        "that is not inside a room closed by walls: use Tidy walls under Warnings, "
+        "or join the walls, then try again"
+    )
+
+
 def _room_of(r: ResolvedScene, x: float, y: float) -> DerivedRoom:
     for room, poly in _rooms(r):
         if poly.contains(Point(x, y)):
             return room
-    raise ResolveError("that is not inside a labelled room: label the room first")
+    raise not_in_room(r, Point(x, y))
 
 
 def _area(r: ResolvedScene, region: Region) -> BaseGeometry:
@@ -76,7 +90,7 @@ def _area(r: ResolvedScene, region: Region) -> BaseGeometry:
         return g
     touched = [poly for _, poly in _rooms(r) if poly.intersects(g.buffer(0.05))]
     if not touched:
-        raise ResolveError("the region is not in a labelled room")
+        raise not_in_room(r, g)
     return unary_union(touched)
 
 
@@ -91,7 +105,7 @@ def light_grid(args: LightGrid, r: ResolvedScene, region: Region) -> list[Candid
     inside = [(room, poly.buffer(-WALL_CLEARANCE)) for room, poly in _rooms(r)]
     base = unary_union([area.intersection(poly) for _, poly in _rooms(r)])
     if base.is_empty or base.area < 1e-6:
-        raise ResolveError("the region is not in a labelled room")
+        raise not_in_room(r, area)
     ops: list[Op] = []
     for x, y in grid_points(base, args.spacing_m):  # type: ignore[arg-type]
         room = next((room for room, ok in inside if ok.contains(Point(x, y))), None)

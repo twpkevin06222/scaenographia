@@ -208,6 +208,33 @@ class RemoveWall(Model):
         s.openings = [o for o in s.openings if o.wall_id != self.wall_id]
 
 
+class TidyWalls(Model):
+    """A drafted plan's clean-up as one undoable step: walls given here replace the walls with
+    their ids (openings keep their place in the plan), walls in removed go. Removed walls must
+    carry no openings."""
+
+    op: Literal["tidy_walls"] = "tidy_walls"
+    walls: list[Wall]
+    removed: list[str] = Field(default_factory=list[str])
+
+    def apply(self, s: Scene) -> None:
+        for w in self.walls:
+            old = _get(s.walls, w.id, "wall")
+            s.walls[s.walls.index(old)] = w.model_copy(deep=True)
+            shift = project(old.a, w.a, w.b)[
+                0
+            ]  # offsets count from a, which may have moved
+            for o in s.openings:
+                if o.wall_id == w.id:
+                    o.offset = round(o.offset + shift, 9)
+        for i in self.removed:
+            s.walls.remove(_get(s.walls, i, "wall"))
+            if any(o.wall_id == i for o in s.openings):
+                raise OpError(f"wall {i} has openings: it cannot be removed by tidying")
+        for o in s.openings:
+            _check_fit(s, o)
+
+
 class SetWallKind(Model):
     op: Literal["set_wall_kind"] = "set_wall_kind"
     wall_id: str
@@ -611,6 +638,7 @@ Op = Annotated[
     | AddWall
     | MoveWall
     | RemoveWall
+    | TidyWalls
     | SetWallKind
     | SetWallHeight
     | AddOpening
