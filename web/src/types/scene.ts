@@ -642,6 +642,7 @@ export interface Variant {
     | MoveWall
     | RemoveWall
     | SetWallKind
+    | SetWallHeight
     | AddOpening
     | UpdateOpening
     | RemoveOpening
@@ -750,6 +751,14 @@ export interface SetWallKind {
   op: "set_wall_kind";
   wall_id: string;
   kind: "exterior" | "structural" | "partition" | "half_wall" | "glass";
+}
+/**
+ * Floor-to-ceiling height of a wall, e.g. an as-built ceiling height measured on site.
+ */
+export interface SetWallHeight {
+  op: "set_wall_height";
+  wall_id: string;
+  height: number;
 }
 export interface AddOpening {
   op: "add_opening";

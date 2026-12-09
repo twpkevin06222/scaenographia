@@ -758,3 +758,72 @@
   content: "~ ";
   color: #b07000;
 }
+
+/* Plan calibration */
+.design .calibration .survey-wall {
+  stroke: #e8892c;
+  stroke-dasharray: 0.12 0.08;
+  opacity: 0.85;
+}
+.design .calibration .difference {
+  stroke: #d0342c;
+  fill: none;
+  opacity: 0.55;
+}
+.design .calibration .difference.selected {
+  opacity: 1;
+}
+.design .calibration polygon.difference.selected {
+  fill: rgba(208, 52, 44, 0.12);
+}
+.design .calibration .camera-path {
+  stroke: #2a7ab8;
+  fill: none;
+}
+.design .calibration .camera-path-hit {
+  stroke: transparent;
+  fill: none;
+  cursor: pointer;
+}
+.design .calibration .camera-at {
+  fill: #2a7ab8;
+}
+.design .calibration .pair circle {
+  fill: #e8892c;
+}
+.design .calibration .pair line {
+  stroke: #e8892c;
+}
+.design .calibration .pair rect {
+  fill: #2a7ab8;
+}
+.design .calibration .pick-catcher {
+  fill: transparent;
+  cursor: crosshair;
+}
+.design .differences {
+  list-style: none;
+  padding: 0;
+  margin: 0.25rem 0;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+.design .differences li {
+  padding: 0.2rem 0.25rem;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.design .differences li.selected {
+  background: rgba(208, 52, 44, 0.12);
+}
+.design .differences li.low {
+  opacity: 0.6;
+}
+.design .video-frame img {
+  width: 100%;
+  border-radius: 3px;
+}
+.design .video-frame figcaption {
+  font-size: 0.8em;
+  opacity: 0.7;
+}

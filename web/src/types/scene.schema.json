@@ -2166,6 +2166,31 @@
       "title": "SetSurfaceRole",
       "type": "object"
     },
+    "SetWallHeight": {
+      "additionalProperties": false,
+      "description": "Floor-to-ceiling height of a wall, e.g. an as-built ceiling height measured on site.",
+      "properties": {
+        "op": {
+          "const": "set_wall_height",
+          "default": "set_wall_height",
+          "type": "string"
+        },
+        "wall_id": {
+          "type": "string"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "op",
+        "wall_id",
+        "height"
+      ],
+      "title": "SetWallHeight",
+      "type": "object"
+    },
     "SetWallKind": {
       "additionalProperties": false,
       "properties": {
@@ -2987,6 +3012,7 @@
                 "set_site": "#/$defs/SetSite",
                 "set_style": "#/$defs/SetStyle",
                 "set_surface_role": "#/$defs/SetSurfaceRole",
+                "set_wall_height": "#/$defs/SetWallHeight",
                 "set_wall_kind": "#/$defs/SetWallKind",
                 "swap_object_design": "#/$defs/SwapObjectDesign",
                 "update_annotation": "#/$defs/UpdateAnnotation",
@@ -3023,6 +3049,9 @@
               },
               {
                 "$ref": "#/$defs/SetWallKind"
+              },
+              {
+                "$ref": "#/$defs/SetWallHeight"
               },
               {
                 "$ref": "#/$defs/AddOpening"

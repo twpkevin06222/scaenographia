@@ -13,12 +13,18 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from scaenographia import scene_store
+from scaenographia import scene_store, variant_store
 from scaenographia.ichnographia import segmenter
 from scaenographia.objects import pipeline as objects
 from scaenographia.objects import retrieval as object_retrieval
 from scaenographia.objects import segment as object_segment
-from scaenographia.reconstruction import mast3r_slam, spatiallm_layout, vggt_recon
+from scaenographia.reconstruction import calibrate as calibration
+from scaenographia.reconstruction import (
+    mast3r_slam,
+    roomplan,
+    spatiallm_layout,
+    vggt_recon,
+)
 from scaenographia.reconstruction import splat as splatting
 from scaenographia.reconstruction.register import RegistrationRejected, register_scene
 from scaenographia.render import diffusion
@@ -400,6 +406,95 @@ def register(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
         if k not in ("video_walls", "video_openings", "cameras")
     }
     return metrics | {"objects": sum(o.source == "video" for o in scene.objects)}
+
+
+@stage("calibrate")
+def calibrate(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
+    """Check the design base's dimensions against a survey of the built house: register it,
+    measure walls, ceilings and openings, and write calibration/calibration.json for the review
+    panel (plus the registered cloud, calibration/points_plan.ply). Nothing is changed until the
+    user accepts differences (POST .../calibration/accept).
+    Params: source "video" (layout/layout.json, layout/points_z_up.ply, recon/poses.json) or
+    "roomplan" (inputs/roomplan.usdz); base_version (default the latest); front_door (bool: the
+    walkthrough starts at the front door); pairs [[[x, y], [x, y]], ...] (2-3 points picked on
+    the previous calibration's survey overlay -> where they belong on the plan)."""
+    root = project_dir(project_id)
+    versions = variant_store.base_versions(project_id)
+    if not versions:
+        raise FileNotFoundError("no design base: start one in the design editor first")
+    version = int(params.get("base_version", versions[-1]))
+    base = variant_store.load_base(project_id, version)
+    source = str(params.get("source", "video"))
+    cloud, rgb, cameras, start = None, None, [], None
+    if source == "roomplan":
+        usdz = find_input(project_id, "roomplan")
+        if usdz is None:
+            raise FileNotFoundError(
+                "no inputs/roomplan.usdz: upload a RoomPlan scan first"
+            )
+        survey = roomplan.load_roomplan(usdz)
+    elif source == "video":
+        layout_path = root / "layout" / "layout.json"
+        if not layout_path.exists():
+            raise FileNotFoundError(
+                f"no layout/layout.json for project {project_id}: run layout first"
+            )
+        survey = json.loads(layout_path.read_text())
+        if (ply := root / "layout" / "points_z_up.ply").exists():
+            cloud, rgb = spatiallm_layout.read_ply(ply)
+        poses_path, index_path = (
+            root / "recon" / "poses.json",
+            root / "frames" / "index.json",
+        )
+        if poses_path.exists() and index_path.exists():
+            poses = json.loads(poses_path.read_text())
+            times = {
+                f["file"]: f["t"] for f in json.loads(index_path.read_text())["frames"]
+            }
+            centres, _ = spatiallm_layout.camera_centres_and_up(poses)
+            xyz = (
+                np.c_[centres, np.ones(len(centres))]
+                @ np.array(survey["recon_to_layout"]).T
+            )
+            names = [i["name"] for i in poses["images"]]
+            cameras = [
+                (float(x), float(y), times.get(n, 0.0), n)
+                for (x, y, *_), n in zip(xyz, names, strict=True)
+            ]
+            cameras.sort(key=lambda c: c[2])
+        if params.get("front_door"):
+            if not cameras:
+                raise ValueError(
+                    "the front-door hint needs the camera path (recon/poses.json)"
+                )
+            start = np.array(cameras[0][:2])
+    else:
+        raise ValueError(f"unknown source {source!r}: video or roomplan")
+    pairs = None
+    if params.get("pairs"):
+        prev = calibration.load(project_id)
+        fit = prev.fit
+        prev_params = (fit.scale, np.radians(fit.yaw_deg), np.array(fit.translation))
+        picked = np.array(params["pairs"], float).reshape(-1, 2, 2)
+        pairs = calibration.to_survey(prev_params, picked[:, 0]), picked[:, 1]
+    cal, plan_cloud = calibration.calibrate(
+        base, version, survey, source, cloud, cameras, start, pairs
+    )  # type: ignore[arg-type]
+    if plan_cloud is not None:
+        keep = np.random.default_rng(0).permutation(len(plan_cloud))[:500_000]
+        out = root / calibration.CLOUD
+        out.parent.mkdir(exist_ok=True)
+        colours = (
+            rgb[keep] if rgb is not None else np.full((len(keep), 3), 160, np.uint8)
+        )
+        vggt_recon.write_ply(out, plan_cloud[keep], colours)
+        cal.cloud = calibration.CLOUD
+    calibration.save(project_id, cal)
+    return {
+        "reliable": cal.fit.reliable, "reason": cal.fit.reason, "inlier_ratio": cal.fit.inlier_ratio,
+        "measurements": len(cal.measurements), "differences": sum(m.differs for m in cal.measurements),
+        "calibration": calibration.FILE,
+    }  # fmt: skip
 
 
 # Reference image -> object (objects/pipeline.py) ------------------------------------------

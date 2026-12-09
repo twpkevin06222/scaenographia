@@ -306,3 +306,32 @@ export async function uploadRender(
 }
 export type RenderEntry = Awaited<ReturnType<typeof listRenders>>[number];
 export type RenderOutput = RenderEntry["outputs"][number];
+
+/** The last calibrate run, or null if there has been none. */
+export async function getCalibration(projectId: string) {
+  const { data, response } = await client.GET("/projects/{project_id}/calibration", {
+    params: { path: { project_id: projectId } },
+  });
+  if (response.status === 404) return null;
+  if (!data) throw new Error(`${response.status}: calibration not loaded`);
+  return data;
+}
+export type Calibration = NonNullable<Awaited<ReturnType<typeof getCalibration>>>;
+export type Measurement = Calibration["measurements"][number];
+export type CameraPoint = Calibration["cameras"][number];
+
+/** Accept measurements: a new as-built base, with the variants rebased onto it. */
+export const acceptCalibration = (projectId: string, ids: string[]) =>
+  unwrap(
+    client.POST("/projects/{project_id}/calibration/accept", {
+      params: { path: { project_id: projectId } },
+      body: { ids },
+    }),
+  );
+
+export async function uploadRoomplan(projectId: string, file: File): Promise<void> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(`${API}/projects/${projectId}/roomplan`, { method: "POST", body: form });
+  if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+}

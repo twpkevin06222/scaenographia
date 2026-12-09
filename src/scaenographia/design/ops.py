@@ -217,6 +217,27 @@ class SetWallKind(Model):
         _get(s.walls, self.wall_id, "wall").kind = self.kind
 
 
+class SetWallHeight(Model):
+    """Floor-to-ceiling height of a wall, e.g. an as-built ceiling height measured on site."""
+
+    op: Literal["set_wall_height"] = "set_wall_height"
+    wall_id: str
+    height: Annotated[float, Field(gt=0)]
+
+    def apply(self, s: Scene) -> None:
+        w = _get(s.walls, self.wall_id, "wall")
+        too_tall = [
+            o.id
+            for o in s.openings
+            if o.wall_id == w.id and o.sill + o.height > self.height
+        ]
+        if too_tall:
+            raise OpError(
+                f"wall {w.id} at {self.height:.2f} m would cut openings {too_tall}"
+            )
+        w.height = self.height
+
+
 class AddOpening(Model):
     op: Literal["add_opening"] = "add_opening"
     opening: Opening
@@ -581,6 +602,7 @@ Op = Annotated[
     | MoveWall
     | RemoveWall
     | SetWallKind
+    | SetWallHeight
     | AddOpening
     | UpdateOpening
     | RemoveOpening

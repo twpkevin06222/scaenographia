@@ -20,6 +20,7 @@ import {
 } from "./plan";
 import type { Op, Region } from "./schema";
 import { BuiltInSymbols } from "./BuiltInsLayer";
+import { CalibrationLayer } from "./CalibrationLayer";
 import { LightLegend, LightSymbols } from "./LightsLayer";
 import { useDesign } from "./store";
 
@@ -571,6 +572,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
           );
         })}
 
+        <CalibrationLayer px={px} view={view} toPlan={planPoint} />
         {regionShape(proposal?.plan.region ?? region, px)}
         {drag?.kind === "region" && regionShape({ kind: drag.shape, points: drag.pts }, px, true)}
         {tool === "line" && linePts.length > 0 && cursor && (

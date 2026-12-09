@@ -14,6 +14,7 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
+import numpy as np
 from fastapi import (
     Body,
     Depends,
@@ -55,6 +56,8 @@ from scaenographia.placement.client import LLMError, plan_edits
 from scaenographia.placement.solver import PlacementError, apply_calls
 from scaenographia.prompting.region import SpatialPrompt
 from scaenographia.prompting.resolvers import RegionPlan, plan_prompt
+from scaenographia.reconstruction import calibrate as calibration
+from scaenographia.reconstruction.spatiallm_layout import read_ply
 from scaenographia.render.backends import BACKENDS
 from scaenographia.render.passes import (
     PassError,
@@ -81,6 +84,9 @@ from scaenographia.worker.tasks import run_stage
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
 VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi"}
 CHUNK = 8 * 2**20
+REFERENCE_POINTS = (
+    300_000  # in the glTF: enough to check walls against, small enough to open
+)
 JOB_TIMEOUT = 12 * 3600  # long videos through reconstruction can take hours
 KEEP_JOBS = (
     7 * 24 * 3600
@@ -732,14 +738,27 @@ def export_dxf(root: ProjectDir, variant_id: str) -> FileResponse:
 
 
 @app.get("/projects/{project_id}/variants/{variant_id}/export.glb")
-def export_glb(root: ProjectDir, variant_id: str) -> FileResponse:
+def export_glb(
+    root: ProjectDir, variant_id: str, reference_cloud: bool = False
+) -> FileResponse:
     """The variant as one binary glTF for Blender and Unity: House > Room > {Walls, Floor,
     Ceiling, Objects, Lights}, PBR materials, a lightmap UV set, lights and the saved views as
-    cameras (docs/unity.md, export/blender_setup.py). Kept in exports/."""
+    cameras (docs/unity.md, export/blender_setup.py). reference_cloud adds the calibration's
+    registered point cloud (plan coordinates) as Reference > reference.points. Kept in exports/."""
     v = _variant(root, variant_id)
-    out = root / "exports" / f"{v.id}.glb"
+    cloud = None
+    if reference_cloud:
+        ply = root / calibration.CLOUD
+        if not ply.is_file():
+            raise HTTPException(
+                404, "no registered point cloud: run calibrate on the video first"
+            )
+        xyz, rgb = read_ply(ply)
+        keep = np.random.default_rng(0).permutation(len(xyz))[:REFERENCE_POINTS]
+        cloud = xyz[keep], rgb[keep]
+    out = root / "exports" / f"{v.id}{'-reference' if cloud else ''}.glb"
     out.parent.mkdir(exist_ok=True)
-    out.write_bytes(to_glb(_resolve(root, v), v.views))
+    out.write_bytes(to_glb(_resolve(root, v), v.views, cloud))
     return FileResponse(out, media_type="model/gltf-binary", filename=f"{v.name}.glb")
 
 
@@ -893,6 +912,43 @@ def render_backends() -> list[BackendInfo]:
         BackendInfo(name=n, models=list(m), licence=lic, defaults=d)
         for n, (m, lic, d) in BACKENDS.items()
     ]
+
+
+@app.post("/projects/{project_id}/roomplan", status_code=201)
+def upload_roomplan(root: ProjectDir, file: UploadFile) -> dict[str, Any]:
+    """An Apple RoomPlan scan (USDZ), for the calibrate stage with source "roomplan"."""
+    dest = _replace_input(
+        root, "roomplan", file.filename, {".usdz", ".usd", ".usdc", ".usda"}
+    )
+    with dest.open("wb") as out:
+        shutil.copyfileobj(file.file, out, CHUNK)
+    return {"path": str(dest.relative_to(root)), "bytes": dest.stat().st_size}
+
+
+@app.get("/projects/{project_id}/calibration")
+def get_calibration(root: ProjectDir) -> calibration.Calibration:
+    """The last calibrate run: the fit, the measurements and the camera path on the plan."""
+    try:
+        return calibration.load(root.name)
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e)) from None
+
+
+class AcceptBody(BaseModel):
+    ids: list[str] = Field(min_length=1, description="Measurement ids to accept.")
+
+
+@app.post("/projects/{project_id}/calibration/accept", status_code=201)
+def accept_calibration(root: ProjectDir, body: AcceptBody) -> calibration.Accepted:
+    """Apply the chosen measurements as a new as-built base and rebase the variants onto it."""
+    try:
+        return calibration.accept(root.name, body.ids)
+    except calibration.StaleCalibration as e:
+        raise HTTPException(409, str(e)) from None
+    except (OpError, ValueError) as e:
+        raise HTTPException(422, str(e)) from None
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e)) from None
 
 
 @app.get("/projects/{project_id}/artifacts/{path:path}")

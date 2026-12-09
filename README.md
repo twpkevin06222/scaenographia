@@ -222,13 +222,22 @@ Phases 1 to 3 run end to end:
 - phase 3: styles from photos → lights (with a daylight path) → zone furnishing → space-plan
   PDF/SVG → diffusion renders → glTF → compare, comments and the review bundle
 
-Not built yet: phase 4 calibration on the new design model.
 
 The video stages (`extract_frames`, `reconstruct` (VGGT or MASt3R-SLAM), `layout` (SpatialLM),
 `register`, `splat` (gsplat)) run on local models. They have been tested on one real walkthrough of an
 empty house. `reconstruct` uses VGGT for clips that fit one 200-frame chunk. MASt3R-SLAM is for longer
 walkthroughs and needs a continuous stream: run `extract_frames` with `fps: 10, min_sharpness_ratio: 0`.
 SLAM loses track on long looks at a blank wall and only recovers on a revisit.
+
+Plan calibration (design editor, "Check against the built house"): the `calibrate` stage registers
+the video's SpatialLM layout, or an Apple RoomPlan USDZ scan, to the latest design base and measures
+wall lengths, ceiling heights, opening positions, widths, sill and head heights, each with a
+confidence. Differences of 3 cm or more are listed and highlighted on the plan; nothing changes
+until you tick some and accept them. Accepting writes a new base (its corrections are recorded in
+`bases/<n>.corrections.json`) and rebases the variants. A variant whose ops no longer apply stays on
+the old base and is reported. If the fit is unreliable or ambiguous, use the front-door hint or
+pick 2–3 matching points. The camera path can be shown on the plan; click it to see the nearest frame.
+The glTF export can include the registered point cloud (`?reference_cloud=true`).
 
 Tests: `just test` (pytest and vitest), `just lint`.
 

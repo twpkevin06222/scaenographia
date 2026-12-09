@@ -108,6 +108,15 @@ def set_views(project_id: str, variant_id: str, views: Sequence[SavedView]) -> V
     return v
 
 
+def rebase(project_id: str, variant_id: str, base_version: int) -> Variant:
+    """Point the variant at another base; its ops are unchanged (the caller checks they replay)."""
+    load_base(project_id, base_version)  # must exist
+    v = get(project_id, variant_id)
+    v.base_version = base_version
+    save_variant(v, _path(project_id, variant_id))
+    return v
+
+
 def delete(project_id: str, variant_id: str) -> None:
     get(project_id, variant_id)
     _path(project_id, variant_id).unlink()

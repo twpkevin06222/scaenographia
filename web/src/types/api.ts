@@ -739,7 +739,8 @@ export interface paths {
          * Export Glb
          * @description The variant as one binary glTF for Blender and Unity: House > Room > {Walls, Floor,
          *     Ceiling, Objects, Lights}, PBR materials, a lightmap UV set, lights and the saved views as
-         *     cameras (docs/unity.md, export/blender_setup.py). Kept in exports/.
+         *     cameras (docs/unity.md, export/blender_setup.py). reference_cloud adds the calibration's
+         *     registered point cloud (plan coordinates) as Reference > reference.points. Kept in exports/.
          */
         get: operations["export_glb_projects__project_id__variants__variant_id__export_glb_get"];
         put?: never;
@@ -876,6 +877,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/roomplan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Roomplan
+         * @description An Apple RoomPlan scan (USDZ), for the calibrate stage with source "roomplan".
+         */
+        post: operations["upload_roomplan_projects__project_id__roomplan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/calibration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calibration
+         * @description The last calibrate run: the fit, the measurements and the camera path on the plan.
+         */
+        get: operations["get_calibration_projects__project_id__calibration_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/calibration/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Calibration
+         * @description Apply the chosen measurements as a new as-built base and rebase the variants onto it.
+         */
+        post: operations["accept_calibration_projects__project_id__calibration_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/artifacts/{path}": {
         parameters: {
             query?: never;
@@ -898,6 +959,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptBody */
+        AcceptBody: {
+            /**
+             * Ids
+             * @description Measurement ids to accept.
+             */
+            ids: string[];
+        };
+        /** Accepted */
+        Accepted: {
+            /**
+             * Version
+             * @description The new base version.
+             */
+            version: number;
+            /** Ops */
+            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["SetWallHeight-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddBuiltIn-Output"] | components["schemas"]["UpdateBuiltIn-Output"] | components["schemas"]["RemoveBuiltIn-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
+            /**
+             * Rebased
+             * @description Variants moved onto the new base.
+             */
+            rebased: string[];
+            /**
+             * Kept
+             * @description Variants whose ops no longer apply: left on the old base for review.
+             */
+            kept: components["schemas"]["KeptVariant"][];
+        };
         /** AddAnnotation */
         "AddAnnotation-Input": {
             /**
@@ -1188,6 +1277,11 @@ export interface components {
              */
             depth: string;
         };
+        /** Body_upload_roomplan_projects__project_id__roomplan_post */
+        Body_upload_roomplan_projects__project_id__roomplan_post: {
+            /** File */
+            file: string;
+        };
         /** BuiltInModule */
         BuiltInModule: {
             /**
@@ -1272,6 +1366,40 @@ export interface components {
              */
             upper: boolean;
         };
+        /** Calibration */
+        Calibration: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "video" | "roomplan";
+            /** Base Version */
+            base_version: number;
+            fit: components["schemas"]["Fit"];
+            /**
+             * Survey Walls
+             * @description The survey's walls on the plan, under this fit.
+             */
+            survey_walls: [
+                [
+                    number,
+                    number
+                ],
+                [
+                    number,
+                    number
+                ]
+            ][];
+            /** Measurements */
+            measurements: components["schemas"]["Measurement"][];
+            /** Cameras */
+            cameras: components["schemas"]["CameraPoint"][];
+            /**
+             * Cloud
+             * @description Registered point cloud in plan coordinates (PLY).
+             */
+            cloud: string | null;
+        };
         /** CallPlan */
         CallPlan: {
             /** Tool */
@@ -1285,12 +1413,23 @@ export interface components {
             /** Error */
             error: string | null;
         };
+        /** CameraPoint */
+        CameraPoint: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** T */
+            t: number;
+            /** File */
+            file: string;
+        };
         /** Candidate */
         Candidate: {
             /** Label */
             label: string;
             /** Ops */
-            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddBuiltIn-Output"] | components["schemas"]["UpdateBuiltIn-Output"] | components["schemas"]["RemoveBuiltIn-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
+            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["SetWallHeight-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddBuiltIn-Output"] | components["schemas"]["UpdateBuiltIn-Output"] | components["schemas"]["RemoveBuiltIn-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
             /** Confirm */
             confirm: string | null;
         };
@@ -1445,6 +1584,53 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /**
+         * EndMove
+         * @description One wall end moved by a wall_length correction.
+         */
+        EndMove: {
+            /** Wall Id */
+            wall_id: string;
+            /**
+             * End
+             * @enum {string}
+             */
+            end: "a" | "b";
+            /** To */
+            to: [
+                number,
+                number
+            ];
+        };
+        /** Fit */
+        Fit: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "search" | "front_door" | "pairs";
+            /** Scale */
+            scale: number;
+            /** Yaw Deg */
+            yaw_deg: number;
+            /** Translation */
+            translation: [
+                number,
+                number
+            ];
+            /** Chamfer M */
+            chamfer_m: number;
+            /** Inlier Ratio */
+            inlier_ratio: number;
+            /** Median Residual M */
+            median_residual_m: number;
+            /** Outside Ratio */
+            outside_ratio: number;
+            /** Reliable */
+            reliable: boolean;
+            /** Reason */
+            reason: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1478,6 +1664,15 @@ export interface components {
                 number,
                 number
             ] | null;
+        };
+        /** KeptVariant */
+        KeptVariant: {
+            /** Variant Id */
+            variant_id: string;
+            /** Name */
+            name: string;
+            /** Error */
+            error: string;
         };
         /** LegendEntry */
         LegendEntry: {
@@ -1723,6 +1918,47 @@ export interface components {
             metalness: string | null;
             /** Ao */
             ao: string | null;
+        };
+        /** Measurement */
+        Measurement: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "wall_length" | "ceiling_height" | "opening_offset" | "opening_width" | "sill_height" | "head_height";
+            /**
+             * Target Id
+             * @description The wall, room or opening measured.
+             */
+            target_id: string;
+            /** Label */
+            label: string;
+            /** Plan */
+            plan: number;
+            /** Measured */
+            measured: number;
+            /** Confidence */
+            confidence: number;
+            /**
+             * Differs
+             * @description |measured - plan| >= 0.03 m
+             */
+            differs: boolean;
+            /**
+             * At
+             * @description Where to highlight it: a segment, or a room outline.
+             */
+            at: [
+                number,
+                number
+            ][];
+            /**
+             * Moves
+             * @description wall_length: where the wall run's ends go.
+             */
+            moves: components["schemas"]["EndMove"][];
         };
         /** MoveObject */
         "MoveObject-Input": {
@@ -2825,6 +3061,36 @@ export interface components {
             /** Role */
             role: ("floor" | "walls" | "ceiling" | "accent_wall" | "wet_wall" | "skirting" | "door_frame" | "builtin_front" | "builtin_top" | "hardware" | "sanitaryware" | "textile") | null;
         };
+        /**
+         * SetWallHeight
+         * @description Floor-to-ceiling height of a wall, e.g. an as-built ceiling height measured on site.
+         */
+        "SetWallHeight-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set_wall_height";
+            /** Wall Id */
+            wall_id: string;
+            /** Height */
+            height: number;
+        };
+        /**
+         * SetWallHeight
+         * @description Floor-to-ceiling height of a wall, e.g. an as-built ceiling height measured on site.
+         */
+        "SetWallHeight-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "set_wall_height";
+            /** Wall Id */
+            wall_id: string;
+            /** Height */
+            height: number;
+        };
         /** SetWallKind */
         "SetWallKind-Input": {
             /**
@@ -3350,7 +3616,7 @@ export interface components {
             /** Views */
             views: components["schemas"]["SavedView-Output"][];
             /** Ops */
-            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddBuiltIn-Output"] | components["schemas"]["UpdateBuiltIn-Output"] | components["schemas"]["RemoveBuiltIn-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
+            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["SetWallHeight-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddBuiltIn-Output"] | components["schemas"]["UpdateBuiltIn-Output"] | components["schemas"]["RemoveBuiltIn-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
         };
         /** WallAnchor */
         "WallAnchor-Input": {
@@ -5254,7 +5520,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddBuiltIn-Input"] | components["schemas"]["UpdateBuiltIn-Input"] | components["schemas"]["RemoveBuiltIn-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
+                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["SetWallHeight-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddBuiltIn-Input"] | components["schemas"]["UpdateBuiltIn-Input"] | components["schemas"]["RemoveBuiltIn-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
             };
         };
         responses: {
@@ -5290,7 +5556,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddBuiltIn-Input"] | components["schemas"]["UpdateBuiltIn-Input"] | components["schemas"]["RemoveBuiltIn-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
+                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["SetWallHeight-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddBuiltIn-Input"] | components["schemas"]["UpdateBuiltIn-Input"] | components["schemas"]["RemoveBuiltIn-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
             };
         };
         responses: {
@@ -5548,7 +5814,9 @@ export interface operations {
     };
     export_glb_projects__project_id__variants__variant_id__export_glb_get: {
         parameters: {
-            query?: never;
+            query?: {
+                reference_cloud?: boolean;
+            };
             header?: never;
             path: {
                 variant_id: string;
@@ -5800,6 +6068,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BackendInfo"][];
+                };
+            };
+        };
+    };
+    upload_roomplan_projects__project_id__roomplan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_roomplan_projects__project_id__roomplan_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calibration_projects__project_id__calibration_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calibration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_calibration_projects__project_id__calibration_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Accepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

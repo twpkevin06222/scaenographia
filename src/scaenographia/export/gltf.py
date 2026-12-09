@@ -294,6 +294,27 @@ class _Glb:
         self.doc["meshes"].append({"name": name, "primitives": out})
         return len(self.doc["meshes"]) - 1
 
+    def points(self, name: str, pos: np.ndarray, rgb: np.ndarray) -> int:
+        """A point cloud (glTF mode 0), vertex-coloured and unlit."""
+        mat = self._add_material(
+            "reference:points",
+            {"name": "reference:points", "extensions": {"KHR_materials_unlit": {}},
+             "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1]}},
+        )  # fmt: skip
+        if "KHR_materials_unlit" not in self.doc["extensionsUsed"]:
+            self.doc["extensionsUsed"].append("KHR_materials_unlit")
+        attrs = {
+            "POSITION": self._accessor(pos, "VEC3"),
+            "COLOR_0": self._accessor(rgb / 255.0, "VEC3"),
+        }
+        self.doc["meshes"].append(
+            {
+                "name": name,
+                "primitives": [{"attributes": attrs, "mode": 0, "material": mat}],
+            }
+        )
+        return len(self.doc["meshes"]) - 1
+
     def node(self, name: str, parent: int | None = None, **kw: Any) -> int:
         self.doc["nodes"].append({"name": name, **kw})
         i = len(self.doc["nodes"]) - 1
@@ -408,7 +429,13 @@ def _object_prims(
     return out
 
 
-def to_glb(r: ResolvedScene, views: list[SavedView]) -> bytes:
+def to_glb(
+    r: ResolvedScene,
+    views: list[SavedView],
+    cloud: tuple[np.ndarray, np.ndarray] | None = None,
+) -> bytes:
+    """cloud: (xyz in plan coordinates with z up, rgb uint8), e.g. the registered survey points,
+    added as Reference > reference.points."""
     scene = r.scene
     gl = _Glb(r.materials)
     surf = {k: s.material_id for k, s in r.surfaces.items()}
@@ -543,4 +570,12 @@ def to_glb(r: ResolvedScene, views: list[SavedView]) -> bytes:
                                   "perspective": {"yfov": math.radians(v.fov_deg), "znear": 0.05, "zfar": 200.0}})  # fmt: skip
         gl.node(f"camera.{v.name}", house, camera=len(gl.doc["cameras"]) - 1,
                 translation=[v.eye[0], v.eye[2], v.eye[1]], rotation=_look_at(v))  # fmt: skip
+    if cloud is not None and len(cloud[0]):
+        xyz, rgb = cloud
+        ref = gl.node("Reference")
+        gl.node(
+            "reference.points",
+            ref,
+            mesh=gl.points("reference.points", xyz[:, [0, 2, 1]], rgb),
+        )
     return gl.glb()

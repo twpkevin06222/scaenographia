@@ -19,6 +19,7 @@
 | Package | Used for | Licence | Commercial use | Source |
 |---|---|---|---|---|
 | `lietorch` @ e7df865 (git, `recon` group; CUDA kernels built for sm_120) | MASt3R-SLAM's Sim(3) and SE(3) poses | BSD-3-Clause | Allowed | https://github.com/princeton-vl/lietorch |
+| `usd-core` 26.11 (PyPI, `recon` group) | calibrate stage: reads Apple RoomPlan USDZ scans | Tomorrow Open Source Technology License 1.0 (Pixar; Apache-2.0 based) | Allowed | https://github.com/PixarAnimationStudios/OpenUSD/blob/release/LICENSE.txt |
 | `faiss-cpu`, `roma` (PyPI, `recon` group) | MASt3R-SLAM: retrieval index (loop closure), rotations | MIT (faiss), BSD-3-Clause (roma) | Allowed | https://github.com/facebookresearch/faiss, https://github.com/naver/roma |
 | `gsplat` 1.5.3 (PyPI, `splat` group; CUDA kernels JIT-built) | splat stage: fits a Gaussian splat to the keyframes, no pretrained weights | Apache-2.0 | Allowed | https://github.com/nerfstudio-project/gsplat |
 | `sam2` 1.1.0 (PyPI, `objects` group) | segment_reference stage: cuts an object out of a reference image | Apache-2.0 (code); BSD-3-Clause parts | Allowed | https://github.com/facebookresearch/sam2 |
