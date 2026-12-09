@@ -114,7 +114,7 @@ def test_reconstruct_stage_writes_poses_and_cloud(tmp_path, monkeypatch):
     for n in names:
         Image.new("RGB", (640, 360)).save(frames / n)
     (frames / "index.json").write_text(
-        json.dumps({"frames": [{"file": n} for n in names]})
+        json.dumps({"frames": [{"file": n, "t": i / 2} for i, n in enumerate(names)]})
     )
 
     def fake_chunk(model, paths):
@@ -145,3 +145,114 @@ def test_reconstruct_stage_needs_keyframes(tmp_path, monkeypatch):
     monkeypatch.setenv("SCAENOGRAPHIA_DATA", str(tmp_path))
     with pytest.raises(FileNotFoundError, match="run extract_frames first"):
         STAGES["reconstruct"]("0" * 32, {})
+
+
+def test_fit_focal_recovers_the_pinhole_that_made_the_pointmap():
+    from scaenographia.reconstruction import mast3r_slam as ms
+
+    h, w, f = 24, 32, 41.0
+    v, u = np.mgrid[0:h, 0:w]
+    z = np.random.default_rng(0).uniform(1, 5, (h, w))
+    pts = np.stack([(u + 0.5 - w / 2) * z / f, (v + 0.5 - h / 2) * z / f, z], -1)
+    assert ms.fit_focal(
+        pts.reshape(-1, 3), np.arange(h * w, dtype=float), h, w
+    ) == pytest.approx(f)
+
+
+def test_se3_camera_to_world_becomes_colmap_world_to_camera():
+    from scipy.spatial.transform import Rotation
+
+    from scaenographia.reconstruction import mast3r_slam as ms
+
+    rot = Rotation.from_euler("xyz", [10, -40, 25], degrees=True)
+    centre = np.array([1.0, -2.0, 0.5])
+    ext = ms.world_to_camera(
+        np.concatenate([centre, rot.as_quat()])
+    )  # quat: x, y, z, w
+    assert ext[:, :3] @ rot.as_matrix() == pytest.approx(np.eye(3))  # R_cw = R_wc^T
+    assert ext[:, :3] @ centre + ext[:, 3] == pytest.approx(
+        np.zeros(3)
+    )  # centre -> origin
+
+
+def _frames(pid: str, n: int) -> list[str]:
+    frames = project_dir(pid) / "frames"
+    frames.mkdir(parents=True)
+    names = [f"{i:06d}.jpg" for i in range(1, n + 1)]
+    for name in names:
+        Image.new("RGB", (640, 360)).save(frames / name)
+    (frames / "index.json").write_text(
+        json.dumps({"frames": [{"file": x, "t": i / 10} for i, x in enumerate(names)]})
+    )
+    return names
+
+
+def test_long_walkthroughs_go_to_mast3r_slam_keyframes_only(tmp_path, monkeypatch):
+    from scaenographia.reconstruction import mast3r_slam as ms
+
+    monkeypatch.setenv("SCAENOGRAPHIA_DATA", str(tmp_path))
+    pid = "1" * 32
+    names = _frames(pid, 6)
+    k = np.array([[500.0, 0, 320], [0, 500, 180], [0, 0, 1]])
+
+    def fake_run(paths, model, progress):
+        assert len(paths) == 6 and model == "mast3r"
+        return {
+            "keyframes": [0, 2, 5], "extrinsics": np.tile(np.eye(4)[:3], (3, 1, 1)),
+            "intrinsics": np.tile(k, (3, 1, 1)), "points": np.ones((5, 3)),
+            "colors": np.zeros((5, 3), np.uint8),
+            "stats": {"keyframes": 3, "relocalisations": 1, "lost_frames": 0},
+        }  # fmt: skip
+
+    monkeypatch.setattr(ms, "load_model", lambda: "mast3r")
+    monkeypatch.setattr(ms, "run", fake_run)
+    monkeypatch.setattr(vr, "load_model", lambda: pytest.fail("VGGT should not load"))
+    result = STAGES["reconstruct"](
+        pid, {"chunk_size": 4, "overlap": 1}
+    )  # 6 frames > one chunk
+    assert (result["method"], result["frames"], result["points"]) == (
+        "mast3r_slam",
+        3,
+        5,
+    )
+    assert {"seconds", "peak_vram_gib"} <= result.keys()
+    poses = json.loads((project_dir(pid) / "recon" / "poses.json").read_text())
+    assert [i["name"] for i in poses["images"]] == [names[0], names[2], names[5]]
+    assert poses["cameras"][0]["params"] == [
+        500,
+        500,
+        320,
+        180,
+    ]  # already at image resolution
+    assert (poses["method"], poses["relocalisations"], poses["frames_in"]) == (
+        "mast3r_slam",
+        1,
+        6,
+    )
+    with pytest.raises(ValueError, match="unknown method"):
+        STAGES["reconstruct"](pid, {"method": "colmap"})
+
+
+def test_slam_refuses_frames_with_gaps_and_auto_falls_back_to_vggt(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("SCAENOGRAPHIA_DATA", str(tmp_path))
+    pid = "2" * 32
+    _frames(pid, 6)
+    index = project_dir(pid) / "frames" / "index.json"
+    entries = json.loads(index.read_text())["frames"]
+    entries[3]["t"] = 5.0  # a dropped blur run
+    index.write_text(json.dumps({"frames": entries}))
+    with pytest.raises(ValueError, match="continuous stream"):
+        STAGES["reconstruct"](pid, {"method": "mast3r_slam"})
+
+    class ReachedVGGT(Exception):
+        pass
+
+    def vggt(*_):
+        raise ReachedVGGT
+
+    monkeypatch.setattr(vr, "load_model", lambda: "vggt")
+    monkeypatch.setattr(vr, "reconstruct", vggt)
+    with pytest.raises(ReachedVGGT):  # 6 frames > one chunk, but gappy: not SLAM
+        STAGES["reconstruct"](pid, {"chunk_size": 4, "overlap": 1})

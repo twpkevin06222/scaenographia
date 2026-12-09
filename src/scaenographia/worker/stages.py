@@ -18,7 +18,7 @@ from scaenographia.ichnographia import segmenter
 from scaenographia.objects import pipeline as objects
 from scaenographia.objects import retrieval as object_retrieval
 from scaenographia.objects import segment as object_segment
-from scaenographia.reconstruction import spatiallm_layout, vggt_recon
+from scaenographia.reconstruction import mast3r_slam, spatiallm_layout, vggt_recon
 from scaenographia.reconstruction import splat as splatting
 from scaenographia.reconstruction.register import RegistrationRejected, register_scene
 from scaenographia.render import diffusion
@@ -144,8 +144,15 @@ def extract_frames(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
 
 @stage("reconstruct", heavy=True)
 def reconstruct(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
-    """Keyframes -> recon/poses.json (COLMAP-style) + recon/points.ply, with VGGT.
-    Params: chunk_size, overlap, conf_percentile (default 50), max_points (default 2,000,000)."""
+    """Keyframes -> recon/poses.json (COLMAP-style) + recon/points.ply.
+    method: "vggt" (all frames jointly, in overlapping chunks), "mast3r_slam" (tracking with loop
+    closure, keyframes only), or "auto" (default): MASt3R-SLAM when the clip is longer than one
+    chunk (VGGT's chunk seams bend long walkthroughs) and the frames are a continuous stream, else
+    VGGT. SLAM tracks frame to frame, so it needs extract_frames with fps 10 and
+    min_sharpness_ratio 0: on the default 2 fps sharp-only frames it loses track at the first
+    dropped blur run and never recovers. Peak VRAM and runtime are logged
+    in poses.json and the result. Params: chunk_size, overlap, conf_percentile (default 50; VGGT),
+    max_points (default 2,000,000)."""
     root = project_dir(project_id)
     index_path = root / "frames" / "index.json"
     if not index_path.exists():
@@ -158,31 +165,63 @@ def reconstruct(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(f"VGGT needs at least 2 keyframes, got {len(paths)}")
     chunk = int(params.get("chunk_size", vggt_recon.DEFAULT_CHUNK))
     overlap = int(params.get("overlap", vggt_recon.DEFAULT_OVERLAP))
+    max_points = int(params.get("max_points", 2_000_000))
+    method = str(params.get("method", "auto"))
+    gap = float(np.diff([f["t"] for f in frames]).max())
+    continuous = gap <= mast3r_slam.MAX_GAP_S
+    if method == "auto":
+        method = "mast3r_slam" if len(paths) > chunk and continuous else "vggt"
+    if method == "mast3r_slam" and not continuous:
+        raise ValueError(
+            f"MASt3R-SLAM needs a continuous stream but the keyframes have a {gap:.1f} s gap: "
+            "run extract_frames with fps 10 and min_sharpness_ratio 0, or use method vggt"
+        )
+    progress = lambda p, m: report(0.9 * p, m)
 
-    model = models.get("vggt", vggt_recon.load_model)
-    result = vggt_recon.reconstruct(
-        paths, lambda p: vggt_recon.run_chunk(model, p), chunk, overlap,
-        lambda p, m: report(0.9 * p, m),
-    )  # fmt: skip
+    if method == "vggt":
+        model = models.get("vggt", vggt_recon.load_model)
+        result, cost = mast3r_slam.timed(lambda: vggt_recon.reconstruct(
+            paths, lambda p: vggt_recon.run_chunk(model, p), chunk, overlap, progress))  # fmt: skip
+        sizes = [Image.open(p).size for p in paths]
+        intrinsics = [
+            vggt_recon.to_image_intrinsics(k, w, h)
+            for k, (w, h) in zip(result["intrinsics"], sizes, strict=True)
+        ]
+        meta = {
+            "model": vggt_recon.checkpoint(),
+            "chunk_size": chunk,
+            "overlap": overlap,
+        }
+        xyz, rgb = vggt_recon.select_points(
+            result, float(params.get("conf_percentile", 50)), max_points
+        )
+    elif method == "mast3r_slam":
+        model = models.get("mast3r", mast3r_slam.load_model)
+        result, cost = mast3r_slam.timed(
+            lambda: mast3r_slam.run(paths, model, progress)
+        )
+        paths = [paths[i] for i in result["keyframes"]]  # SLAM poses only its keyframes
+        sizes = [Image.open(p).size for p in paths]
+        intrinsics = list(result["intrinsics"])
+        meta = {"model": mast3r_slam.STEM, **result["stats"]}
+        xyz, rgb = result["points"], result["colors"]
+        if len(xyz) > max_points:
+            idx = np.random.default_rng(0).choice(len(xyz), max_points, replace=False)
+            xyz, rgb = xyz[idx], rgb[idx]
+    else:
+        raise ValueError(f"unknown method {method!r}: auto, vggt or mast3r_slam")
 
     report(0.9, "writing outputs")
     out = root / "recon"
     out.mkdir(exist_ok=True)
-    sizes = [Image.open(p).size for p in paths]
-    vggt_recon.write_poses(
-        out / "poses.json", [p.name for p in paths], sizes,
-        result["extrinsics"], result["intrinsics"],
-        {"model": vggt_recon.checkpoint(), "chunk_size": chunk, "overlap": overlap},
-    )  # fmt: skip
-    xyz, rgb = vggt_recon.select_points(
-        result,
-        float(params.get("conf_percentile", 50)),
-        int(params.get("max_points", 2_000_000)),
-    )
+    vggt_recon.write_poses(out / "poses.json", [p.name for p in paths], sizes, result["extrinsics"],
+                           intrinsics, {"method": method, **meta, **cost, "frames_in": len(frames)})  # fmt: skip
     vggt_recon.write_ply(out / "points.ply", xyz, rgb)
     return {
+        "method": method,
         "frames": len(paths),
         "points": len(xyz),
+        **cost,
         "poses": "recon/poses.json",
         "cloud": "recon/points.ply",
     }

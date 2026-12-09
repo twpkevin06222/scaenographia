@@ -488,6 +488,25 @@ wheels = [
 ]
 
 [[package]]
+name = "faiss-cpu"
+version = "1.16.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "packaging" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c8/0a/0b27a7fb2352d0b31568f640f2dabd7d81b01e1427a66348ce213710f698/faiss_cpu-1.16.1-cp310-abi3-macosx_15_0_arm64.whl", hash = "sha256:e4c26bdd7ae15316f6e2a4c5e3d0cb3e2c21d80a037d5a5f92522e052b64b11a", size = 5700688, upload-time = "2026-12-04T23:13:36.18Z" },
+    { url = "https://files.pythonhosted.org/packages/42/c9/8d11a88292b3997d4f9ed8719dcf6ad2e38775935feec9640d62ef5c9518/faiss_cpu-1.16.1-cp310-abi3-macosx_15_0_x86_64.whl", hash = "sha256:049e98fb5f4c97c2fbce587dbe6d895d572b26e3da4bfaa52a3f525b0c7343b6", size = 8543829, upload-time = "2026-12-04T23:13:37.606Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/44/bbfa0224a6c48ed5ed212c1c4e9e625bb854fa2c3394c7b2b6dda7570764/faiss_cpu-1.16.1-cp310-abi3-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:c655569de413112ca9207a943e8d6941fddae56352ed590586755e17a6bbde36", size = 11359249, upload-time = "2026-12-04T23:13:39.273Z" },
+    { url = "https://files.pythonhosted.org/packages/09/50/8575f870e9cda29e17a5a85bc7452d7541dff874c56e13c25eb07150e9cd/faiss_cpu-1.16.1-cp310-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:244e8e0a49a947387df07315d94be3d476f643daa00edcde723815ec8abec8a3", size = 20154857, upload-time = "2026-12-04T23:13:41.388Z" },
+    { url = "https://files.pythonhosted.org/packages/9b/40/dc6c6c969c43d4e2f5ecdc32922bf19a5873a8a5ea82abd8bf6994077025/faiss_cpu-1.16.1-cp310-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:567a814d15731f124af63a8c0df258016cac0a7536b7129b855d7798267a8589", size = 12980077, upload-time = "2026-12-04T23:13:43.629Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/7e/f6140736973774759405a7a17b82a5d9304dd1717ac0fe4da6bf6e10d277/faiss_cpu-1.16.1-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:00238c9adeda231f46e7614aed94bfe5e5a95ac3bfea83ecb7dadc53b66ad94e", size = 20933324, upload-time = "2026-12-04T23:13:46.006Z" },
+    { url = "https://files.pythonhosted.org/packages/66/0b/88143f6dc1754b572cadf850444240011040e823a15e57e023c7b0ab4728/faiss_cpu-1.16.1-cp312-cp312-win_amd64.whl", hash = "sha256:80a9956fd5831193a68f055b05dca70dd9ef0340827d68dc2e19f73530c64722", size = 17064831, upload-time = "2026-12-04T23:13:55.863Z" },
+    { url = "https://files.pythonhosted.org/packages/fc/21/94b9c59f42724b12476830647ea4b5a34fa1a3502d36cad74a1698dd338c/faiss_cpu-1.16.1-cp312-cp312-win_arm64.whl", hash = "sha256:4ca0d4e1f5fe700c0f98d29ba7bb760cb8e20c7e45485ab9094407e3fd7d3530", size = 9957778, upload-time = "2026-12-04T23:13:57.945Z" },
+]
+
+[[package]]
 name = "fakeredis"
 version = "2.41.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1042,6 +1061,15 @@ wheels = [
 ]
 
 [[package]]
+name = "lietorch"
+version = "0.3"
+source = { git = "https://github.com/princeton-vl/lietorch.git?rev=e7df865#e7df86554156b36846008d8ddbcc4d8521a16554" }
+dependencies = [
+    { name = "numpy" },
+    { name = "torch" },
+]
+
+[[package]]
 name = "lmdb"
 version = "3.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1109,6 +1137,68 @@ wheels = [
 ]
 
 [[package]]
+name = "mast3r-slam"
+version = "0.0.1"
+source = { editable = "third_party/mast3r-slam-shim" }
+dependencies = [
+    { name = "einops" },
+    { name = "faiss-cpu" },
+    { name = "huggingface-hub" },
+    { name = "lietorch" },
+    { name = "mast3r-slam-kernels" },
+    { name = "natsort" },
+    { name = "numpy" },
+    { name = "opencv-python" },
+    { name = "pillow" },
+    { name = "plyfile" },
+    { name = "pyyaml" },
+    { name = "roma" },
+    { name = "scipy" },
+    { name = "torch" },
+    { name = "torchvision" },
+    { name = "tqdm" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "einops" },
+    { name = "faiss-cpu" },
+    { name = "huggingface-hub" },
+    { name = "lietorch" },
+    { name = "mast3r-slam-kernels" },
+    { name = "natsort" },
+    { name = "numpy" },
+    { name = "opencv-python" },
+    { name = "pillow" },
+    { name = "plyfile" },
+    { name = "pyyaml" },
+    { name = "roma" },
+    { name = "scipy" },
+    { name = "torch" },
+    { name = "torchvision" },
+    { name = "tqdm" },
+]
+
+[[package]]
+name = "mast3r-slam-kernels"
+version = "0.0.1"
+source = { directory = "third_party/mast3r-slam-kernels" }
+dependencies = [
+    { name = "faiss-cpu" },
+    { name = "numpy" },
+    { name = "pyyaml" },
+    { name = "torch" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "faiss-cpu" },
+    { name = "numpy" },
+    { name = "pyyaml" },
+    { name = "torch" },
+]
+
+[[package]]
 name = "matplotlib-inline"
 version = "0.2.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1145,6 +1235,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/21/bd/32c2662552830d075410d310abde00955c1ade094f51e01ad250e15bc42f/narwhals-2.30.0.tar.gz", hash = "sha256:ccd50c05e38f94ced64b2b0835c606d91f28d08b186dbec35e0a43a11a091dd5", size = 796850, upload-time = "2026-11-30T14:49:55.254Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/44/ba/8a0631253bf37ddfa3b5723bc1d8f955e77b31ed62ed92698137cc0325ac/narwhals-2.30.0-py3-none-any.whl", hash = "sha256:b46b33de7b34d75af41bfcb1e1c4cebf9f0426e2c5d1a72a88e57adae9ffefba", size = 510243, upload-time = "2026-11-30T14:49:53.301Z" },
+]
+
+[[package]]
+name = "natsort"
+version = "8.4.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/e2/a9/a0c57aee75f77794adaf35322f8b6404cbd0f89ad45c87197a937764b7d0/natsort-8.4.0.tar.gz", hash = "sha256:45312c4a0e5507593da193dedd04abb1469253b601ecaf63445ad80f0a1ea581", size = 76575, upload-time = "2023-06-20T04:17:19.925Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ef/82/7a9d0550484a62c6da82858ee9419f3dd1ccc9aa1c26a1e43da3ecd20b0d/natsort-8.4.0-py3-none-any.whl", hash = "sha256:4732914fb471f56b5cce04d7bae6f164a592c7712e1c85f9ef585e197299521c", size = 38268, upload-time = "2023-06-20T04:17:17.522Z" },
 ]
 
 [[package]]
@@ -1594,6 +1693,18 @@ wheels = [
 ]
 
 [[package]]
+name = "plyfile"
+version = "1.1.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/78/d8/f68ec9a54568236ba4c00fc0b002f74d2a559841c1fce86ab356599da032/plyfile-1.1.3.tar.gz", hash = "sha256:1c37720cb0470b762cec2dfef573ee7996a616c359c0ec34fdd766ace3ea0634", size = 36163, upload-time = "2025-10-22T01:58:40.06Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/22/22/1755bb4c7db15bb1ed63b4eb7a7fc133bf42a3f9cc806c0d5941e107ba90/plyfile-1.1.3-py3-none-any.whl", hash = "sha256:581302f07b1c298431dcaa9038bba2ae80f3f7868b29ccb826a07bc4488ff38a", size = 36455, upload-time = "2025-10-22T01:58:38.614Z" },
+]
+
+[[package]]
 name = "portalocker"
 version = "4.4.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1969,6 +2080,19 @@ wheels = [
 ]
 
 [[package]]
+name = "roma"
+version = "1.8.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "torch" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/20/86/731e1310e51925f1bf5235c1269f257079171b6051fd03d50ba9ccbffb90/roma-1.8.0.tar.gz", hash = "sha256:7958926c776b4365776a51faebee9e202f6fd1905ddda0a36a91b94160d088d4", size = 339599, upload-time = "2026-10-22T10:40:32.909Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3c/90/9b723c3fef1820dd94f30bde8bee75ed08f65b1a6c34a86cfd4e4b8d7a59/roma-1.8.0-py3-none-any.whl", hash = "sha256:5096d77f807da25537d570714bdb5d6cc93b247f95f332abe2836600b1ddf8e8", size = 35374, upload-time = "2026-10-22T10:40:31.338Z" },
+]
+
+[[package]]
 name = "rpds-py"
 version = "2026.9.1"
 source = { registry = "https://pypi.org/simple" }
@@ -2124,6 +2248,9 @@ objects = [
     { name = "sam2" },
 ]
 recon = [
+    { name = "lietorch" },
+    { name = "mast3r-slam" },
+    { name = "mast3r-slam-kernels" },
     { name = "torch" },
     { name = "torchvision" },
     { name = "vggt" },
@@ -2177,6 +2304,9 @@ objects = [
     { name = "sam2", specifier = ">=1.1.0" },
 ]
 recon = [
+    { name = "lietorch", git = "https://github.com/princeton-vl/lietorch.git?rev=e7df865" },
+    { name = "mast3r-slam", editable = "third_party/mast3r-slam-shim" },
+    { name = "mast3r-slam-kernels", directory = "third_party/mast3r-slam-kernels" },
     { name = "torch", specifier = ">=2.14.1", index = "https://download.pytorch.org/whl/cu130" },
     { name = "torchvision", specifier = ">=0.29.1", index = "https://download.pytorch.org/whl/cu130" },
     { name = "vggt", editable = "third_party/vggt" },

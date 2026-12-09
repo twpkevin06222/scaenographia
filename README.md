@@ -81,10 +81,15 @@ cd web && pnpm install  # frontend
 The local LLM for the prompt editor is a separate uv project: see [infra/llm/README.md](infra/llm/README.md).
 
 Model weights are never downloaded during a job. Floor plan vectorization (CubiCasa5k), reconstruction
-(VGGT) and layout (SpatialLM) need:
+(VGGT, MASt3R-SLAM) and layout (SpatialLM) need:
 
 ```bash
 uv run hf download facebook/VGGT-1B model.safetensors config.json   # ~4.7 GB, non-commercial (CC-BY-NC-4.0)
+# MASt3R-SLAM, for long walkthroughs: ~3 GB, non-commercial (CC BY-NC-SA 4.0)
+uv run hf download naver/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric \
+  --local-dir checkpoints/mast3r/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric
+for f in retrieval_trainingfree.pth retrieval_codebook.pkl; do curl -L -o checkpoints/mast3r/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric_$f \
+  https://download.europe.naverlabs.com/ComputerVision/MASt3R/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric_$f; done
 uv run hf download manycore-research/SpatialLM1.1-Qwen-0.5B                     # ~2.3 GB, non-commercial (CC-BY-NC-4.0)
 # CubiCasa5k: ~209 MB from Google Drive, non-commercial (CC-BY-NC-4.0)
 mkdir -p checkpoints/cubicasa5k && curl -L -o checkpoints/cubicasa5k/model_best_val_loss_var.pkl \
@@ -219,8 +224,11 @@ Phases 1 to 3 run end to end:
 
 Not built yet: phase 4 calibration on the new design model.
 
-The video stages (`extract_frames`, `reconstruct` (VGGT), `layout` (SpatialLM), `register`, `splat`
-(gsplat)) run on local models. They have been tested on one real walkthrough of an empty house.
+The video stages (`extract_frames`, `reconstruct` (VGGT or MASt3R-SLAM), `layout` (SpatialLM),
+`register`, `splat` (gsplat)) run on local models. They have been tested on one real walkthrough of an
+empty house. `reconstruct` uses VGGT for clips that fit one 200-frame chunk. MASt3R-SLAM is for longer
+walkthroughs and needs a continuous stream: run `extract_frames` with `fps: 10, min_sharpness_ratio: 0`.
+SLAM loses track on long looks at a blank wall and only recovers on a revisit.
 
 Tests: `just test` (pytest and vitest), `just lint`.
 

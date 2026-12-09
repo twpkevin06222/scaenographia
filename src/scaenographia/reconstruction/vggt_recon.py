@@ -171,11 +171,12 @@ def quat_wxyz(rotations: np.ndarray) -> np.ndarray:
 
 
 def write_poses(path: Path, names, sizes, extrinsics, intrinsics, meta: dict) -> None:
-    """COLMAP-style JSON: one PINHOLE camera per image (VGGT predicts intrinsics per frame)."""
+    """COLMAP-style JSON: one PINHOLE camera per image, `intrinsics` (n, 3, 3) at each image's
+    own resolution (both reconstructors estimate them per frame)."""
     qs = quat_wxyz(extrinsics[:, :, :3])
     cameras, images = [], []
     for i, (name, (w, h)) in enumerate(zip(names, sizes, strict=True)):
-        k = to_image_intrinsics(intrinsics[i], w, h)
+        k = intrinsics[i]
         cameras.append({
             "camera_id": i + 1, "model": "PINHOLE", "width": w, "height": h,
             "params": [k[0, 0], k[1, 1], k[0, 2], k[1, 2]],
@@ -190,7 +191,7 @@ def write_poses(path: Path, names, sizes, extrinsics, intrinsics, meta: dict) ->
                 "convention": "COLMAP/OpenCV: x right, y down, z forward; qvec (w, x, y, z) and "
                 "tvec map world to camera",
                 "world": "camera of the first keyframe",
-                "units": "arbitrary (VGGT reconstructs up to scale); the register stage fixes it",
+                "units": "arbitrary (reconstructed up to scale); the register stage fixes it",
                 **meta,
                 "cameras": cameras,
                 "images": images,
