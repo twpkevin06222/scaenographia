@@ -1,0 +1,26 @@
+# Puts the MASt3R-SLAM submodule (../MASt3R-SLAM: mast3r_slam) and its vendored MASt3R
+# (../MASt3R-SLAM/thirdparty/mast3r: mast3r, which finds dust3r and croco by path) on sys.path.
+# Upstream's own install pins numpy==1.26.4 and setuptools==70, and pulls a GUI (in3d, imgui,
+# moderngl) and a RealSense driver (pyrealsense2) that the headless reconstruct stage never imports
+# (scaenographia.reconstruction.mast3r_slam replaces main.py and dataloader.py). Dependencies here
+# are what the SLAM back end, MASt3R inference and retrieval import; the CUDA kernels are in
+# ../mast3r-slam-kernels, built for this env's torch.
+[project]
+name = "mast3r-slam"
+version = "0.0.1"
+requires-python = ">=3.10"
+dependencies = [
+    "torch", "torchvision", "numpy", "einops", "roma", "lietorch", "mast3r-slam-kernels",
+    "faiss-cpu", "plyfile", "natsort", "pyyaml", "opencv-python", "scipy", "tqdm",
+    "huggingface-hub", "pillow",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true  # nothing to package: the editable install only puts the source dirs on sys.path
+
+[tool.hatch.build]
+dev-mode-dirs = ["../MASt3R-SLAM", "../MASt3R-SLAM/thirdparty/mast3r"]

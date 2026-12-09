@@ -1,0 +1,17 @@
+# The compiled parts of MASt3R-SLAM, built from the submodule (../MASt3R-SLAM) for this env's torch
+# (cu130) and TORCH_CUDA_ARCH_LIST (12.0: upstream hardcodes sm_60..sm_86). See setup.py.
+[project]
+name = "mast3r-slam-kernels"
+version = "0.0.1"
+requires-python = ">=3.10"
+dependencies = ["torch", "numpy", "faiss-cpu", "pyyaml"]
+
+[build-system]
+requires = ["setuptools>=70", "torch", "cython>=3"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["asmk"]
+
+[tool.setuptools.package-dir]
+asmk = "../MASt3R-SLAM/thirdparty/mast3r/asmk/asmk"

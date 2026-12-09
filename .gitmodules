@@ -10,3 +10,6 @@
 [submodule "third_party/TRELLIS.2"]
 	path = third_party/TRELLIS.2
 	url = https://github.com/microsoft/TRELLIS.2.git
+[submodule "third_party/MASt3R-SLAM"]
+	path = third_party/MASt3R-SLAM
+	url = https://github.com/rmurai0610/MASt3R-SLAM.git

@@ -55,6 +55,8 @@ requires-dist = [
 [tool.uv.extra-build-dependencies]
 torch-scatter = [{ requirement = "torch", match-runtime = true }]
 gsplat = [{ requirement = "torch", match-runtime = true }, "ninja"]
+lietorch = [{ requirement = "torch", match-runtime = true }, "ninja"]
+mast3r-slam-kernels = [{ requirement = "torch", match-runtime = true }, "ninja"]
 sam2 = [{ requirement = "torch", match-runtime = true }]
 
 [tool.uv.extra-build-variables]
@@ -62,6 +64,8 @@ torch-scatter = { TORCH_CUDA_ARCH_LIST = "12.0", FORCE_CUDA = "1" }
 # sam2's CUDA extension only fills mask holes in video tracking, which image cutouts don't use.
 sam2 = { SAM2_BUILD_CUDA = "0" }
 gsplat = { TORCH_CUDA_ARCH_LIST = "12.0", CUDA_HOME = "/usr/local/cuda-13.0", MAX_JOBS = "8" }
+lietorch = { TORCH_CUDA_ARCH_LIST = "12.0", CUDA_HOME = "/usr/local/cuda-13.0", MAX_JOBS = "8" }
+mast3r-slam-kernels = { TORCH_CUDA_ARCH_LIST = "12.0", CUDA_HOME = "/usr/local/cuda-13.0", MAX_JOBS = "8" }
 
 [[tool.uv.index]]
 name = "pytorch-cu130"
@@ -74,6 +78,10 @@ torchvision = { index = "pytorch-cu130" }
 vggt = { path = "third_party/vggt", editable = true }
 spatiallm = { path = "third_party/spatiallm-shim", editable = true }
 cubicasa5k = { path = "third_party/cubicasa5k-shim", editable = true }
+mast3r-slam = { path = "third_party/mast3r-slam-shim", editable = true }
+mast3r-slam-kernels = { path = "third_party/mast3r-slam-kernels" }
+# Lie groups for MASt3R-SLAM; not on PyPI. Built for sm_120 like the rest (BSD-3-Clause).
+lietorch = { git = "https://github.com/princeton-vl/lietorch.git", rev = "e7df865" }
 
 [dependency-groups]
 dev = [
@@ -102,6 +110,9 @@ recon = [
     "torch>=2.14.1",
     "torchvision>=0.29.1",
     "vggt",
+    "mast3r-slam",
+    "mast3r-slam-kernels",
+    "lietorch",
 ]
 splat = [
     "gsplat>=1.5.3",
