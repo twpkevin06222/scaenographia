@@ -154,7 +154,9 @@
 }
 .design .object .outline {
   fill: transparent;
-  stroke: none;
+  stroke: #333; /* symbols' own strokes shrink with the object: a chair's vanishes zoomed out */
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 .design .object.selected .outline {
   stroke: #2d6cdf;
