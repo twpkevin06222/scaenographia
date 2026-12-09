@@ -1,6 +1,7 @@
 /** Drawing and pointer helpers for the plan editor. Geometry itself (wall outlines, joins, cut-outs,
  * swings, rooms, poses) comes from the resolved scene; these only turn it into SVG and turn the
  * pointer into op parameters. Plan units are metres; SVG y points down, same as plan y. */
+import type { Region } from "./schema.ts";
 import type { Shape, Swing, Wall } from "../types/scene.ts";
 
 export type Vec2 = [number, number];
@@ -101,6 +102,34 @@ export function dimension(a: Vec2, b: Vec2, offset: number) {
   return { p, q, mid, angle, text: `${length.toFixed(2)} m` };
 }
 
+export type Dim = { a: Vec2; b: Vec2; offset: number; always?: boolean };
+
+/** The dimensions to draw at `px` metres per screen pixel, labels `fontPx` high: longest first, a
+ * wall's only where its label fits along it and clears every label already placed, so short wall
+ * pieces show as you zoom in instead of piling up. `always` ones (drawn by hand) always show. */
+export function legibleDimensions(dims: Dim[], px: number, fontPx = 10) {
+  const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
+  const out: ReturnType<typeof dimension>[] = [];
+  const order = dims
+    .filter((d) => dist(d.a, d.b) > 1e-6)
+    .sort((d, e) => Number(e.always ?? false) - Number(d.always ?? false) || dist(e.a, e.b) - dist(d.a, d.b));
+  for (const d of order) {
+    const dm = dimension(d.a, d.b, d.offset);
+    const along = (dm.text.length * 0.6 * fontPx + 4) * px; // label width, a little padding
+    const across = 1.2 * fontPx * px;
+    if (!d.always && along > dist(d.a, d.b)) continue;
+    const t = (dm.angle * Math.PI) / 180;
+    const [c, s] = [Math.abs(Math.cos(t)), Math.abs(Math.sin(t))];
+    const [hx, hy] = [(c * along + s * across) / 2, (s * along + c * across) / 2];
+    const box = { x0: dm.mid[0] - hx, y0: dm.mid[1] - hy, x1: dm.mid[0] + hx, y1: dm.mid[1] + hy };
+    const hits = placed.some((o) => box.x0 < o.x1 && o.x0 < box.x1 && box.y0 < o.y1 && o.y0 < box.y1);
+    if (hits && !d.always) continue;
+    placed.push(box);
+    out.push(dm);
+  }
+  return out;
+}
+
 export const bounds = (pts: Vec2[]) => {
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
@@ -110,3 +139,25 @@ export const bounds = (pts: Vec2[]) => {
 let counter = 0;
 /** A fresh id for a new wall, opening, room or object. */
 export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${(counter++).toString(36)}`;
+
+/** The draggable handles of a drawn region: a box's four corners, a line's or point's points.
+ * A lasso has none: it is moved whole, or redrawn. */
+export function regionHandles(r: Region): Vec2[] {
+  const [a, b] = r.points;
+  if (r.kind === "box" && a && b) return [a, [b[0], a[1]], b, [a[0], b[1]]];
+  return r.kind === "lasso" ? [] : r.points;
+}
+
+/** The region after dragging handle `handle` (an index into regionHandles) to `to`, or, with no
+ * handle, after moving the whole region by `to - from`. */
+export function editRegion(r: Region, handle: number | null, from: Vec2, to: Vec2): Region {
+  if (handle === null) {
+    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+    return { ...r, points: r.points.map(([x, y]): Vec2 => [x + dx, y + dy]) };
+  }
+  if (r.kind === "box") {
+    const opposite = regionHandles(r)[(handle + 2) % 4];
+    return opposite ? { ...r, points: [opposite, to] } : r;
+  }
+  return { ...r, points: r.points.map((q, i) => (i === handle ? to : q)) };
+}

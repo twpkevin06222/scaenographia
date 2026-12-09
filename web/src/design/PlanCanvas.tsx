@@ -6,10 +6,13 @@ import { itemFor, type CatalogItem } from "./api";
 import { addOpening, addWall, moveObject, moveWall, OPENING_DEFAULTS, updateOpening } from "./ops";
 import {
   bounds,
-  dimension,
+  editRegion,
+  legibleDimensions,
+  type Dim,
   dist,
   newId,
   project,
+  regionHandles,
   shapePath,
   snapOpening,
   snapPoint,
@@ -31,7 +34,10 @@ type Drag =
   | { kind: "end"; wall: Wall; end: "a" | "b" }
   | { kind: "opening"; id: string; wall: Wall; width: number }
   | { kind: "object"; id: string }
-  | { kind: "region"; shape: "box" | "lasso"; pts: Vec2[] };
+  | { kind: "region"; shape: "box" | "lasso"; pts: Vec2[] }
+  | { kind: "regionEdit"; orig: Region; from: Vec2; handle: number | null };
+
+const REGION_TOOLS: readonly string[] = ["box", "lasso", "line", "point", "select"];
 
 const SNAP_PX = 10;
 
@@ -156,6 +162,10 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // A showing proposal is rejected first (DesignPage, whose listener runs after this one);
+      // the region stays for another try. Otherwise Escape drops the region, or one being drawn.
+      if (!useDesign.getState().proposal) setRegion(null);
+      setDrag((d) => (d?.kind === "region" || d?.kind === "regionEdit" ? null : d));
       setDraft((d) => ({ ...d, start: null }));
       setLineDraft((d) => ({ ...d, pts: [] }));
       setCalibration(null);
@@ -163,7 +173,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [preview]);
+  }, [preview, setRegion]);
 
   function beginDrag(e: React.PointerEvent, d: Drag) {
     e.stopPropagation();
@@ -225,6 +235,10 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         setView({ ...drag.view, x: drag.view.x - dx, y: drag.view.y - dy });
         return;
       }
+      if (drag.kind === "regionEdit") {
+        setRegion(editRegion(drag.orig, drag.handle, drag.from, p));
+        return;
+      }
       if (drag.kind === "region") {
         const [first] = drag.pts;
         const last = drag.pts[drag.pts.length - 1];
@@ -256,6 +270,10 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   }
 
   function onPointerUp() {
+    if (drag?.kind === "regionEdit") {
+      setDrag(null);
+      return;
+    }
     if (drag?.kind === "region") {
       setDrag(null);
       const [a, b] = drag.pts;
@@ -270,7 +288,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
     if (ops) void apply(ops);
   }
 
-  function dragOps(d: Exclude<Drag, { kind: "pan" | "region" }>, p: Vec2): Op[] | null {
+  function dragOps(d: Exclude<Drag, { kind: "pan" | "region" | "regionEdit" }>, p: Vec2): Op[] | null {
     if (d.kind === "wall") {
       const [dx, dy] = sub(p, d.grab);
       return [moveWall(d.wall.id, [d.wall.a[0] + dx, d.wall.a[1] + dy], [d.wall.b[0] + dx, d.wall.b[1] + dy])];
@@ -454,10 +472,13 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
     );
   }
 
-  const dims: [Vec2, Vec2, number][] = [
-    ...walls.map((w): [Vec2, Vec2, number] => [w.a, w.b, w.thickness / 2 + DIM_OFFSET_PX * px]),
-    ...(meta.dimensions ?? []).map(([a, b]): [Vec2, Vec2, number] => [a, b, 0]),
-  ];
+  const dims = legibleDimensions(
+    [
+      ...walls.map((w): Dim => ({ a: w.a, b: w.b, offset: w.thickness / 2 + DIM_OFFSET_PX * px })),
+      ...(meta.dimensions ?? []).map(([a, b]): Dim => ({ a, b, offset: 0, always: true })),
+    ],
+    px,
+  );
 
   const offset = meta.underlayOffset ?? [0, 0];
   return (
@@ -495,9 +516,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         {ghost && scene(ghost, true)}
 
         <g className="dimensions" pointerEvents="none">
-          {dims.map(([a, b, off], i) => {
-            if (dist(a, b) < 1e-6) return null;
-            const dm = dimension(a, b, off);
+          {dims.map((dm, i) => {
             return (
               <g key={i}>
                 <line x1={dm.p[0]} y1={dm.p[1]} x2={dm.q[0]} y2={dm.q[1]} />
@@ -574,7 +593,28 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
 
         <CalibrationLayer px={px} view={view} toPlan={planPoint} />
         {regionShape(proposal?.plan.region ?? region, px)}
-        {drag?.kind === "region" && regionShape({ kind: drag.shape, points: drag.pts }, px, true)}
+        {region && !proposal && REGION_TOOLS.includes(tool) && (
+          <g className="region-edit">
+            <g
+              onPointerDown={(e) =>
+                beginDrag(e, { kind: "regionEdit", orig: region, from: planPoint(e), handle: null })
+              }
+            >
+              {regionShape(region, px, "region-hit")}
+            </g>
+            {regionHandles(region).map((q, i) => (
+              <circle
+                key={i}
+                className="handle"
+                cx={q[0]}
+                cy={q[1]}
+                r={5 * px}
+                onPointerDown={(e) => beginDrag(e, { kind: "regionEdit", orig: region, from: q, handle: i })}
+              />
+            ))}
+          </g>
+        )}
+        {drag?.kind === "region" && regionShape({ kind: drag.shape, points: drag.pts }, px, "region draft-region")}
         {tool === "line" && linePts.length > 0 && cursor && (
           <polyline className="region draft-region" points={[...linePts, cursor.p].map((q) => q.join(",")).join(" ")} />
         )}
@@ -631,9 +671,8 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
 }
 
 /** The region a prompt applies to, drawn over the plan. */
-function regionShape(r: Region | null, px: number, draft = false) {
+function regionShape(r: Region | null, px: number, cls = "region") {
   if (!r) return null;
-  const cls = `region${draft ? " draft-region" : ""}`;
   const pts = r.points.map((q) => q.join(",")).join(" ");
   const [a, b] = r.points;
   if (r.kind === "point" && a) return <circle className={cls} cx={a[0]} cy={a[1]} r={6 * px} />;

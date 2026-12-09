@@ -1786,6 +1786,9 @@
            "$ref": "#/components/schemas/RemoveWall-Input"
           },
           {
+           "$ref": "#/components/schemas/TidyWalls-Input"
+          },
+          {
            "$ref": "#/components/schemas/SetWallKind-Input"
           },
           {
@@ -1872,6 +1875,7 @@
            "add_wall": "#/components/schemas/AddWall-Input",
            "move_wall": "#/components/schemas/MoveWall-Input",
            "remove_wall": "#/components/schemas/RemoveWall-Input",
+           "tidy_walls": "#/components/schemas/TidyWalls-Input",
            "set_wall_kind": "#/components/schemas/SetWallKind-Input",
            "set_wall_height": "#/components/schemas/SetWallHeight-Input",
            "add_opening": "#/components/schemas/AddOpening-Input",
@@ -1988,6 +1992,9 @@
            "$ref": "#/components/schemas/RemoveWall-Input"
           },
           {
+           "$ref": "#/components/schemas/TidyWalls-Input"
+          },
+          {
            "$ref": "#/components/schemas/SetWallKind-Input"
           },
           {
@@ -2074,6 +2081,7 @@
            "add_wall": "#/components/schemas/AddWall-Input",
            "move_wall": "#/components/schemas/MoveWall-Input",
            "remove_wall": "#/components/schemas/RemoveWall-Input",
+           "tidy_walls": "#/components/schemas/TidyWalls-Input",
            "set_wall_kind": "#/components/schemas/SetWallKind-Input",
            "set_wall_height": "#/components/schemas/SetWallHeight-Input",
            "add_opening": "#/components/schemas/AddOpening-Input",
@@ -2115,6 +2123,55 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ResolvedScene"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/variants/{variant_id}/tidy-walls": {
+   "post": {
+    "summary": "Tidy Walls",
+    "description": "The tidy_walls op that closes the drafted walls' small gaps (not applied: post it to\n/ops), and the wall ends it left open.",
+    "operationId": "tidy_walls_projects__project_id__variants__variant_id__tidy_walls_post",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Tidied"
         }
        }
       }
@@ -3226,6 +3283,9 @@
          "$ref": "#/components/schemas/RemoveWall-Output"
         },
         {
+         "$ref": "#/components/schemas/TidyWalls-Output"
+        },
+        {
          "$ref": "#/components/schemas/SetWallKind-Output"
         },
         {
@@ -3333,6 +3393,7 @@
          "set_wall_height": "#/components/schemas/SetWallHeight-Output",
          "set_wall_kind": "#/components/schemas/SetWallKind-Output",
          "swap_object_design": "#/components/schemas/SwapObjectDesign-Output",
+         "tidy_walls": "#/components/schemas/TidyWalls-Output",
          "update_annotation": "#/components/schemas/UpdateAnnotation-Output",
          "update_builtin": "#/components/schemas/UpdateBuiltIn-Output",
          "update_light": "#/components/schemas/UpdateLight-Output",
@@ -4483,6 +4544,9 @@
          "$ref": "#/components/schemas/RemoveWall-Output"
         },
         {
+         "$ref": "#/components/schemas/TidyWalls-Output"
+        },
+        {
          "$ref": "#/components/schemas/SetWallKind-Output"
         },
         {
@@ -4590,6 +4654,7 @@
          "set_wall_height": "#/components/schemas/SetWallHeight-Output",
          "set_wall_kind": "#/components/schemas/SetWallKind-Output",
          "swap_object_design": "#/components/schemas/SwapObjectDesign-Output",
+         "tidy_walls": "#/components/schemas/TidyWalls-Output",
          "update_annotation": "#/components/schemas/UpdateAnnotation-Output",
          "update_builtin": "#/components/schemas/UpdateBuiltIn-Output",
          "update_light": "#/components/schemas/UpdateLight-Output",
@@ -9542,6 +9607,133 @@
     ],
     "title": "Swing"
    },
+   "Tidied": {
+    "properties": {
+     "op": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TidyWalls-Output"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "unresolved": {
+      "items": {
+       "$ref": "#/components/schemas/Unresolved"
+      },
+      "type": "array",
+      "title": "Unresolved"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "unresolved"
+    ],
+    "title": "Tidied"
+   },
+   "TidyWalls-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "tidy_walls",
+      "title": "Op",
+      "default": "tidy_walls"
+     },
+     "walls": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__models__Wall-Input"
+      },
+      "type": "array",
+      "title": "Walls"
+     },
+     "removed": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Removed"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "walls"
+    ],
+    "title": "TidyWalls",
+    "description": "A drafted plan's clean-up as one undoable step: walls given here replace the walls with\ntheir ids (openings keep their place in the plan), walls in removed go. Removed walls must\ncarry no openings."
+   },
+   "TidyWalls-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "tidy_walls",
+      "title": "Op",
+      "default": "tidy_walls"
+     },
+     "walls": {
+      "items": {
+       "$ref": "#/components/schemas/scaenographia__scene__models__Wall-Output"
+      },
+      "type": "array",
+      "title": "Walls"
+     },
+     "removed": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Removed"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "walls",
+     "removed"
+    ],
+    "title": "TidyWalls",
+    "description": "A drafted plan's clean-up as one undoable step: walls given here replace the walls with\ntheir ids (openings keep their place in the plan), walls in removed go. Removed walls must\ncarry no openings."
+   },
+   "Unresolved": {
+    "properties": {
+     "wall_id": {
+      "type": "string",
+      "title": "Wall Id"
+     },
+     "at": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "At"
+     },
+     "gap": {
+      "type": "number",
+      "title": "Gap"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "wall_id",
+     "at",
+     "gap"
+    ],
+    "title": "Unresolved",
+    "description": "A wall end tidying left open: within NEAR_MISS of another wall, so likely meant to meet it."
+   },
    "UpdateAnnotation-Input": {
     "properties": {
      "op": {
@@ -10531,6 +10723,9 @@
          "$ref": "#/components/schemas/RemoveWall-Output"
         },
         {
+         "$ref": "#/components/schemas/TidyWalls-Output"
+        },
+        {
          "$ref": "#/components/schemas/SetWallKind-Output"
         },
         {
@@ -10638,6 +10833,7 @@
          "set_wall_height": "#/components/schemas/SetWallHeight-Output",
          "set_wall_kind": "#/components/schemas/SetWallKind-Output",
          "swap_object_design": "#/components/schemas/SwapObjectDesign-Output",
+         "tidy_walls": "#/components/schemas/TidyWalls-Output",
          "update_annotation": "#/components/schemas/UpdateAnnotation-Output",
          "update_builtin": "#/components/schemas/UpdateBuiltIn-Output",
          "update_light": "#/components/schemas/UpdateLight-Output",

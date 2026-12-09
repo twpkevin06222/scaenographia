@@ -36,6 +36,7 @@ from rq.job import Job, JobStatus
 
 from scaenographia import scene_store, variant_store
 from scaenographia.design.ops import Op, OpError
+from scaenographia.design.tidy import Tidied, tidy
 from scaenographia.design.variants import (
     SavedView,
     SceneDiff,
@@ -643,6 +644,14 @@ def preview_ops(
 ) -> ResolvedScene:
     """Resolve as if the ops were appended, without saving: for ghost previews."""
     return _resolve(root, _variant(root, variant_id), ops)
+
+
+@app.post("/projects/{project_id}/variants/{variant_id}/tidy-walls")
+def tidy_walls(root: ProjectDir, variant_id: str) -> Tidied:
+    """The tidy_walls op that closes the drafted walls' small gaps (not applied: post it to
+    /ops), and the wall ends it left open."""
+    v = _variant(root, variant_id)
+    return tidy(replay(variant_store.load_base(root.name, v.base_version), v.ops))
 
 
 @app.post("/projects/{project_id}/variants/{variant_id}/undo")

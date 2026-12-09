@@ -2640,6 +2640,36 @@
       "title": "Swing",
       "type": "object"
     },
+    "TidyWalls": {
+      "additionalProperties": false,
+      "description": "A drafted plan's clean-up as one undoable step: walls given here replace the walls with\ntheir ids (openings keep their place in the plan), walls in removed go. Removed walls must\ncarry no openings.",
+      "properties": {
+        "op": {
+          "const": "tidy_walls",
+          "default": "tidy_walls",
+          "type": "string"
+        },
+        "walls": {
+          "items": {
+            "$ref": "#/$defs/Wall"
+          },
+          "type": "array"
+        },
+        "removed": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "op",
+        "walls",
+        "removed"
+      ],
+      "title": "TidyWalls",
+      "type": "object"
+    },
     "UpdateAnnotation": {
       "additionalProperties": false,
       "properties": {
@@ -3148,6 +3178,7 @@
                 "set_wall_height": "#/$defs/SetWallHeight",
                 "set_wall_kind": "#/$defs/SetWallKind",
                 "swap_object_design": "#/$defs/SwapObjectDesign",
+                "tidy_walls": "#/$defs/TidyWalls",
                 "update_annotation": "#/$defs/UpdateAnnotation",
                 "update_builtin": "#/$defs/UpdateBuiltIn",
                 "update_light": "#/$defs/UpdateLight",
@@ -3179,6 +3210,9 @@
               },
               {
                 "$ref": "#/$defs/RemoveWall"
+              },
+              {
+                "$ref": "#/$defs/TidyWalls"
               },
               {
                 "$ref": "#/$defs/SetWallKind"

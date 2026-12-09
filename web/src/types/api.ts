@@ -593,6 +593,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/variants/{variant_id}/tidy-walls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tidy Walls
+         * @description The tidy_walls op that closes the drafted walls' small gaps (not applied: post it to
+         *     /ops), and the wall ends it left open.
+         */
+        post: operations["tidy_walls_projects__project_id__variants__variant_id__tidy_walls_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/variants/{variant_id}/undo": {
         parameters: {
             query?: never;
@@ -975,7 +996,7 @@ export interface components {
              */
             version: number;
             /** Ops */
-            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["SetWallHeight-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddBuiltIn-Output"] | components["schemas"]["UpdateBuiltIn-Output"] | components["schemas"]["RemoveBuiltIn-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
+            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["TidyWalls-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["SetWallHeight-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddBuiltIn-Output"] | components["schemas"]["UpdateBuiltIn-Output"] | components["schemas"]["RemoveBuiltIn-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
             /**
              * Rebased
              * @description Variants moved onto the new base.
@@ -1479,7 +1500,7 @@ export interface components {
             /** Label */
             label: string;
             /** Ops */
-            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["SetWallHeight-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddBuiltIn-Output"] | components["schemas"]["UpdateBuiltIn-Output"] | components["schemas"]["RemoveBuiltIn-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
+            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["TidyWalls-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["SetWallHeight-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddBuiltIn-Output"] | components["schemas"]["UpdateBuiltIn-Output"] | components["schemas"]["RemoveBuiltIn-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
             /** Confirm */
             confirm: string | null;
         };
@@ -3460,6 +3481,61 @@ export interface components {
             /** End Deg */
             end_deg: number;
         };
+        /** Tidied */
+        Tidied: {
+            op: components["schemas"]["TidyWalls-Output"] | null;
+            /** Unresolved */
+            unresolved: components["schemas"]["Unresolved"][];
+        };
+        /**
+         * TidyWalls
+         * @description A drafted plan's clean-up as one undoable step: walls given here replace the walls with
+         *     their ids (openings keep their place in the plan), walls in removed go. Removed walls must
+         *     carry no openings.
+         */
+        "TidyWalls-Input": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "tidy_walls";
+            /** Walls */
+            walls: components["schemas"]["scaenographia__scene__models__Wall-Input"][];
+            /** Removed */
+            removed?: string[];
+        };
+        /**
+         * TidyWalls
+         * @description A drafted plan's clean-up as one undoable step: walls given here replace the walls with
+         *     their ids (openings keep their place in the plan), walls in removed go. Removed walls must
+         *     carry no openings.
+         */
+        "TidyWalls-Output": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            op: "tidy_walls";
+            /** Walls */
+            walls: components["schemas"]["scaenographia__scene__models__Wall-Output"][];
+            /** Removed */
+            removed: string[];
+        };
+        /**
+         * Unresolved
+         * @description A wall end tidying left open: within NEAR_MISS of another wall, so likely meant to meet it.
+         */
+        Unresolved: {
+            /** Wall Id */
+            wall_id: string;
+            /** At */
+            at: [
+                number,
+                number
+            ];
+            /** Gap */
+            gap: number;
+        };
         /** UpdateAnnotation */
         "UpdateAnnotation-Input": {
             /**
@@ -3694,7 +3770,7 @@ export interface components {
             /** Views */
             views: components["schemas"]["SavedView-Output"][];
             /** Ops */
-            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["SetWallHeight-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddBuiltIn-Output"] | components["schemas"]["UpdateBuiltIn-Output"] | components["schemas"]["RemoveBuiltIn-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
+            ops: (components["schemas"]["SetRoomType-Output"] | components["schemas"]["RenameRoom-Output"] | components["schemas"]["AddRoom-Output"] | components["schemas"]["SetNorth-Output"] | components["schemas"]["ScalePlan-Output"] | components["schemas"]["AddWall-Output"] | components["schemas"]["MoveWall-Output"] | components["schemas"]["RemoveWall-Output"] | components["schemas"]["TidyWalls-Output"] | components["schemas"]["SetWallKind-Output"] | components["schemas"]["SetWallHeight-Output"] | components["schemas"]["AddOpening-Output"] | components["schemas"]["UpdateOpening-Output"] | components["schemas"]["RemoveOpening-Output"] | components["schemas"]["PlaceObject-Output"] | components["schemas"]["MoveObject-Output"] | components["schemas"]["RotateObject-Output"] | components["schemas"]["ResizeObject-Output"] | components["schemas"]["RemoveObject-Output"] | components["schemas"]["SwapObjectDesign-Output"] | components["schemas"]["AddBuiltIn-Output"] | components["schemas"]["UpdateBuiltIn-Output"] | components["schemas"]["RemoveBuiltIn-Output"] | components["schemas"]["AddLight-Output"] | components["schemas"]["UpdateLight-Output"] | components["schemas"]["RemoveLight-Output"] | components["schemas"]["SetSite-Output"] | components["schemas"]["AddMaterial-Output"] | components["schemas"]["SetStyle-Output"] | components["schemas"]["SetMaterial-Output"] | components["schemas"]["SetSurfaceRole-Output"] | components["schemas"]["ApplyStyle-Output"] | components["schemas"]["AddAnnotation-Output"] | components["schemas"]["UpdateAnnotation-Output"])[];
         };
         /** WallAnchor */
         "WallAnchor-Input": {
@@ -5598,7 +5674,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["SetWallHeight-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddBuiltIn-Input"] | components["schemas"]["UpdateBuiltIn-Input"] | components["schemas"]["RemoveBuiltIn-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
+                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["TidyWalls-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["SetWallHeight-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddBuiltIn-Input"] | components["schemas"]["UpdateBuiltIn-Input"] | components["schemas"]["RemoveBuiltIn-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
             };
         };
         responses: {
@@ -5634,7 +5710,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["SetWallHeight-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddBuiltIn-Input"] | components["schemas"]["UpdateBuiltIn-Input"] | components["schemas"]["RemoveBuiltIn-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
+                "application/json": (components["schemas"]["SetRoomType-Input"] | components["schemas"]["RenameRoom-Input"] | components["schemas"]["AddRoom-Input"] | components["schemas"]["SetNorth-Input"] | components["schemas"]["ScalePlan-Input"] | components["schemas"]["AddWall-Input"] | components["schemas"]["MoveWall-Input"] | components["schemas"]["RemoveWall-Input"] | components["schemas"]["TidyWalls-Input"] | components["schemas"]["SetWallKind-Input"] | components["schemas"]["SetWallHeight-Input"] | components["schemas"]["AddOpening-Input"] | components["schemas"]["UpdateOpening-Input"] | components["schemas"]["RemoveOpening-Input"] | components["schemas"]["PlaceObject-Input"] | components["schemas"]["MoveObject-Input"] | components["schemas"]["RotateObject-Input"] | components["schemas"]["ResizeObject-Input"] | components["schemas"]["RemoveObject-Input"] | components["schemas"]["SwapObjectDesign-Input"] | components["schemas"]["AddBuiltIn-Input"] | components["schemas"]["UpdateBuiltIn-Input"] | components["schemas"]["RemoveBuiltIn-Input"] | components["schemas"]["AddLight-Input"] | components["schemas"]["UpdateLight-Input"] | components["schemas"]["RemoveLight-Input"] | components["schemas"]["SetSite-Input"] | components["schemas"]["AddMaterial-Input"] | components["schemas"]["SetStyle-Input"] | components["schemas"]["SetMaterial-Input"] | components["schemas"]["SetSurfaceRole-Input"] | components["schemas"]["ApplyStyle-Input"] | components["schemas"]["AddAnnotation-Input"] | components["schemas"]["UpdateAnnotation-Input"])[];
             };
         };
         responses: {
@@ -5645,6 +5721,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResolvedScene"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tidy_walls_projects__project_id__variants__variant_id__tidy_walls_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tidied"];
                 };
             };
             /** @description Validation Error */

@@ -404,6 +404,14 @@ export type Op = Variant["ops"][number];
  * whole op again when it is previewed or applied. */
 const opSchema = z.custom<Op>((v) => typeof v === "object" && v !== null && "op" in v && typeof v.op === "string");
 
+/** A tidy_walls op from the server; it is validated in full when applied. */
+type TidyOp = Extract<Op, { op: "tidy_walls" }>;
+export const tidiedSchema = z.object({
+  op: z.custom<TidyOp>((v) => typeof v === "object" && v !== null && "op" in v && v.op === "tidy_walls").nullable(),
+  unresolved: z.array(z.object({ wall_id: z.string(), at: point, gap: z.number() })),
+});
+export type Unresolved = z.infer<typeof tidiedSchema>["unresolved"][number];
+
 export const REGION_KINDS = ["box", "lasso", "line", "point"] as const;
 export const regionSchema = z.object({ kind: z.enum(REGION_KINDS), points: z.array(point) });
 export type Region = z.infer<typeof regionSchema>;

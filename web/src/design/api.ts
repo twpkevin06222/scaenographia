@@ -15,9 +15,11 @@ import {
   resolvedSchema,
   styleSchema,
   styleSpecSchema,
+  tidiedSchema,
   variantSchema,
   type Op,
   type Region,
+  type Unresolved,
   type VariantInfo,
 } from "./schema";
 
@@ -146,6 +148,15 @@ export const previewOps = async (projectId: string, variantId: string, ops: Op[]
       }),
     ),
   );
+
+/** The op that closes a drafted plan's small wall gaps (not applied), and the ends it left open. */
+export const tidyWalls = async (projectId: string, variantId: string) =>
+  tidiedSchema.parse(
+    await unwrap(
+      client.POST("/projects/{project_id}/variants/{variant_id}/tidy-walls", variantPath(projectId, variantId)),
+    ),
+  );
+export type { Unresolved };
 
 export const undo = async (projectId: string, variantId: string) =>
   resolved(

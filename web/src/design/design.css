@@ -154,7 +154,9 @@
 }
 .design .object .outline {
   fill: transparent;
-  stroke: none;
+  stroke: #333; /* symbols' own strokes shrink with the object: a chair's vanishes zoomed out */
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 .design .object.selected .outline {
   stroke: #2d6cdf;
@@ -234,7 +236,7 @@
   background: #fff;
   color: #222; /* the app's default text is light, for its dark chrome */
 }
-.design .side :is(button, .button, input):not(.primary, .active) {
+.design .side :is(button, .button, input):not(.primary, .active, .link) {
   color: #e6e6e6; /* dark controls keep light text */
 }
 .design .side h3 {
@@ -302,6 +304,14 @@
 }
 .design .draft-region {
   stroke: #b0563a;
+}
+/* An invisible, wider copy of the drawn region to grab it by: drag to move it. */
+.design .region-hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 12;
+  vector-effect: non-scaling-stroke;
+  cursor: move;
 }
 .plan-canvas svg.tool-box,
 .plan-canvas svg.tool-lasso,
@@ -844,4 +854,7 @@
 }
 .design .calibration-panel h4 {
   margin: 0.4rem 0 0;
+}
+.design .tidied li {
+  cursor: pointer;
 }

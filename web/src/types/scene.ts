@@ -684,6 +684,7 @@ export interface Variant {
     | AddWall
     | MoveWall
     | RemoveWall
+    | TidyWalls
     | SetWallKind
     | SetWallHeight
     | AddOpening
@@ -789,6 +790,16 @@ export interface MoveWall {
 export interface RemoveWall {
   op: "remove_wall";
   wall_id: string;
+}
+/**
+ * A drafted plan's clean-up as one undoable step: walls given here replace the walls with
+ * their ids (openings keep their place in the plan), walls in removed go. Removed walls must
+ * carry no openings.
+ */
+export interface TidyWalls {
+  op: "tidy_walls";
+  walls: Wall[];
+  removed: string[];
 }
 export interface SetWallKind {
   op: "set_wall_kind";

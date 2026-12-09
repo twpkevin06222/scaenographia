@@ -53,6 +53,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
   const [meta, setMeta] = useState<ProjectMeta | null>(null);
   const [catalog, setCatalog] = useState<Record<string, api.CatalogItem>>({});
   const [layout, setLayout] = useState<"2d" | "split" | "3d" | "renders" | "compare">("2d");
+  const [tidied, setTidied] = useState<{ note: string; open: api.Unresolved[] } | null>(null);
 
   const reloadCatalog = () =>
     void api
@@ -354,6 +355,42 @@ export function DesignPage({ projectId }: { projectId: string }) {
           )}
           <section>
             <h3>Warnings ({d.resolved?.warnings.length ?? 0})</h3>
+            {d.variantId && d.resolved?.warnings.some((w) => w.code === "room_seed_outside") && (
+              <button
+                title="Close the small gaps a drafted plan leaves between walls, as one undoable step"
+                onClick={() => {
+                  const variantId = d.variantId;
+                  if (!variantId) return;
+                  void (async () => {
+                    const t = await api.tidyWalls(projectId, variantId);
+                    const ok = t.op ? await d.apply([t.op]) : true;
+                    if (!ok) return;
+                    const note = t.op
+                      ? `Tidied ${t.op.walls.length} walls, removed ${t.op.removed.length} stray pieces.`
+                      : "Nothing left to tidy.";
+                    setTidied({ note, open: t.unresolved });
+                  })();
+                }}
+              >
+                Tidy walls
+              </button>
+            )}
+            {tidied && (
+              <div className="tidied">
+                <p>
+                  {tidied.note}
+                  {tidied.open.length > 0 &&
+                    ` ${tidied.open.length} wall ends are still near another wall but not joined; drag them together:`}
+                </p>
+                <ul>
+                  {tidied.open.map((u, i) => (
+                    <li key={i} onClick={() => d.select({ kind: "wall", id: u.wall_id })}>
+                      {u.wall_id}: {(u.gap * 100).toFixed(0)} cm gap
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <ul className="warnings">
               {(d.resolved?.warnings ?? []).map((w, i) => (
                 <li
