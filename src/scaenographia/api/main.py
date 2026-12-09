@@ -44,6 +44,7 @@ from scaenographia.design.variants import (
     replay,
     resolve,
 )
+from scaenographia.export.gltf import to_glb
 from scaenographia.geometry import meshes
 from scaenographia.ichnographia.dxf import scene_to_dxf
 from scaenographia.ichnographia.space_plan import Paper, space_plan_svgs, to_pdf
@@ -727,6 +728,18 @@ def export_dxf(root: ProjectDir, variant_id: str) -> FileResponse:
     out.parent.mkdir(exist_ok=True)
     scene_to_dxf(_resolve(root, v), out, as_built(base, v.ops))
     return FileResponse(out, media_type="image/vnd.dxf", filename=f"{v.name}.dxf")
+
+
+@app.get("/projects/{project_id}/variants/{variant_id}/export.glb")
+def export_glb(root: ProjectDir, variant_id: str) -> FileResponse:
+    """The variant as one binary glTF for Blender and Unity: House > Room > {Walls, Floor,
+    Ceiling, Objects, Lights}, PBR materials, a lightmap UV set, lights and the saved views as
+    cameras (docs/unity.md, export/blender_setup.py). Kept in exports/."""
+    v = _variant(root, variant_id)
+    out = root / "exports" / f"{v.id}.glb"
+    out.parent.mkdir(exist_ok=True)
+    out.write_bytes(to_glb(_resolve(root, v), v.views))
+    return FileResponse(out, media_type="model/gltf-binary", filename=f"{v.name}.glb")
 
 
 def _space_plan(

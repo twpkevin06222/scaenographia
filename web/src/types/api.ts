@@ -728,6 +728,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/variants/{variant_id}/export.glb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Glb
+         * @description The variant as one binary glTF for Blender and Unity: House > Room > {Walls, Floor,
+         *     Ceiling, Objects, Lights}, PBR materials, a lightmap UV set, lights and the saved views as
+         *     cameras (docs/unity.md, export/blender_setup.py). Kept in exports/.
+         */
+        get: operations["export_glb_projects__project_id__variants__variant_id__export_glb_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/variants/{variant_id}/space-plan.pdf": {
         parameters: {
             query?: never;
@@ -5459,6 +5481,38 @@ export interface operations {
         };
     };
     export_dxf_projects__project_id__variants__variant_id__export_dxf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_glb_projects__project_id__variants__variant_id__export_glb_get: {
         parameters: {
             query?: never;
             header?: never;
