@@ -3,7 +3,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Wall } from "../types/scene.ts";
-import { dimension, legibleDimensions, shapePath, snapOpening, snapPoint, swingPaths } from "./plan.ts";
+import {
+  dimension,
+  editRegion,
+  legibleDimensions,
+  regionHandles,
+  shapePath,
+  snapOpening,
+  snapPoint,
+  swingPaths,
+} from "./plan.ts";
 import { resolvedSchema } from "./schema.ts";
 
 const wall = (id: string, a: [number, number], b: [number, number]): Wall => ({
@@ -90,4 +99,53 @@ test("short wall pieces drop their dimensions until zoomed in; labels never over
   // Dimensions drawn by hand always show.
   const mine = legibleDimensions([{ ...pieces[0]!, always: true }], 0.02);
   assert.equal(mine.length, 1);
+});
+
+test("a drawn region moves whole, and a box resizes from any corner", () => {
+  const box = {
+    kind: "box" as const,
+    points: [
+      [0, 0],
+      [2, 1],
+    ] as [number, number][],
+  };
+  assert.deepEqual(regionHandles(box), [
+    [0, 0],
+    [2, 0],
+    [2, 1],
+    [0, 1],
+  ]);
+  assert.deepEqual(editRegion(box, null, [1, 1], [1.5, 0]).points, [
+    [0.5, -1],
+    [2.5, 0],
+  ]);
+  // dragging the top-right corner keeps the bottom-left one where it is
+  assert.deepEqual(editRegion(box, 1, [2, 0], [3, -1]).points, [
+    [0, 1],
+    [3, -1],
+  ]);
+  const line = {
+    kind: "line" as const,
+    points: [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+    ] as [number, number][],
+  };
+  assert.deepEqual(editRegion(line, 1, [1, 0], [1, 1]).points, [
+    [0, 0],
+    [1, 1],
+    [2, 0],
+  ]);
+  assert.deepEqual(
+    regionHandles({
+      kind: "lasso",
+      points: [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+      ],
+    }),
+    [],
+  );
 });

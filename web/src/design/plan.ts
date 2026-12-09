@@ -1,6 +1,7 @@
 /** Drawing and pointer helpers for the plan editor. Geometry itself (wall outlines, joins, cut-outs,
  * swings, rooms, poses) comes from the resolved scene; these only turn it into SVG and turn the
  * pointer into op parameters. Plan units are metres; SVG y points down, same as plan y. */
+import type { Region } from "./schema.ts";
 import type { Shape, Swing, Wall } from "../types/scene.ts";
 
 export type Vec2 = [number, number];
@@ -138,3 +139,25 @@ export const bounds = (pts: Vec2[]) => {
 let counter = 0;
 /** A fresh id for a new wall, opening, room or object. */
 export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${(counter++).toString(36)}`;
+
+/** The draggable handles of a drawn region: a box's four corners, a line's or point's points.
+ * A lasso has none: it is moved whole, or redrawn. */
+export function regionHandles(r: Region): Vec2[] {
+  const [a, b] = r.points;
+  if (r.kind === "box" && a && b) return [a, [b[0], a[1]], b, [a[0], b[1]]];
+  return r.kind === "lasso" ? [] : r.points;
+}
+
+/** The region after dragging handle `handle` (an index into regionHandles) to `to`, or, with no
+ * handle, after moving the whole region by `to - from`. */
+export function editRegion(r: Region, handle: number | null, from: Vec2, to: Vec2): Region {
+  if (handle === null) {
+    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+    return { ...r, points: r.points.map(([x, y]): Vec2 => [x + dx, y + dy]) };
+  }
+  if (r.kind === "box") {
+    const opposite = regionHandles(r)[(handle + 2) % 4];
+    return opposite ? { ...r, points: [opposite, to] } : r;
+  }
+  return { ...r, points: r.points.map((q, i) => (i === handle ? to : q)) };
+}
