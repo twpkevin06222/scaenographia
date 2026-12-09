@@ -232,6 +232,10 @@
   border-left: 1px solid #ddd;
   padding: 8px 12px;
   background: #fff;
+  color: #222; /* the app's default text is light, for its dark chrome */
+}
+.design .side :is(button, .button, input):not(.primary, .active) {
+  color: #e6e6e6; /* dark controls keep light text */
 }
 .design .side h3 {
   font-size: 13px;
@@ -826,4 +830,18 @@
 .design .video-frame figcaption {
   font-size: 0.8em;
   opacity: 0.7;
+}
+.design .calibration-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+.design .calibration-panel label.check {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.design .calibration-panel h4 {
+  margin: 0.4rem 0 0;
 }
