@@ -552,6 +552,8 @@ class AddAnnotation(Model):
 
     def apply(self, s: Scene) -> None:
         _new_id(s, self.annotation.id)
+        if self.annotation.object_id is not None:
+            _get(s.objects, self.annotation.object_id, "object")
         s.annotations.append(self.annotation.model_copy(deep=True))
 
 

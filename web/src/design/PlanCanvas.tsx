@@ -8,6 +8,7 @@ import {
   bounds,
   dimension,
   dist,
+  newId,
   project,
   shapePath,
   snapOpening,
@@ -192,6 +193,16 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
     } else if (tool === "opening") {
       const hit = snapOpening(p, walls, tol, OPENING_DEFAULTS[openingType].width);
       if (hit) void apply([addOpening(hit.wall, hit.offset, openingType)]);
+    } else if (tool === "comment") {
+      // Clicked on an object: the comment pins to it and follows it.
+      const objectId =
+        (e.target instanceof Element && e.target.closest("[data-object]")?.getAttribute("data-object")) || null;
+      const text = window.prompt(objectId ? `Comment on ${objectId}` : "Comment")?.trim();
+      if (!text) return;
+      const id = newId("c");
+      void apply([
+        { op: "add_annotation", annotation: { id, position: p, text, status: "open", object_id: objectId } },
+      ]).then((ok) => ok && select({ kind: "annotation", id }));
     } else {
       // dimension, calibrate: two clicks
       const q = snapPoint(p, walls, tol).p;
@@ -384,6 +395,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
             <g
               key={obj.id}
               transform={`translate(${pose.x} ${pose.y}) rotate(${pose.yaw})`}
+              data-object={obj.id}
               className={`object${selection?.id === obj.id ? " selected" : ""}`}
               onPointerDown={(e) => {
                 if (!interactive || !selectable || e.button !== 0) return;
@@ -535,6 +547,29 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
               </g>
             ),
         )}
+
+        {resolved?.scene.annotations.map((a, i) => {
+          const pose = a.object_id ? resolved.poses[a.object_id] : undefined;
+          const [x, y] = pose ? [pose.x, pose.y] : a.position;
+          const selected = selection?.kind === "annotation" && selection.id === a.id;
+          return (
+            <g
+              key={a.id}
+              className={`comment ${a.status}${selected ? " selected" : ""}`}
+              transform={`translate(${x} ${y}) scale(${px})`}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                select({ kind: "annotation", id: a.id });
+              }}
+            >
+              <title>{a.text}</title>
+              <circle r={10} />
+              <text textAnchor="middle" dominantBaseline="central" fontSize={12}>
+                {i + 1}
+              </text>
+            </g>
+          );
+        })}
 
         {regionShape(proposal?.plan.region ?? region, px)}
         {drag?.kind === "region" && regionShape({ kind: drag.shape, points: drag.pts }, px, true)}

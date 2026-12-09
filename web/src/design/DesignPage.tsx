@@ -3,6 +3,7 @@ import { API } from "../api";
 import { loadMeta, saveMeta, type MetaPatch, type ProjectMeta } from "../meta";
 import * as api from "./api";
 import "./design.css";
+import { ComparePane } from "./ComparePane";
 import { Inspector } from "./Inspector";
 import { removeOp, updateOpening } from "./ops";
 import { PlanCanvas } from "./PlanCanvas";
@@ -28,6 +29,7 @@ const TOOLS: [Tool | OpeningType, string, string][] = [
   ["lasso", "Lasso", "G"],
   ["line", "Line", "K"],
   ["point", "Point", "P"],
+  ["comment", "Comment", "C"],
 ];
 const KEYS: Record<string, Tool | OpeningType> = {
   v: "select",
@@ -40,6 +42,7 @@ const KEYS: Record<string, Tool | OpeningType> = {
   g: "lasso",
   k: "line",
   p: "point",
+  c: "comment",
 };
 const isOpening = (t: string): t is OpeningType => ["door", "sliding", "pocket", "window", "archway"].includes(t);
 
@@ -48,7 +51,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
   const d = useDesign();
   const [meta, setMeta] = useState<ProjectMeta | null>(null);
   const [catalog, setCatalog] = useState<Record<string, api.CatalogItem>>({});
-  const [layout, setLayout] = useState<"2d" | "split" | "3d" | "renders">("2d");
+  const [layout, setLayout] = useState<"2d" | "split" | "3d" | "renders" | "compare">("2d");
 
   const reloadCatalog = () =>
     void api
@@ -204,6 +207,16 @@ export function DesignPage({ projectId }: { projectId: string }) {
             Space plan PDF
           </a>
         )}
+        {variant && (
+          <a
+            className="button"
+            href={`${API}/projects/${projectId}/variants/${variant.id}/review.zip`}
+            download
+            title="Space plan, renders and comments as one folder that opens offline"
+          >
+            Review bundle
+          </a>
+        )}
         <span className="sep" />
         <button onClick={() => void d.undo()} disabled={!variant || variant.ops.length === 0} title="Ctrl+Z">
           Undo
@@ -234,9 +247,9 @@ export function DesignPage({ projectId }: { projectId: string }) {
           </select>
         )}
         <span className="sep" />
-        {(["2d", "split", "3d", "renders"] as const).map((l) => (
+        {(["2d", "split", "3d", "renders", "compare"] as const).map((l) => (
           <button key={l} className={layout === l ? "active" : ""} onClick={() => setLayout(l)}>
-            {l === "2d" ? "2D" : l === "split" ? "Split" : l === "3d" ? "3D" : "Renders"}
+            {{ "2d": "2D", split: "Split", "3d": "3D", renders: "Renders", compare: "Compare" }[l]}
           </button>
         ))}
         {d.busy && <span className="hint">saving…</span>}
@@ -258,6 +271,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
         ) : (
           <>
             {layout === "renders" && <RenderGallery projectId={projectId} />}
+            {layout === "compare" && <ComparePane projectId={projectId} catalog={catalog} />}
             {meta && (layout === "2d" || layout === "split") && (
               <PlanCanvas projectId={projectId} meta={meta} saveMeta={patchMeta} catalog={catalog} />
             )}
@@ -293,6 +307,42 @@ export function DesignPage({ projectId }: { projectId: string }) {
             <section>
               <h3>Style</h3>
               <StylePanel projectId={projectId} />
+            </section>
+          )}
+          {scene && (
+            <section>
+              <h3>Comments ({scene.annotations.filter((a) => a.status === "open").length} open)</h3>
+              {scene.annotations.length === 0 && (
+                <p className="hint">Use Comment (C) and click the plan or an object.</p>
+              )}
+              <ol className="comments">
+                {scene.annotations.map((a) => (
+                  <li
+                    key={a.id}
+                    className={`${a.status}${d.selection?.kind === "annotation" && d.selection.id === a.id ? " selected" : ""}`}
+                    onClick={() => d.select({ kind: "annotation", id: a.id })}
+                  >
+                    {a.text}
+                    {a.object_id && <span className="hint"> · on {a.object_id}</span>}{" "}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void d.apply([
+                          {
+                            op: "update_annotation",
+                            annotation_id: a.id,
+                            position: null,
+                            text: null,
+                            status: a.status === "open" ? "resolved" : "open",
+                          },
+                        ]);
+                      }}
+                    >
+                      {a.status === "open" ? "Resolve" : "Reopen"}
+                    </button>
+                  </li>
+                ))}
+              </ol>
             </section>
           )}
           <section>

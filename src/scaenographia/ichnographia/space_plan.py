@@ -19,6 +19,7 @@ import cairocffi
 import cairosvg.parser
 import cairosvg.surface
 
+from scaenographia.design.anchors import annotation_at
 from scaenographia.scene.models import LIGHT_KINDS, ROLES, LightKind, Role
 from scaenographia.scene.resolved import ResolvedScene, Shape
 
@@ -247,6 +248,24 @@ def _furniture(r: ResolvedScene, u: float, ink: str = INK) -> str:
     return "".join(out)
 
 
+COMMENT_OPEN, COMMENT_RESOLVED = "#e07020", "#9a9a9a"
+
+
+def _comments(r: ResolvedScene, u: float) -> str:
+    """Numbered pins, in scene order (the review bundle lists them by the same numbers)."""
+    out: list[str] = []
+    for i, a in enumerate(r.scene.annotations, 1):
+        x, y = annotation_at(a, r.poses)
+        fill = COMMENT_OPEN if a.status == "open" else COMMENT_RESOLVED
+        out.append(
+            f'<g class="comment {a.status}"><title>{escape(a.text)}</title>'
+            f'<circle cx="{_f(x)}" cy="{_f(y)}" r="{_f(2.6 * u)}" fill="{fill}" stroke="#fff" stroke-width="{_f(0.4 * u)}"/>'
+            f'<text x="{_f(x)}" y="{_f(y + 1.1 * u)}" font-size="{_f(3.0 * u)}" text-anchor="middle" '
+            f'{FONT} fill="#fff">{i}</text></g>'
+        )
+    return "".join(out)
+
+
 def _light_symbol(kind: LightKind, u: float, length: float = 0) -> str:
     rr = 1.6 * u  # symbol radius on paper: 1.6 mm
     st = f'stroke="{INK}" stroke-width="{_f(0.18 * u)}" fill="#fff"'
@@ -454,9 +473,11 @@ def space_plan_svgs(
     scale: int | None = None,
     revision: str = "0",
     day: date | None = None,
+    comments: bool = False,
 ) -> list[str]:
     """The sheets as standalone SVG documents (1 user unit = 1 mm on paper). scale None picks
-    1:50 if the plan fits the paper, else 1:100; ValueError if it fits neither."""
+    1:50 if the plan fits the paper, else 1:100; ValueError if it fits neither. comments: pin
+    the review comments, numbered, on the furniture plan."""
     plan = _Plan(r, paper, scale)
     u = plan.u
     finishes = _finishes(r)
@@ -469,6 +490,7 @@ def space_plan_svgs(
         + _openings(r, u)
         + _dimensions(r, u)
         + _room_labels(r, u, lambda _: [])
+        + (_comments(r, u) if comments else "")
     )
     categories = sorted(
         {o.category.replace("_", " ") for o in r.scene.objects if o.id in r.poses}

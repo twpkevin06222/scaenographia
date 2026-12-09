@@ -110,6 +110,16 @@ const variantPath = (projectId: string, variantId: string) => ({
   params: { path: { project_id: projectId, variant_id: variantId } },
 });
 
+export type SceneDiff = components["schemas"]["SceneDiff"];
+
+/** What variant b changes relative to variant a, by id. */
+export const diffVariants = async (projectId: string, a: string, b: string): Promise<SceneDiff> =>
+  unwrap(
+    client.GET("/projects/{project_id}/variants/diff", {
+      params: { path: { project_id: projectId }, query: { a, b } },
+    }),
+  );
+
 export const getResolved = async (projectId: string, variantId: string) =>
   resolved(
     await unwrap(

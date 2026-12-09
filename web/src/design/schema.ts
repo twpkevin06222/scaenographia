@@ -270,7 +270,13 @@ export const sceneSchema = z.object({
   rooms: z.array(room),
   objects: z.array(sceneObject),
   annotations: z.array(
-    z.object({ id: z.string(), position: point, text: z.string(), status: z.enum(["open", "resolved"]) }),
+    z.object({
+      id: z.string(),
+      position: point,
+      text: z.string(),
+      status: z.enum(["open", "resolved"]),
+      object_id: nullableString,
+    }),
   ),
   materials: z.array(materialSchema),
   styles: z.array(styleSchema),

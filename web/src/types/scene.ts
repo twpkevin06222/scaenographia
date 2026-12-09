@@ -190,6 +190,10 @@ export interface Dims {
   d: number;
   h: number;
 }
+/**
+ * A review comment pinned to a plan position, or to an object (then it follows the object,
+ * and falls back to `position`, where it was pinned, once the object is gone).
+ */
 export interface Annotation {
   id: string;
   /**
@@ -199,6 +203,7 @@ export interface Annotation {
   position: [number, number];
   text: string;
   status: "open" | "resolved";
+  object_id: string | null;
 }
 /**
  * pbr: textured, its base_color the texture's mean (what colour matching uses); color: a

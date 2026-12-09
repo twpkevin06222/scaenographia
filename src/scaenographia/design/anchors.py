@@ -8,7 +8,15 @@ import math
 
 from shapely import Polygon
 
-from scaenographia.scene.models import Dims, RoomAnchor, Scene, SceneObject, WallAnchor
+from scaenographia.scene.models import (
+    Annotation,
+    Dims,
+    Point2,
+    RoomAnchor,
+    Scene,
+    SceneObject,
+    WallAnchor,
+)
 from scaenographia.scene.resolved import DerivedRoom, Issue, Pose
 
 
@@ -93,6 +101,12 @@ def room_anchor(room: DerivedRoom, x: float, y: float, yaw: float = 0.0) -> Room
         v=round((y - min(ys)) / h, 7),
         yaw=round(yaw % 360, 4),
     )
+
+
+def annotation_at(a: Annotation, poses: dict[str, Pose]) -> Point2:
+    """Where a comment's pin goes: on its object while that is placed, else its own position."""
+    p = poses.get(a.object_id) if a.object_id else None
+    return (p.x, p.y) if p else a.position
 
 
 def resolve_poses(

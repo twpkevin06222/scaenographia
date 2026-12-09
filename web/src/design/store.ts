@@ -3,7 +3,7 @@ import type { ResolvedScene, SavedView, Wall } from "../types/scene";
 import * as api from "./api";
 import type { Op, Region, RegionPlan, VariantInfo } from "./schema";
 
-export type Tool = "select" | "wall" | "opening" | "room" | "dimension" | "calibrate" | Region["kind"];
+export type Tool = "select" | "wall" | "opening" | "room" | "dimension" | "calibrate" | "comment" | Region["kind"];
 export const REGION_TOOLS: readonly Tool[] = ["box", "lasso", "line", "point"];
 
 /** A prompt's answer waiting for accept or reject: one picked candidate per tool call. */
@@ -13,7 +13,7 @@ export const proposalOps = (p: Proposal): Op[] =>
   p.plan.calls.flatMap((call, i) => call.candidates[p.picks[i] ?? 0]?.ops ?? []);
 export type OpeningType = "door" | "sliding" | "pocket" | "window" | "archway";
 export type Selection = {
-  kind: "wall" | "opening" | "room" | "object" | "builtin" | "light" | "issue" | "dimension";
+  kind: "wall" | "opening" | "room" | "object" | "builtin" | "light" | "issue" | "dimension" | "annotation";
   id: string;
   /** The face clicked in 3D ("wall:w1:a", "floor:r1", "object:o1:body"); `id` stays its wall,
    * room or object, which the plan highlights. */

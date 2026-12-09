@@ -23,7 +23,8 @@ function BeforeAfter({ before, after }: { before: string; after: string }) {
   );
 }
 
-export function RenderGallery({ projectId }: { projectId: string }) {
+/** variantId: show only that variant's renders (compare mode). */
+export function RenderGallery({ projectId, variantId: only }: { projectId: string; variantId?: string }) {
   const { variants, resolved } = useDesign();
   const [renders, setRenders] = useState<RenderEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +38,7 @@ export function RenderGallery({ projectId }: { projectId: string }) {
   const roomName = (id: string | null) =>
     id === null ? "No room" : (resolved?.rooms.find((r) => r.id === id)?.label ?? id);
   const groups = new Map<string, Map<string, RenderEntry[]>>();
-  for (const e of renders) {
+  for (const e of only ? renders.filter((x) => x.variant_id === only) : renders) {
     const rooms = groups.get(e.variant_id) ?? new Map<string, RenderEntry[]>();
     groups.set(e.variant_id, rooms);
     const key = e.room_id ?? "";
@@ -59,7 +60,7 @@ export function RenderGallery({ projectId }: { projectId: string }) {
         <button onClick={() => void load()}>Refresh</button>
         {error && <span className="error">{error}</span>}
       </div>
-      {renders.length === 0 && <p className="empty">No renders yet: use Render… in the 3D view.</p>}
+      {groups.size === 0 && <p className="empty">No renders yet: use Render… in the 3D view.</p>}
       {[...groups].map(([variantId, rooms]) => (
         <section key={variantId}>
           <h2>{variantName(variantId)}</h2>

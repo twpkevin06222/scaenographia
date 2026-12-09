@@ -169,10 +169,14 @@ class SceneObject(Model):
 
 
 class Annotation(Model):
+    """A review comment pinned to a plan position, or to an object (then it follows the object,
+    and falls back to `position`, where it was pinned, once the object is gone)."""
+
     id: str
     position: Point2
     text: str
     status: Literal["open", "resolved"] = "open"
+    object_id: str | None = None
 
 
 class MaterialMaps(Model):

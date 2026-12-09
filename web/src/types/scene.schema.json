@@ -138,6 +138,7 @@
     },
     "Annotation": {
       "additionalProperties": false,
+      "description": "A review comment pinned to a plan position, or to an object (then it follows the object,\nand falls back to `position`, where it was pinned, once the object is gone).",
       "properties": {
         "id": {
           "type": "string"
@@ -165,13 +166,25 @@
             "resolved"
           ],
           "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
         "id",
         "position",
         "text",
-        "status"
+        "status",
+        "object_id"
       ],
       "title": "Annotation",
       "type": "object"

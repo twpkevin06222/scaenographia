@@ -2528,6 +2528,53 @@
     }
    }
   },
+  "/projects/{project_id}/variants/{variant_id}/review.zip": {
+   "get": {
+    "summary": "Export Review",
+    "description": "A static review bundle for a client: index.html with the space-plan sheets (comments\npinned), the variant's approved renders (all, if none is approved) and the comment list.\nOpens offline in any browser. Kept in exports/review-<variant_id>/ and its zip.",
+    "operationId": "export_review_projects__project_id__variants__variant_id__review_zip_get",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/projects/{project_id}/variants/{variant_id}/space-plan.pdf": {
    "get": {
     "summary": "Export Space Plan Pdf",
@@ -3277,6 +3324,17 @@
       ],
       "title": "Status",
       "default": "open"
+     },
+     "object_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Object Id"
      }
     },
     "additionalProperties": false,
@@ -3286,7 +3344,8 @@
      "position",
      "text"
     ],
-    "title": "Annotation"
+    "title": "Annotation",
+    "description": "A review comment pinned to a plan position, or to an object (then it follows the object,\nand falls back to `position`, where it was pinned, once the object is gone)."
    },
    "Annotation-Output": {
     "properties": {
@@ -3320,6 +3379,17 @@
       ],
       "title": "Status",
       "default": "open"
+     },
+     "object_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Object Id"
      }
     },
     "additionalProperties": false,
@@ -3328,9 +3398,11 @@
      "id",
      "position",
      "text",
-     "status"
+     "status",
+     "object_id"
     ],
-    "title": "Annotation"
+    "title": "Annotation",
+    "description": "A review comment pinned to a plan position, or to an object (then it follows the object,\nand falls back to `position`, where it was pinned, once the object is gone)."
    },
    "ApplyStyle-Input": {
     "properties": {

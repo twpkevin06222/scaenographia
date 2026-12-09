@@ -45,6 +45,7 @@ from scaenographia.design.variants import (
     resolve,
 )
 from scaenographia.export.gltf import to_glb
+from scaenographia.export.review import review_bundle
 from scaenographia.geometry import meshes
 from scaenographia.ichnographia.dxf import scene_to_dxf
 from scaenographia.ichnographia.space_plan import Paper, space_plan_svgs, to_pdf
@@ -740,6 +741,26 @@ def export_glb(root: ProjectDir, variant_id: str) -> FileResponse:
     out.parent.mkdir(exist_ok=True)
     out.write_bytes(to_glb(_resolve(root, v), v.views))
     return FileResponse(out, media_type="model/gltf-binary", filename=f"{v.name}.glb")
+
+
+@app.get("/projects/{project_id}/variants/{variant_id}/review.zip")
+def export_review(root: ProjectDir, variant_id: str) -> FileResponse:
+    """A static review bundle for a client: index.html with the space-plan sheets (comments
+    pinned), the variant's approved renders (all, if none is approved) and the comment list.
+    Opens offline in any browser. Kept in exports/review-<variant_id>/ and its zip."""
+    v = _variant(root, variant_id)
+    project = json.loads((root / "project.json").read_text())["name"]
+    outputs = [o for e in list_renders(root) for o in e.outputs if o.variant_id == v.id]
+    try:
+        zipped = review_bundle(_resolve(root, v), project, v.name, root, outputs,
+                               root / "exports" / f"review-{v.id}")  # fmt: skip
+    except ValueError as e:  # the plan does not fit the paper
+        raise HTTPException(422, str(e)) from None
+    return FileResponse(
+        zipped,
+        media_type="application/zip",
+        filename=f"{project} - {v.name} review.zip",
+    )
 
 
 def _space_plan(

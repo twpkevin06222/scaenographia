@@ -310,8 +310,20 @@ function heightOf(r: ResolvedScene, room: DerivedRoom): number {
   return walls.length ? Math.max(...walls.map((w) => w.height)) : DEFAULT_HEIGHT;
 }
 
-export function View3D({ projectId, catalog }: { projectId: string; catalog: Record<string, CatalogItem> }) {
-  const { resolved: r, variantId, variants, selection, select, saveViews } = useDesign();
+export function View3D({
+  projectId,
+  catalog,
+  fixed,
+}: {
+  projectId: string;
+  catalog: Record<string, CatalogItem>;
+  /** Show this variant read-only (compare mode) instead of the one being edited. */
+  fixed?: { id: string; resolved: ResolvedScene };
+}) {
+  const design = useDesign();
+  const { variants, selection, select, saveViews } = design;
+  const r = fixed ? fixed.resolved : design.resolved;
+  const variantId = fixed ? fixed.id : design.variantId;
   const [mode, setMode] = useState<Mode>("orbit");
   const [isolate, setIsolate] = useState<string | null>(null);
   const [view, setView] = useState("");
@@ -423,20 +435,22 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
             <option key={v.name}>{v.name}</option>
           ))}
         </select>
-        <button onClick={saveView}>Save view</button>
-        <RenderPanel
-          projectId={projectId}
-          variantId={variantId}
-          view={view || null}
-          lighting={preset}
-          capture={async (long) => {
-            const l = link.current;
-            if (!l) throw new Error("the 3D view is not ready");
-            select(null); // no selection highlight in the beauty pass
-            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-            return { camera: l.read(), passes: await l.capture(long) };
-          }}
-        />
+        {!fixed && <button onClick={saveView}>Save view</button>}
+        {!fixed && (
+          <RenderPanel
+            projectId={projectId}
+            variantId={variantId}
+            view={view || null}
+            lighting={preset}
+            capture={async (long) => {
+              const l = link.current;
+              if (!l) throw new Error("the 3D view is not ready");
+              select(null); // no selection highlight in the beauty pass
+              await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+              return { camera: l.read(), passes: await l.capture(long) };
+            }}
+          />
+        )}
         <span className="sep" />
         {PRESETS.map(([key, label]) => {
           const at = key === "evening" ? null : (daylight?.presets[key] ?? undefined);
@@ -465,7 +479,7 @@ export function View3D({ projectId, catalog }: { projectId: string; catalog: Rec
           {minute === null ? "lamps only" : `${clock(minute)}${sun && sun.elevation <= 0 ? " (night)" : ""}`}
         </span>
         <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} title="Date" />
-        {view && (
+        {view && !fixed && (
           <button
             onClick={() => {
               void saveViews(views.filter((v) => v.name !== view));
