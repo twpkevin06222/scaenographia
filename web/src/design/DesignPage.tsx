@@ -3,6 +3,7 @@ import { API } from "../api";
 import { loadMeta, saveMeta, type MetaPatch, type ProjectMeta } from "../meta";
 import * as api from "./api";
 import "./design.css";
+import { CalibrationPanel } from "./CalibrationPanel";
 import { ComparePane } from "./ComparePane";
 import { Inspector } from "./Inspector";
 import { removeOp, updateOpening } from "./ops";
@@ -343,6 +344,12 @@ export function DesignPage({ projectId }: { projectId: string }) {
                   </li>
                 ))}
               </ol>
+            </section>
+          )}
+          {d.bases.length > 0 && (
+            <section>
+              <h3>Check against the built house</h3>
+              <CalibrationPanel projectId={projectId} />
             </section>
           )}
           <section>

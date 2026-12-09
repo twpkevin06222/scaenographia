@@ -13,6 +13,7 @@ import io
 import json
 import math
 import struct
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
 from typing import Any
@@ -30,12 +31,20 @@ from scaenographia.objects.catalog import ROOT, CatalogItem, find_category, load
 from scaenographia.scene.models import Material
 from scaenographia.scene.resolved import ResolvedLight, ResolvedScene
 from scaenographia.styling.colour import hex_to_rgb
+from scaenographia.styling.library import texture_file
 from scaenographia.styling.lighting import ceiling_height
 
 # The 3D view's colours for surfaces no style reaches (web/src/design/View3D.tsx).
 WALL, FLOOR, CEILING = "#ece8e0", "#c4ab88", "#f6f4ef"
 FRONT, TOP, OBJECT = "#f2efe9", "#9a9a96", "#8aa4c0"
 TOP_SLAB = 0.03  # a base unit's worktop, as in the 3D view
+UV = Callable[[np.ndarray], np.ndarray]
+
+
+def _same(uv: np.ndarray) -> np.ndarray:
+    return uv
+
+
 OUTSIDE = "Outside"
 
 Json = dict[str, Any]
@@ -144,7 +153,7 @@ class _Glb:
             "asset": {"version": "2.0", "generator": "scaenographia"},
             "scene": 0, "scenes": [{"name": "House", "nodes": []}], "nodes": [], "meshes": [],
             "materials": [], "accessors": [], "bufferViews": [], "buffers": [],
-            "images": [], "textures": [], "samplers": [{"wrapS": 10497, "wrapT": 10497}],
+            "images": [], "textures": [], "samplers": [{"wrapS": 10497, "wrapT": 10497}, {"wrapS": 33071, "wrapT": 33071}],
             "cameras": [], "extensionsUsed": [],
         }  # fmt: skip
         self._materials: dict[str, int] = {}
@@ -173,11 +182,15 @@ class _Glb:
 
     # textures and materials
     def _texture(
-        self, key: str, data: bytes | None = None, mime: str = "image/png"
+        self,
+        key: str,
+        data: bytes | None = None,
+        mime: str = "image/png",
+        sampler: int = 0,
     ) -> int:
         if key not in self._images:
             if data is None:
-                path = ROOT / key
+                path = texture_file(key)
                 data, mime = (
                     path.read_bytes(),
                     "image/jpeg"
@@ -190,7 +203,7 @@ class _Glb:
                 {"bufferView": self._view(data), "mimeType": mime}
             )
             self.doc["textures"].append(
-                {"source": len(self.doc["images"]) - 1, "sampler": 0}
+                {"source": len(self.doc["images"]) - 1, "sampler": sampler}
             )
             self._images[key] = len(self.doc["textures"]) - 1
         return self._images[key]
@@ -205,13 +218,37 @@ class _Glb:
         return self._add_material(f"colour:{h}", {"name": f"colour {h}", "pbrMetallicRoughness": {
             "baseColorFactor": [*_linear(h), 1.0], "metallicFactor": 0.0, "roughnessFactor": 0.8}})  # fmt: skip
 
-    def material(self, mid: str | None, fallback: str) -> tuple[int, float]:
-        """A library material (or the fallback colour) and its metres per texture repeat."""
+    def material(self, mid: str | None, fallback: str) -> tuple[int, UV]:
+        """A library material (or the fallback colour) and what turns the surface's UVs in
+        metres into its texture coordinates: repeating every uv_scale_m, or for a baked
+        texture its UV rectangle once (glTF's v runs down the image)."""
         m = self.library.get(mid) if mid else None
         if m is None:
-            return self.colour(fallback), 1.0
+            return self.colour(fallback), _same
+        if m.kind == "baked" and m.uv_rect and m.maps.base_color:
+            u0, v0, u1, v1 = m.uv_rect
+
+            def rect(uv: np.ndarray) -> np.ndarray:
+                return np.column_stack(
+                    [(uv[:, 0] - u0) / (u1 - u0), (v1 - uv[:, 1]) / (v1 - v0)]
+                )
+
+            if mid not in self._materials:
+                tex = self._texture(m.maps.base_color, sampler=1)  # clamped
+                self._add_material(m.id, {
+                    "name": m.id, "extensions": {"KHR_materials_unlit": {}},  # lighting is baked in
+                    "pbrMetallicRoughness": {"baseColorTexture": {"index": tex},
+                                             "metallicFactor": 0.0, "roughnessFactor": 1.0}})  # fmt: skip
+                if "KHR_materials_unlit" not in self.doc["extensionsUsed"]:
+                    self.doc["extensionsUsed"].append("KHR_materials_unlit")
+            return self._materials[m.id], rect
+        scale = m.uv_scale_m
+
+        def tile(uv: np.ndarray) -> np.ndarray:
+            return uv / scale
+
         if mid in self._materials:
-            return self._materials[mid], m.uv_scale_m
+            return self._materials[mid], tile
         maps = m.maps
         pbr: Json = {"metallicFactor": m.metalness, "roughnessFactor": m.roughness}
         if maps.base_color:
@@ -228,7 +265,7 @@ class _Glb:
             out["normalTexture"] = {"index": self._texture(maps.normal)}
         if maps.ao:
             out["occlusionTexture"] = {"index": self._texture(maps.ao)}
-        return self._add_material(m.id, out), m.uv_scale_m
+        return self._add_material(m.id, out), tile
 
     def model_material(self, key: str, m: PBRMaterial | None) -> int:
         """A catalogue model's own material. shortcut: base colour, metal-rough and normal maps
@@ -292,6 +329,27 @@ class _Glb:
                 }
             )
         self.doc["meshes"].append({"name": name, "primitives": out})
+        return len(self.doc["meshes"]) - 1
+
+    def points(self, name: str, pos: np.ndarray, rgb: np.ndarray) -> int:
+        """A point cloud (glTF mode 0), vertex-coloured and unlit."""
+        mat = self._add_material(
+            "reference:points",
+            {"name": "reference:points", "extensions": {"KHR_materials_unlit": {}},
+             "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1]}},
+        )  # fmt: skip
+        if "KHR_materials_unlit" not in self.doc["extensionsUsed"]:
+            self.doc["extensionsUsed"].append("KHR_materials_unlit")
+        attrs = {
+            "POSITION": self._accessor(pos, "VEC3"),
+            "COLOR_0": self._accessor(rgb / 255.0, "VEC3"),
+        }
+        self.doc["meshes"].append(
+            {
+                "name": name,
+                "primitives": [{"attributes": attrs, "mode": 0, "material": mat}],
+            }
+        )
         return len(self.doc["meshes"]) - 1
 
     def node(self, name: str, parent: int | None = None, **kw: Any) -> int:
@@ -387,9 +445,9 @@ def _object_prims(
     origin, as the 3D view does; a plain box when there is no model."""
     w, d, h = dims
     if item is None or not (ROOT / item.glb).exists():
-        mat, scale = gl.material(override, OBJECT)
+        mat, tex = gl.material(override, OBJECT)
         tri, uv = _box(w, h, d, (0, h / 2, 0), 0)
-        return [_flat(tri, uv / scale, mat)]
+        return [_flat(tri, tex(uv), mat)]
     parts, (lo, hi) = _model(item.glb)
     size = hi - lo
     s = np.array([w, h, d]) / np.where(size > 1e-6, size, 1)
@@ -408,12 +466,18 @@ def _object_prims(
     return out
 
 
-def to_glb(r: ResolvedScene, views: list[SavedView]) -> bytes:
+def to_glb(
+    r: ResolvedScene,
+    views: list[SavedView],
+    cloud: tuple[np.ndarray, np.ndarray] | None = None,
+) -> bytes:
+    """cloud: (xyz in plan coordinates with z up, rgb uint8), e.g. the registered survey points,
+    added as Reference > reference.points."""
     scene = r.scene
     gl = _Glb(r.materials)
     surf = {k: s.material_id for k, s in r.surfaces.items()}
 
-    def mat(key: str, fallback: str) -> tuple[int, float]:
+    def mat(key: str, fallback: str) -> tuple[int, UV]:
         return gl.material(surf.get(key), fallback)
 
     house = gl.node("House")
@@ -445,24 +509,24 @@ def to_glb(r: ResolvedScene, views: list[SavedView]) -> bytes:
             ("Floor", 0.0, [2, 1, 0], FLOOR),
             ("Ceiling", ceiling, [0, 1, 2], CEILING),
         ):
-            m, scale = mat(f"{part.lower()}:{room.id}", fallback)
+            m, tex = mat(f"{part.lower()}:{room.id}", fallback)
             p2 = flat[tris[:, order]].reshape(
                 -1, 2
             )  # plan CCW faces down in glTF: floors flip
             tri = np.column_stack([p2[:, 0], np.full(len(p2), z), p2[:, 1]])
             gl.doc["nodes"][group(room.id, part)]["mesh"] = gl.mesh(
-                f"{room.id}.{part}", [_flat(tri, p2 / scale, m)], lightmap=True
+                f"{room.id}.{part}", [_flat(tri, tex(p2), m)], lightmap=True
             )
 
     for wm in r.meshes:
         prims: list[Prim] = []
         for face, (tri, uv) in wall_parts(wm).items():
-            m, scale = (
-                (gl.colour(WALL), 1.0)
+            m, tex = (
+                (gl.colour(WALL), _same)
                 if face == "edge"
                 else mat(f"wall:{wm.wall_id}:{face}", WALL)
             )
-            prims.append(_flat(tri, uv / scale, m))
+            prims.append(_flat(tri, tex(uv), m))
         a, b = (
             r.surfaces.get(f"wall:{wm.wall_id}:a"),
             r.surfaces.get(f"wall:{wm.wall_id}:b"),
@@ -477,14 +541,32 @@ def to_glb(r: ResolvedScene, views: list[SavedView]) -> bytes:
     for bid, b in r.builtins.items():
         front, fs = mat(f"builtin:{bid}:front", FRONT)
         top, ts = mat(f"builtin:{bid}:top", TOP)
+        baked = r.materials.get(surf.get(f"builtin:{bid}:front") or "")
+        prov = baked.provenance if baked and baked.kind == "baked" else None
+        # A baked front covers the module faces facing the room; the rest keep what it had.
+        sides, ss = mat(prov.fallback_material_id or "", FRONT) if prov else (front, fs)
         fronts: list[tuple[np.ndarray, np.ndarray]] = []
+        rest: list[tuple[np.ndarray, np.ndarray]] = []
         tops: list[tuple[np.ndarray, np.ndarray]] = []
         for mod in b.modules:
             slab = mod.z == 0 and mod.h < 1.2
             body = mod.h - TOP_SLAB if slab else mod.h
             at = np.array([mod.x, mod.z, mod.y])
             tri, uv = _box(mod.w, body, mod.d, (0, body / 2, 0), mod.yaw)
-            fronts.append((tri + at, uv / fs))
+            if prov is None:
+                fronts.append((tri + at, fs(uv)))
+            else:
+                c, s = math.cos(math.radians(mod.yaw)), math.sin(math.radians(mod.yaw))
+                t3 = tri.reshape(-1, 3, 3)
+                n = np.cross(t3[:, 1] - t3[:, 0], t3[:, 2] - t3[:, 0])
+                facing = np.repeat(
+                    n @ np.array([-s, 0.0, c]) > 1e-9, 3
+                )  # plan (-s, c), glTF axes
+                run_uv = uv + np.array(
+                    [mod.x * c + mod.y * s, mod.z]
+                )  # as render/bake.planes
+                fronts.append((tri[facing] + at, fs(run_uv[facing])))
+                rest.append((tri[~facing] + at, ss(uv[~facing])))
             if slab:
                 tri, uv = _box(
                     mod.w,
@@ -493,9 +575,9 @@ def to_glb(r: ResolvedScene, views: list[SavedView]) -> bytes:
                     (0, mod.h - TOP_SLAB / 2, 0.01),
                     mod.yaw,
                 )
-                tops.append((tri + at, uv / ts))
+                tops.append((tri + at, ts(uv)))
         prims = [_flat(np.concatenate([t for t, _ in xs]), np.concatenate([u for _, u in xs]), m)
-                 for xs, m in ((fronts, front), (tops, top)) if xs]  # fmt: skip
+                 for xs, m in ((fronts, front), (rest, sides), (tops, top)) if xs]  # fmt: skip
         gl.node(
             f"builtin.{bid}",
             group(b.room_id, "Objects"),
@@ -543,4 +625,12 @@ def to_glb(r: ResolvedScene, views: list[SavedView]) -> bytes:
                                   "perspective": {"yfov": math.radians(v.fov_deg), "znear": 0.05, "zfar": 200.0}})  # fmt: skip
         gl.node(f"camera.{v.name}", house, camera=len(gl.doc["cameras"]) - 1,
                 translation=[v.eye[0], v.eye[2], v.eye[1]], rotation=_look_at(v))  # fmt: skip
+    if cloud is not None and len(cloud[0]):
+        xyz, rgb = cloud
+        ref = gl.node("Reference")
+        gl.node(
+            "reference.points",
+            ref,
+            mesh=gl.points("reference.points", xyz[:, [0, 2, 1]], rgb),
+        )
     return gl.glb()

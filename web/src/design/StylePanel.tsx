@@ -136,12 +136,12 @@ export function StylePanel({ projectId }: { projectId: string }) {
                 key={m.id}
                 m={m}
                 active={m.id === resolvedSurface.material_id}
-                onClick={() => void apply([{ op: "set_material", surface, material_id: m.id }])}
+                onClick={() => void apply([{ op: "set_material", surface, material_id: m.id, material: null }])}
               />
             ))}
           </div>
           {s.surface_materials[surface] && (
-            <button onClick={() => void apply([{ op: "set_material", surface, material_id: null }])}>
+            <button onClick={() => void apply([{ op: "set_material", surface, material_id: null, material: null }])}>
               Back to the style
             </button>
           )}

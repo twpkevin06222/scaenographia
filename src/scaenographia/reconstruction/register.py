@@ -58,7 +58,7 @@ def apply(params, q: np.ndarray) -> np.ndarray:
     return s * q @ (_rot(theta) @ FLIP).T + t
 
 
-def _icp(tree, plan, q, params, trims=(0.5, 0.3, 0.15), iters=15):
+def _icp(tree, plan, q, params, trims=(0.5, 0.3, 0.15), iters=15, fixed_scale=False):
     """Trimmed ICP for a 2D similarity q -> plan (q already mirrored), with a shrinking inlier
     radius so it can close the coarse search's grid error."""
     s, theta, t = params
@@ -73,7 +73,8 @@ def _icp(tree, plan, q, params, trims=(0.5, 0.3, 0.15), iters=15):
             u, sig, vt = np.linalg.svd((b - mb).T @ (a - ma) / len(a))
             sign = np.diag([1.0, np.sign(np.linalg.det(u @ vt)) or 1.0])
             r = u @ sign @ vt
-            s = float(np.trace(np.diag(sig) @ sign) / ((a - ma) ** 2).sum(1).mean())
+            if not fixed_scale:
+                s = float(np.trace(np.diag(sig) @ sign) / ((a - ma) ** 2).sum(1).mean())
             theta = float(np.arctan2(r[1, 0], r[0, 0]))
             t = mb - s * r @ ma
     return s, theta, t
@@ -88,11 +89,15 @@ CAMERA_MARGIN = 1.0  # metres around the plan's walls that still count as inside
 OUTLINE_MARGIN = 0.3
 
 
-def register(
+def candidates(
     video_pts: np.ndarray, plan_pts: np.ndarray, scales=None, grid: float = 0.4, cap: float = 0.5,
-    inlier: float = 0.15,
-) -> dict:  # fmt: skip
-    """Best (s, theta, t) taking 2D video wall points onto plan wall points, with fit metrics."""
+    yaws=None, accept=None, fixed_scale: bool = False,
+) -> list[tuple[float, tuple]]:  # fmt: skip
+    """Refined fits (mean capped chamfer, (s, theta, t)) taking 2D video wall points onto plan
+    wall points: a coarse search over yaws (default the four right angles), scales and
+    translations, the best few refined by trimmed ICP. accept(params) -> bool: a hint a fit must
+    satisfy (then every coarse candidate is refined, not just the best 12); fixed_scale: keep
+    each candidate's scale through ICP (pass scales=[1.0] for a metric scan)."""
     if len(video_pts) < 20 or len(plan_pts) < 20:
         raise ValueError(
             "not enough wall geometry to register (need walls in both plan and video)"
@@ -109,12 +114,10 @@ def register(
         -1,
     ).reshape(-1, 2)
     coarse = []
-    for theta in np.radians([0, 90, 180, 270]):
+    for theta in np.radians([0, 90, 180, 270]) if yaws is None else yaws:
         for s in scales:
             moved = s * q @ _rot(theta).T
-            offsets = centres - moved.mean(
-                0
-            )  # put the video's centroid on each grid cell
+            offsets = centres - moved.mean(0)  # the video's centroid on each grid cell
             d, _ = tree.query(
                 (moved[None] + offsets[:, None]).reshape(-1, 2),
                 distance_upper_bound=cap,
@@ -123,19 +126,59 @@ def register(
             for i in np.argsort(costs)[:3]:
                 coarse.append((costs[i], s, theta, offsets[i]))
     coarse.sort(key=lambda c: c[0])
-    best = None
-    for _, s, theta, t in coarse[
-        :12
-    ]:  # refine the best few; keep the lowest final cost
-        params = _icp(tree, plan_pts, q_all, (s, theta, t))
+    fits = []
+    for _, s, theta, t in coarse if accept else coarse[:12]:
+        params = _icp(tree, plan_pts, q_all, (s, theta, t), fixed_scale=fixed_scale)
+        if accept and not accept(params):
+            continue
         d, _ = tree.query(
             params[0] * q_all @ _rot(params[1]).T + params[2], distance_upper_bound=cap
         )
-        cost = float(np.minimum(d, cap).mean())
-        if best is None or cost < best[0]:
-            best = (cost, params)
-    cost, (s, theta, t) = best
+        fits.append((float(np.minimum(d, cap).mean()), params))
+    if not fits:
+        raise ValueError("no registration satisfies the hint")
+    return fits
+
+
+def runner_up(
+    fits: list[tuple[float, tuple]], best: tuple, video_pts: np.ndarray
+) -> float | None:
+    """The lowest cost of a fit that places the video differently from `best` (its centre over
+    0.5 m away, turned over 10 degrees or scaled over 5%): close to the best cost means the walls alone cannot
+    tell where the video is, e.g. a rectangular room fits turned 180 degrees too."""
+    centre = video_pts.mean(0) @ FLIP.T
+
+    def pose(prm) -> tuple[np.ndarray, float]:
+        return prm[0] * _rot(prm[1]) @ centre + prm[2], prm[1]
+
+    c0, y0, s0 = *pose(best), best[0]
+    costs = [
+        cost for cost, prm in fits
+        for c, y in [pose(prm)]
+        if np.linalg.norm(c - c0) > 0.5 or abs((y - y0 + np.pi) % (2 * np.pi) - np.pi) > np.radians(10)
+        or abs(np.log(prm[0] / s0)) > 0.05
+    ]  # fmt: skip
+    return min(costs) if costs else None
+
+
+def register(
+    video_pts: np.ndarray, plan_pts: np.ndarray, scales=None, grid: float = 0.4, cap: float = 0.5,
+    inlier: float = 0.15,
+) -> dict:  # fmt: skip
+    """Best (s, theta, t) taking 2D video wall points onto plan wall points, with fit metrics."""
+    fits = candidates(video_pts, plan_pts, scales, grid, cap)
+    best = min(fits, key=lambda f: f[0])
+    return fit_metrics(best[1], video_pts, plan_pts, cap, inlier)
+
+
+def fit_metrics(params, video_pts: np.ndarray, plan_pts: np.ndarray, cap: float = 0.5,
+                inlier: float = 0.15) -> dict:  # fmt: skip
+    """How well (s, theta, t) puts the video's wall points on the plan's."""
+    s, theta, t = params
+    tree = cKDTree(plan_pts)
     moved = apply((s, theta, t), video_pts)
+    d, _ = tree.query(moved, distance_upper_bound=cap)
+    cost = float(np.minimum(d, cap).mean())
     # shortcut: convex hull, so a courtyard or the inside of an L counts as on the plan; use the
     # rooms' union if that lets outdoor walls through.
     outline = shapely.MultiPoint(plan_pts).convex_hull.buffer(OUTLINE_MARGIN)

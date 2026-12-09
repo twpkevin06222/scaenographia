@@ -113,6 +113,7 @@ recon = [
     "mast3r-slam",
     "mast3r-slam-kernels",
     "lietorch",
+    "usd-core>=26.11",
 ]
 splat = [
     "gsplat>=1.5.3",

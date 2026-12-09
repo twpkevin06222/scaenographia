@@ -8,12 +8,21 @@ import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from "
 import * as THREE from "three";
 import { API } from "../api";
 import { EYE_HEIGHT, Fallback, WalkMovement } from "../components/three";
-import type { DerivedRoom, Pose, ResolvedBuiltIn, ResolvedScene, SavedView, SceneObject } from "../types/scene";
+import type {
+  DerivedRoom,
+  Pose,
+  ResolvedBuiltIn,
+  ResolvedModule,
+  ResolvedScene,
+  SavedView,
+  SceneObject,
+} from "../types/scene";
 import { itemFor, loadDaylight, wallGlbUrl, type CatalogItem } from "./api";
 import { Lighting } from "./Lighting3D";
 import type { Daylight } from "./schema";
 import { capturePasses, type Passes } from "./capture";
 import type { LongSide } from "./renderSize";
+import { frontUvBox } from "./bakedUv";
 import { surfaceMaterial, threeMaterial } from "./materials";
 import { RenderPanel } from "./RenderPanel";
 import { useDesign } from "./store";
@@ -199,17 +208,53 @@ function SceneObjectModel(props: {
 
 const TOP = 0.03; // worktop or top slab, metres
 
+/** A module's box, `body` high. With `sides`, the front is baked: its face takes the front material
+ * with UVs in the run's metres (along the run, height above the floor), as render/bake.py bakes
+ * it, and the other faces take `sides`. */
+function ModuleBody(props: {
+  m: ResolvedModule;
+  body: number;
+  front: THREE.Material;
+  sides: THREE.Material | undefined;
+  surface: string;
+  onSelect: () => void;
+  children?: React.ReactNode;
+}) {
+  const { m, body, front, sides, surface, onSelect, children } = props;
+  const baked = sides !== undefined;
+  const geometry = useMemo(
+    () => (baked ? frontUvBox(m, body) : new THREE.BoxGeometry(m.w, body, m.d)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the box only depends on these
+    [m.w, m.d, m.x, m.y, m.yaw, m.z, body, baked],
+  );
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <mesh
+      geometry={geometry}
+      material={sides ? [sides, sides, sides, sides, front, sides] : front}
+      position={[0, body / 2, 0]}
+      userData={{ surface }}
+      castShadow
+      receiveShadow
+      onClick={(e) => stop(e, onSelect)}
+    >
+      {children}
+    </mesh>
+  );
+}
+
 /** A built-in run: a box per module in the front material, base units under a top slab. Click the
  * top for the worktop surface, anything else for the fronts. */
 function BuiltInModel(props: {
   id: string;
   b: ResolvedBuiltIn;
   front: THREE.Material;
+  sides?: THREE.Material; // a baked front: what its other faces show
   top: THREE.Material;
   selected: boolean;
   onSelect: (part: "front" | "top") => void;
 }) {
-  const { id, b, front, top, selected, onSelect } = props;
+  const { id, b, front, sides, top, selected, onSelect } = props;
   return (
     <group>
       {b.modules.map((m, i) => {
@@ -217,17 +262,16 @@ function BuiltInModel(props: {
         const body = slab ? m.h - TOP : m.h;
         return (
           <group key={i} position={world(m.x, m.y, m.z)} rotation={[0, -THREE.MathUtils.degToRad(m.yaw), 0]}>
-            <mesh
-              position={[0, body / 2, 0]}
-              material={front}
-              userData={{ surface: `builtin:${id}:front` }}
-              castShadow
-              receiveShadow
-              onClick={(e) => stop(e, () => onSelect("front"))}
+            <ModuleBody
+              m={m}
+              body={body}
+              front={front}
+              sides={sides}
+              surface={`builtin:${id}:front`}
+              onSelect={() => onSelect("front")}
             >
-              <boxGeometry args={[m.w, body, m.d]} />
               {selected && <Edges color={SELECTED} />}
-            </mesh>
+            </ModuleBody>
             {slab && (
               <mesh
                 position={[0, m.h - TOP / 2, 0.01]}
@@ -325,6 +369,7 @@ export function View3D({
   const r = fixed ? fixed.resolved : design.resolved;
   const variantId = fixed ? fixed.id : design.variantId;
   const [mode, setMode] = useState<Mode>("orbit");
+  const [showBaked, setShowBaked] = useState(true); // baked render textures, or the materials under them
   const [isolate, setIsolate] = useState<string | null>(null);
   const [view, setView] = useState("");
   const link = useRef<CameraLink | null>(null);
@@ -381,7 +426,12 @@ export function View3D({
   const surface = selection?.surface;
   const openingWall =
     selection?.kind === "opening" ? r.scene.openings.find((o) => o.id === selection.id)?.wall_id : undefined;
-  const mat = (key: string, fallback: string) => threeMaterial(surfaceMaterial(r, key), fallback);
+  const mat = (key: string, fallback: string) => threeMaterial(surfaceMaterial(r, key, showBaked), fallback);
+  const hasBaked = Object.values(r.materials).some((m) => m.kind === "baked");
+  const bakedFront = (id: string) =>
+    showBaked && surfaceMaterial(r, `builtin:${id}:front`)?.kind === "baked"
+      ? threeMaterial(surfaceMaterial(r, `builtin:${id}:front`, false), "#f2efe9")
+      : undefined;
   const wallSelected = (id: string): Face | "all" | null => {
     if (openingWall === id || (selectedId === id && !surface)) return "all";
     if (surface === `wall:${id}:a`) return "a";
@@ -436,6 +486,15 @@ export function View3D({
           ))}
         </select>
         {!fixed && <button onClick={saveView}>Save view</button>}
+        {hasBaked && (
+          <button
+            className={showBaked ? "active" : ""}
+            title="Show the textures baked from approved renders, or the materials under them"
+            onClick={() => setShowBaked((b) => !b)}
+          >
+            {showBaked ? "Baked" : "Materials"}
+          </button>
+        )}
         {!fixed && (
           <RenderPanel
             projectId={projectId}
@@ -553,6 +612,7 @@ export function View3D({
               id={id}
               b={b}
               front={mat(`builtin:${id}:front`, "#f2efe9")}
+              sides={bakedFront(id)}
               top={mat(`builtin:${id}:top`, "#9a9a96")}
               selected={selectedId === id}
               onSelect={(part) => select({ kind: "builtin", id, surface: `builtin:${id}:${part}` })}

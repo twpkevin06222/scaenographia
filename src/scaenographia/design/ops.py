@@ -217,6 +217,27 @@ class SetWallKind(Model):
         _get(s.walls, self.wall_id, "wall").kind = self.kind
 
 
+class SetWallHeight(Model):
+    """Floor-to-ceiling height of a wall, e.g. an as-built ceiling height measured on site."""
+
+    op: Literal["set_wall_height"] = "set_wall_height"
+    wall_id: str
+    height: Annotated[float, Field(gt=0)]
+
+    def apply(self, s: Scene) -> None:
+        w = _get(s.walls, self.wall_id, "wall")
+        too_tall = [
+            o.id
+            for o in s.openings
+            if o.wall_id == w.id and o.sill + o.height > self.height
+        ]
+        if too_tall:
+            raise OpError(
+                f"wall {w.id} at {self.height:.2f} m would cut openings {too_tall}"
+            )
+        w.height = self.height
+
+
 class AddOpening(Model):
     op: Literal["add_opening"] = "add_opening"
     opening: Opening
@@ -489,14 +510,24 @@ class SetStyle(Model):
 
 
 class SetMaterial(Model):
-    """Override one surface's material; None goes back to what the styles give it."""
+    """Override one surface's material; None goes back to what the styles give it. `material`
+    adds that material to the scene in the same op (a baked texture made for this surface),
+    so one undo takes both back."""
 
     op: Literal["set_material"] = "set_material"
     surface: str
     material_id: str | None
+    material: Material | None = None
 
     def apply(self, s: Scene) -> None:
         _check_surface(s, self.surface)
+        if self.material is not None:
+            if self.material.id != self.material_id:
+                raise OpError(
+                    f"set_material: material {self.material.id!r} is not {self.material_id!r}"
+                )
+            s.materials = [m for m in s.materials if m.id != self.material.id]
+            s.materials.append(self.material.model_copy(deep=True))
         if self.material_id is None:
             s.surface_materials.pop(self.surface, None)
         else:
@@ -581,6 +612,7 @@ Op = Annotated[
     | MoveWall
     | RemoveWall
     | SetWallKind
+    | SetWallHeight
     | AddOpening
     | UpdateOpening
     | RemoveOpening

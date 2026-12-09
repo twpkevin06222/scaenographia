@@ -138,6 +138,19 @@ export const materialSchema = z.object({
   tags: z.array(z.string()),
   licence: z.string(),
   source: z.string(),
+  uv_rect: z.tuple([z.number(), z.number(), z.number(), z.number()]).nullable(),
+  provenance: z
+    .object({
+      surface: z.string(),
+      fallback_material_id: nullableString,
+      sources: z.array(
+        z.object({ render_id: z.string(), output_id: z.string(), image: z.string(), share: z.number() }),
+      ),
+      coverage: z.number(),
+      texels_per_m: z.number(),
+      created: z.string(),
+    })
+    .nullable(),
 }) satisfies z.ZodType<Material>;
 
 const roleSpec = z.object({
