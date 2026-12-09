@@ -30,6 +30,11 @@ KEEP = (
 )
 
 
+def _count(n: int, thing: str) -> str:
+    """'sofa', '2 dining chairs', '12 downlights'."""
+    return f"{n} {thing}s" if n > 1 else thing
+
+
 def build_prompt(
     r: ResolvedScene, room_id: str | None, lighting: str | None, extra: str = ""
 ) -> str:
@@ -67,8 +72,7 @@ def build_prompt(
     )
     if things:
         parts.append(
-            "Furniture: "
-            + ", ".join(f"{n} {c}" if n > 1 else c for c, n in sorted(things.items()))
+            "Furniture: " + ", ".join(_count(n, c) for c, n in sorted(things.items()))
         )
 
     parts.append(f"Lighting: {LIGHTING.get(lighting or '', DEFAULT_LIGHTING)}")
@@ -77,7 +81,7 @@ def build_prompt(
     )
     if lamps and lighting == "evening":
         parts.append(
-            "Lamps: " + ", ".join(f"{n} {k}" for k, n in sorted(lamps.items()))
+            "Lamps: " + ", ".join(_count(n, k) for k, n in sorted(lamps.items()))
         )
     if style and style.spec and style.spec.lighting:
         parts.append(", ".join(sorted(style.spec.lighting)))

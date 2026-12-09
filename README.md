@@ -19,8 +19,9 @@ The name comes from Vitruvius' three drawings: *ichnographia* (ground plan),
    category and size, SigLIP 2 finds it in the catalogue, or TRELLIS.2 generates it.
 4. **3D view of the same scene:** click a surface or an object and prompt its colour, material,
    style or lighting. Changes show in 2D at once.
-5. **Out:** DXF with as-built, proposed and demolished layers. Space-plan PDF/SVG, renders and glTF
-   export are not built yet.
+5. **Out:** DXF with as-built, proposed and demolished layers, a dimensioned space-plan PDF/SVG
+   (furniture, finishes, lighting, room schedule), concept renders from local diffusion, one glTF
+   per variant for Blender and Unity, and a static review bundle for clients.
 6. **Later (phase 4):** a walkthrough video is reconstructed (VGGT, SpatialLM), registered to the
    plan and used to check its dimensions. These stages exist from the first version of the project.
 
@@ -168,22 +169,55 @@ envs/trellis2/prepare_sources.sh && (cd envs/trellis2 && uv sync)
 You can also import your own GLB, glTF, OBJ or FBX model in the same viewer. `tests/e2e/test_phase1.py`
 runs these steps through the API with the models mocked: `uv run pytest tests/e2e`.
 
+## Style, light, furnish and hand over (phase 3)
+
+Carrying on in the same variant:
+
+1. **Style from a photo:** in **Style**, pick reference photos (and a short brief) and click
+   **Read style**. The VLM describes the look per surface role; **Match materials** picks library
+   materials for it (CIEDE2000 colour match, never chosen by the VLM). Then **Apply to house**, or
+   to the selected room.
+2. **Lights:** draw a box over a room and ask *"warm downlights, 1.2 m apart"*, or *"pendants over
+   the table"*. The 3D view shows them with the sun path for the day you pick.
+3. **Furnish a zone:** draw a box and ask *"a seating area here"*. The room program
+   (`programs/<room type>.yaml`) and its solver place the pieces against walls, facing each other
+   and clear of doors and walkways.
+4. **Space plan:** **Space plan PDF** (or `.../space-plan/<sheet>.svg`) gives dimensioned
+   furniture, finishes and lighting plans and a room schedule, at 1:50 or 1:100.
+5. **Render this view:** in the 3D view, **Render…** sends beauty, depth, normals, edges and
+   object-ID passes; the GPU worker puts vLLM to sleep, runs Qwen-Image-Edit, Qwen-Image +
+   ControlNet-Union or FLUX.2 [klein] 4B (`envs/render`), and wakes it again. The prompt is built
+   from the room type, its style and the lighting preset. **Renders** groups them by variant and
+   room with a before/after slider; approving one locks the room's style for later renders.
+6. **Export glTF** gives one `.glb` per variant (House > Room > Walls, Floor, Ceiling, Objects,
+   Lights; PBR materials, lights, saved views as cameras, a lightmap UV set). Blender:
+   `blender --python src/scaenographia/export/blender_setup.py -- house.glb --hdri sky.exr`.
+   Unity: [docs/unity.md](docs/unity.md).
+7. **Review:** **Compare** shows two variants side by side (plans, 3D, renders) with what changed;
+   **Comment** (C) pins a note to a plan point or an object; **Review bundle** downloads a zip
+   with an offline `index.html` of the space plan, renders and comments to send to a client.
+
+Renders need the diffusion weights in `checkpoints/hf` (licences in
+[third_party/LICENSES.md](third_party/LICENSES.md); never FLUX.2 [dev] or [klein] 9B):
+
+```bash
+(cd envs/render && uv sync)
+HF_HOME=checkpoints/hf uv run --project envs/render hf download black-forest-labs/FLUX.2-klein-4B  # fast previews
+```
+
+`tests/e2e/test_phase3.py` runs these steps through the API and the worker with the VLM and the
+diffusion pipeline mocked.
+
 ## Status
 
-Phase 1 runs end to end: plan → vectorize → correct → variants → region prompts →
-reference image → object → warnings → DXF. Built on top of it so far:
-- the 3D view
-- materials and styles
-- lights with a daylight path and presets (morning, midday, golden hour, evening)
-- parametric built-ins
-- zone furnishing
+Phases 1 to 3 run end to end:
+- phase 1: plan → vectorize → correct → variants → region prompts → reference image → object →
+  warnings → DXF
+- the 3D view, parametric built-ins
+- phase 3: styles from photos → lights (with a daylight path) → zone furnishing → space-plan
+  PDF/SVG → diffusion renders → glTF → compare, comments and the review bundle
 
-Not built yet:
-- the space-plan PDF/SVG
-- diffusion renders
-- glTF export
-- the client review bundle
-- phase 4 calibration on the new design model
+Not built yet: phase 4 calibration on the new design model.
 
 The video stages (`extract_frames`, `reconstruct` (VGGT), `layout` (SpatialLM), `register`, `splat`
 (gsplat)) run on local models. They have been tested on one real walkthrough of an empty house.
