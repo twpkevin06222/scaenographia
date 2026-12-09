@@ -2481,6 +2481,53 @@
     }
    }
   },
+  "/projects/{project_id}/variants/{variant_id}/export.glb": {
+   "get": {
+    "summary": "Export Glb",
+    "description": "The variant as one binary glTF for Blender and Unity: House > Room > {Walls, Floor,\nCeiling, Objects, Lights}, PBR materials, a lightmap UV set, lights and the saved views as\ncameras (docs/unity.md, export/blender_setup.py). Kept in exports/.",
+    "operationId": "export_glb_projects__project_id__variants__variant_id__export_glb_get",
+    "parameters": [
+     {
+      "name": "variant_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Variant Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/projects/{project_id}/variants/{variant_id}/space-plan.pdf": {
    "get": {
     "summary": "Export Space Plan Pdf",

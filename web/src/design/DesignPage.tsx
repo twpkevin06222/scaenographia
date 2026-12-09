@@ -195,6 +195,11 @@ export function DesignPage({ projectId }: { projectId: string }) {
           </a>
         )}
         {variant && (
+          <a className="button" href={`${API}/projects/${projectId}/variants/${variant.id}/export.glb`} download>
+            Export glTF
+          </a>
+        )}
+        {variant && (
           <a className="button" href={`${API}/projects/${projectId}/variants/${variant.id}/space-plan.pdf`} download>
             Space plan PDF
           </a>

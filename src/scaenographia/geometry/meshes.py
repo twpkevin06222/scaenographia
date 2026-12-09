@@ -87,14 +87,10 @@ def cached(key: str) -> WallMesh | None:
     return _cache.get(key)
 
 
-def to_glb(mesh: WallMesh) -> bytes:
-    """The mesh as binary glTF, y up, in three named parts: "a" and "b", the wall's two faces
-    (a: left of a->b), and "edge" (top, ends, reveals), so each face can take its own material.
-    UVs are metres (along the wall, up), so a texture repeats every Material.uv_scale_m.
-    Plan (x, y, z up) -> glTF (x, z, y) mirrors, so each triangle's winding is reversed."""
-    import trimesh
-    from trimesh.visual import TextureVisuals
-
+def wall_parts(mesh: WallMesh) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+    """The mesh split into "a" and "b", the wall's two faces (a: left of a->b), and "edge" (top,
+    ends, reveals), each as unindexed triangles in glTF axes (y up) and their UVs in metres
+    (along the wall, up). Plan (x, y, z up) -> glTF (x, z, y) mirrors, so winding is reversed."""
     v = np.asarray(mesh.vertices, dtype=np.float64).reshape(-1, 3)
     f = np.asarray(mesh.faces, dtype=np.int64).reshape(-1, 3)
     tri = v[f]  # (n, 3, 3), plan coordinates
@@ -108,10 +104,10 @@ def to_glb(mesh: WallMesh) -> bytes:
     rel = tri - np.array([ax, ay, 0.0])
     along, across, up = rel @ u, rel @ left, rel[..., 2]
     flat = np.abs(normal[:, 2]) > 0.5  # top or bottom
-    parts = {"a": side > 0.5, "b": side < -0.5}
-    parts["edge"] = ~(parts["a"] | parts["b"])
-    scene = trimesh.Scene()
-    for name, keep in parts.items():
+    keeps = {"a": side > 0.5, "b": side < -0.5}
+    keeps["edge"] = ~(keeps["a"] | keeps["b"])
+    parts: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+    for name, keep in keeps.items():
         if not keep.any():
             continue
         uv = np.stack([along, up], -1)  # faces: along the wall, up
@@ -121,9 +117,21 @@ def to_glb(mesh: WallMesh) -> bytes:
         verts = tri[keep][:, ::-1].reshape(-1, 3)[
             :, [0, 2, 1]
         ]  # reversed winding, y up
+        parts[name] = (verts, uv[keep][:, ::-1].reshape(-1, 2))
+    return parts
+
+
+def to_glb(mesh: WallMesh) -> bytes:
+    """The mesh as binary glTF in wall_parts' three named parts, so each face can take its own
+    material. UVs are metres, so a texture repeats every Material.uv_scale_m."""
+    import trimesh
+    from trimesh.visual import TextureVisuals
+
+    scene = trimesh.Scene()
+    for name, (verts, uv) in wall_parts(mesh).items():
         part = trimesh.Trimesh(
             verts, np.arange(len(verts)).reshape(-1, 3), process=False,
-            visual=TextureVisuals(uv=uv[keep][:, ::-1].reshape(-1, 2)),
+            visual=TextureVisuals(uv=uv),
         )  # fmt: skip
         scene.add_geometry(part, node_name=name, geom_name=name)
     return scene.export(
