@@ -44,9 +44,9 @@
 | `briaai/RMBG-2.0` (**not used, not downloaded**: TRELLIS.2's background remover is stubbed out; inputs are SAM cutouts) | — | **⚠ NON-COMMERCIAL: CC-BY-NC-4.0** | https://huggingface.co/briaai/RMBG-2.0 |
 | CubiCasa5k `model_best_val_loss_var.pkl` (the only published checkpoint; Google Drive, sha256 `dd20b4e1bf1d670f2125107b079df06958b1ccd36e49a464ab739aeb00b8e7a2`) | vectorize_floorplan stage | **⚠ NON-COMMERCIAL: CC-BY-NC-4.0** | https://drive.google.com/file/d/1gRB7ez1e4H7a9Y09lLqRuna0luZO5VRK |
 | `Qwen/Qwen-Image-Edit-2511` (not downloaded yet) | render_concept `qwen_edit`: multi-image edit of the 3D view (envs/render) | Apache-2.0 | https://huggingface.co/Qwen/Qwen-Image-Edit-2511 |
-| `Qwen/Qwen-Image` (not downloaded yet) | render_concept `qwen_controlnet`: base model | Apache-2.0 | https://huggingface.co/Qwen/Qwen-Image |
-| `InstantX/Qwen-Image-ControlNet-Union` (not downloaded yet) | render_concept `qwen_controlnet`: depth + canny control | Apache-2.0 | https://huggingface.co/InstantX/Qwen-Image-ControlNet-Union |
-| `black-forest-labs/FLUX.2-klein-4B` (not downloaded yet) | render_concept `flux2_klein4b`: fast previews. **Never the [klein] 9B or FLUX.2 [dev]: both non-commercial** | Apache-2.0 | https://huggingface.co/black-forest-labs/FLUX.2-klein-4B |
+| `Qwen/Qwen-Image` (downloaded to `checkpoints/hf`, revision `75e0b4be`) | render_concept `qwen_controlnet`: base model | Apache-2.0 | https://huggingface.co/Qwen/Qwen-Image |
+| `InstantX/Qwen-Image-ControlNet-Union` (downloaded to `checkpoints/hf`, revision `b13036f0`) | render_concept `qwen_controlnet`: depth + canny control | Apache-2.0 | https://huggingface.co/InstantX/Qwen-Image-ControlNet-Union |
+| `black-forest-labs/FLUX.2-klein-4B` (downloaded to `checkpoints/hf`, revision `e7b7dc27`) | render_concept `flux2_klein4b`: fast previews. **Never the [klein] 9B or FLUX.2 [dev]: both non-commercial** | Apache-2.0 | https://huggingface.co/black-forest-labs/FLUX.2-klein-4B |
 
 ## 3D assets
 
