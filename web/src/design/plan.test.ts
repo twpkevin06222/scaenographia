@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Wall } from "../types/scene.ts";
-import { dimension, shapePath, snapOpening, snapPoint, swingPaths } from "./plan.ts";
+import { dimension, legibleDimensions, shapePath, snapOpening, snapPoint, swingPaths } from "./plan.ts";
 import { resolvedSchema } from "./schema.ts";
 
 const wall = (id: string, a: [number, number], b: [number, number]): Wall => ({
@@ -67,4 +67,27 @@ test("paths and labels", () => {
   const d = dimension([0, 0], [0, -3], 0.5); // runs "up" the screen: text stays upright
   assert.equal(d.text, "3.00 m");
   assert.equal(d.angle, 90);
+});
+
+test("short wall pieces drop their dimensions until zoomed in; labels never overlap", () => {
+  // A 4 m wall, and beside it a chain of 10 cm pieces like a vectorized draft's.
+  const long = { a: [0, 0] as [number, number], b: [4, 0] as [number, number], offset: 0.2 };
+  const pieces = Array.from({ length: 10 }, (_, i) => ({
+    a: [i * 0.1, 1] as [number, number],
+    b: [(i + 1) * 0.1, 1] as [number, number],
+    offset: 0.2,
+  }));
+  const texts = (px: number) => legibleDimensions([...pieces, long], px).map((d) => d.text);
+  assert.deepEqual(texts(0.02), ["4.00 m"]); // 2 cm a pixel: a 10 cm piece can't hold "0.10 m"
+  const close = legibleDimensions([...pieces, long], 0.001); // 1 mm a pixel
+  assert.equal(close.length, 11);
+  // Two walls on the same line: the shorter one's label would sit on the longer one's.
+  const twin = legibleDimensions([long, { ...long, b: [3.9, 0] }], 0.02);
+  assert.deepEqual(
+    twin.map((d) => d.text),
+    ["4.00 m"],
+  );
+  // Dimensions drawn by hand always show.
+  const mine = legibleDimensions([{ ...pieces[0]!, always: true }], 0.02);
+  assert.equal(mine.length, 1);
 });

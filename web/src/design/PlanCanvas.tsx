@@ -6,7 +6,8 @@ import { itemFor, type CatalogItem } from "./api";
 import { addOpening, addWall, moveObject, moveWall, OPENING_DEFAULTS, updateOpening } from "./ops";
 import {
   bounds,
-  dimension,
+  legibleDimensions,
+  type Dim,
   dist,
   newId,
   project,
@@ -454,10 +455,13 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
     );
   }
 
-  const dims: [Vec2, Vec2, number][] = [
-    ...walls.map((w): [Vec2, Vec2, number] => [w.a, w.b, w.thickness / 2 + DIM_OFFSET_PX * px]),
-    ...(meta.dimensions ?? []).map(([a, b]): [Vec2, Vec2, number] => [a, b, 0]),
-  ];
+  const dims = legibleDimensions(
+    [
+      ...walls.map((w): Dim => ({ a: w.a, b: w.b, offset: w.thickness / 2 + DIM_OFFSET_PX * px })),
+      ...(meta.dimensions ?? []).map(([a, b]): Dim => ({ a, b, offset: 0, always: true })),
+    ],
+    px,
+  );
 
   const offset = meta.underlayOffset ?? [0, 0];
   return (
@@ -495,9 +499,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         {ghost && scene(ghost, true)}
 
         <g className="dimensions" pointerEvents="none">
-          {dims.map(([a, b, off], i) => {
-            if (dist(a, b) < 1e-6) return null;
-            const dm = dimension(a, b, off);
+          {dims.map((dm, i) => {
             return (
               <g key={i}>
                 <line x1={dm.p[0]} y1={dm.p[1]} x2={dm.q[0]} y2={dm.q[1]} />
