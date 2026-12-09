@@ -194,6 +194,12 @@ Carrying on in the same variant:
    ControlNet-Union or FLUX.2 [klein] 4B (`envs/render`), and wakes it again. The prompt is built
    from the room type, its style and the lighting preset. **Renders** groups them by variant and
    room with a before/after slider; approving one locks the room's style for later renders.
+   **Bake approved into textures** projects a variant's approved renders onto the wall faces,
+   floors and built-in fronts they see (render/bake.py: a homography per surface plane, an
+   occlusion check against the depth and id passes, a blend weighted by view angle and distance,
+   the previous material where no render saw). Each surface gets one undoable `set_material` op
+   carrying a baked material with its provenance; the 3D view's **Baked/Materials** button
+   switches between them. Runs on the GPU if there is one.
 6. **Export glTF** gives one `.glb` per variant (House > Room > Walls, Floor, Ceiling, Objects,
    Lights; PBR materials, lights, saved views as cameras, a lightmap UV set). Blender:
    `blender --python src/scaenographia/export/blender_setup.py -- house.glb --hdri sky.exr`.

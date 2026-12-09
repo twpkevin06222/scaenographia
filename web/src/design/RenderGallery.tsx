@@ -1,8 +1,9 @@
 /** Concept renders, grouped by variant and room, each with a before/after slider over the plain
- * 3D view. Approving one makes it the room's style lock. Renders never edit the scene. */
+ * 3D view. Approving one makes it the room's style lock. Renders never edit the scene; baking the
+ * approved ones into textures does, through set_material ops (undo takes them back). */
 import { useCallback, useEffect, useState } from "react";
 import { artifactUrl } from "../api";
-import { approveRender, listRenders, type RenderEntry, type RenderOutput } from "./api";
+import { approveRender, listRenders, runJob, type RenderEntry, type RenderOutput } from "./api";
 import { useDesign } from "./store";
 
 function BeforeAfter({ before, after }: { before: string; after: string }) {
@@ -25,9 +26,12 @@ function BeforeAfter({ before, after }: { before: string; after: string }) {
 
 /** variantId: show only that variant's renders (compare mode). */
 export function RenderGallery({ projectId, variantId: only }: { projectId: string; variantId?: string }) {
-  const { variants, resolved } = useDesign();
+  const d = useDesign();
+  const { variants, resolved } = d;
   const [renders, setRenders] = useState<RenderEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [baking, setBaking] = useState<string | null>(null); // variant id
+  const [baked, setBaked] = useState<string | null>(null);
   const load = useCallback(
     () => listRenders(projectId).then(setRenders, (e: unknown) => setError(String(e))),
     [projectId],
@@ -54,16 +58,49 @@ export function RenderGallery({ projectId, variantId: only }: { projectId: strin
     }
   }
 
+  async function bake(variantId: string) {
+    setBaking(variantId);
+    setBaked(null);
+    setError(null);
+    try {
+      const r = (await runJob(projectId, "bake_textures", { variant_id: variantId })) as {
+        baked: string[];
+        skipped: Record<string, string>;
+      };
+      const skipped = Object.keys(r.skipped).length;
+      setBaked(
+        `Baked ${r.baked.length} surfaces` +
+          (skipped ? `; ${skipped} barely seen, left as they were.` : ".") +
+          " Undo takes them back one at a time.",
+      );
+      if (d.variantId === variantId) await d.selectVariant(variantId);
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBaking(null);
+    }
+  }
+
   return (
     <div className="render-gallery">
       <div className="toolbar">
         <button onClick={() => void load()}>Refresh</button>
         {error && <span className="error">{error}</span>}
+        {baked && <span className="hint">{baked}</span>}
       </div>
       {groups.size === 0 && <p className="empty">No renders yet: use Render… in the 3D view.</p>}
       {[...groups].map(([variantId, rooms]) => (
         <section key={variantId}>
-          <h2>{variantName(variantId)}</h2>
+          <h2>
+            {variantName(variantId)}{" "}
+            <button
+              disabled={baking !== null || ![...rooms.values()].flat().some((e) => e.outputs.some((o) => o.approved))}
+              title="Project the approved renders onto the walls, floors and built-in fronts they see"
+              onClick={() => void bake(variantId)}
+            >
+              {baking === variantId ? "Baking…" : "Bake approved into textures"}
+            </button>
+          </h2>
           {[...rooms].map(([roomId, entries]) => (
             <div key={roomId} className="render-room">
               <h3>{roomName(roomId || null)}</h3>

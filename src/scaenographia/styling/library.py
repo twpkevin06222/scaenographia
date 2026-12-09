@@ -6,8 +6,9 @@ import json
 from functools import cache
 from pathlib import Path
 
-from scaenographia.objects.catalog import ASSETS
+from scaenographia.objects.catalog import ASSETS, ROOT
 from scaenographia.scene.models import Material, Scene, Style
+from scaenographia.storage import project_dir
 
 MATERIALS = ASSETS / "materials.json"
 LOCAL_MATERIALS = ASSETS / "materials.local.json"
@@ -57,3 +58,16 @@ def materials_for(scene: Scene) -> dict[str, Material]:
 
 def styles_for(scene: Scene) -> dict[str, Style]:
     return load_styles() | {s.id: s for s in scene.styles}
+
+
+def texture_file(path: str) -> Path:
+    """A material map's file: repo-relative (assets/...), or projects/<id>/artifacts/<path> for a
+    project's own textures (baked ones), which is also their URL under the API."""
+    parts = path.split("/")
+    if len(parts) > 3 and parts[0] == "projects" and parts[2] == "artifacts":
+        root = project_dir(parts[1]).resolve()
+        f = root.joinpath(*parts[3:]).resolve()
+        if not f.is_relative_to(root):
+            raise ValueError(f"texture {path!r} is outside its project")
+        return f
+    return ROOT / path

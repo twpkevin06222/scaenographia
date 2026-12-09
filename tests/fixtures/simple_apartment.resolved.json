@@ -2249,7 +2249,9 @@
     "plank"
    ],
    "licence": "CC0 (plain colour)",
-   "source": "curated"
+   "source": "curated",
+   "uv_rect": null,
+   "provenance": null
   },
   "paint-ceiling": {
    "id": "paint-ceiling",
@@ -2273,7 +2275,9 @@
     "matte"
    ],
    "licence": "CC0 (plain colour)",
-   "source": "curated"
+   "source": "curated",
+   "uv_rect": null,
+   "provenance": null
   },
   "satin-white": {
    "id": "satin-white",
@@ -2296,7 +2300,9 @@
     "satin"
    ],
    "licence": "CC0 (plain colour)",
-   "source": "curated"
+   "source": "curated",
+   "uv_rect": null,
+   "provenance": null
   },
   "paint-white": {
    "id": "paint-white",
@@ -2320,7 +2326,9 @@
     "matte"
    ],
    "licence": "CC0 (plain colour)",
-   "source": "curated"
+   "source": "curated",
+   "uv_rect": null,
+   "provenance": null
   },
   "tile-white": {
    "id": "tile-white",
@@ -2344,7 +2352,9 @@
     "gloss"
    ],
    "licence": "CC0 (plain colour)",
-   "source": "curated"
+   "source": "curated",
+   "uv_rect": null,
+   "provenance": null
   }
  },
  "builtins": {},

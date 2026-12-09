@@ -161,6 +161,9 @@ def resolve_surfaces(
             mid, source = None, "none"
         if mid is not None:
             used[mid] = library[mid]
+            prov = library[mid].provenance
+            if prov and prov.fallback_material_id in library:
+                used[prov.fallback_material_id] = library[prov.fallback_material_id]
         surfaces[key] = ResolvedSurface(
             role=role, room_id=room_id, material_id=mid, source=source
         )

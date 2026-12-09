@@ -3930,6 +3930,96 @@
     ],
     "title": "BackendInfo"
    },
+   "BakeProvenance": {
+    "properties": {
+     "surface": {
+      "type": "string",
+      "title": "Surface",
+      "description": "Surface key it was baked for."
+     },
+     "fallback_material_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fallback Material Id",
+      "description": "What the surface had before: shown where no render saw it, and by the viewer's materials mode."
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/BakeSource"
+      },
+      "type": "array",
+      "title": "Sources"
+     },
+     "coverage": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Coverage",
+      "description": "Share of the surface's texels some render saw."
+     },
+     "texels_per_m": {
+      "type": "number",
+      "title": "Texels Per M"
+     },
+     "created": {
+      "type": "string",
+      "title": "Created",
+      "description": "ISO time of the bake."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "surface",
+     "fallback_material_id",
+     "sources",
+     "coverage",
+     "texels_per_m",
+     "created"
+    ],
+    "title": "BakeProvenance",
+    "description": "Where a baked texture came from, so it can be checked, redone or undone."
+   },
+   "BakeSource": {
+    "properties": {
+     "render_id": {
+      "type": "string",
+      "title": "Render Id"
+     },
+     "output_id": {
+      "type": "string",
+      "title": "Output Id"
+     },
+     "image": {
+      "type": "string",
+      "title": "Image",
+      "description": "Project path of the render image."
+     },
+     "share": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Share",
+      "description": "Its share of the blended texels."
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "render_id",
+     "output_id",
+     "image",
+     "share"
+    ],
+    "title": "BakeSource",
+    "description": "One approved render that went into a baked texture."
+   },
    "Body_upload_floorplan_projects__project_id__floorplan_post": {
     "properties": {
      "file": {
@@ -5625,6 +5715,44 @@
      "source": {
       "type": "string",
       "title": "Source"
+     },
+     "uv_rect": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 4,
+        "minItems": 4
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uv Rect",
+      "description": "baked: the texture covers this rectangle of the surface's UVs in metres (u0, v0, u1, v1) once, clamped at its edges; null: it repeats every uv_scale_m. Row 0 of the image is v1."
+     },
+     "provenance": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BakeProvenance"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "additionalProperties": false,
@@ -5703,6 +5831,44 @@
      "source": {
       "type": "string",
       "title": "Source"
+     },
+     "uv_rect": {
+      "anyOf": [
+       {
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array",
+        "maxItems": 4,
+        "minItems": 4
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uv Rect",
+      "description": "baked: the texture covers this rectangle of the surface's UVs in metres (u0, v0, u1, v1) once, clamped at its edges; null: it repeats every uv_scale_m. Row 0 of the image is v1."
+     },
+     "provenance": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BakeProvenance"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "additionalProperties": false,
@@ -5718,7 +5884,9 @@
      "uv_scale_m",
      "tags",
      "licence",
-     "source"
+     "source",
+     "uv_rect",
+     "provenance"
     ],
     "title": "Material",
     "description": "pbr: textured, its base_color the texture's mean (what colour matching uses); color: a\nplain colour; baked: textures with lighting baked in (renders, projections)."
@@ -8244,6 +8412,16 @@
        }
       ],
       "title": "Material Id"
+     },
+     "material": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Material-Input"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "additionalProperties": false,
@@ -8253,7 +8431,7 @@
      "material_id"
     ],
     "title": "SetMaterial",
-    "description": "Override one surface's material; None goes back to what the styles give it."
+    "description": "Override one surface's material; None goes back to what the styles give it. `material`\nadds that material to the scene in the same op (a baked texture made for this surface),\nso one undo takes both back."
    },
    "SetMaterial-Output": {
     "properties": {
@@ -8277,6 +8455,16 @@
        }
       ],
       "title": "Material Id"
+     },
+     "material": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Material-Output"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "additionalProperties": false,
@@ -8284,10 +8472,11 @@
     "required": [
      "op",
      "surface",
-     "material_id"
+     "material_id",
+     "material"
     ],
     "title": "SetMaterial",
-    "description": "Override one surface's material; None goes back to what the styles give it."
+    "description": "Override one surface's material; None goes back to what the styles give it. `material`\nadds that material to the scene in the same op (a baked texture made for this surface),\nso one undo takes both back."
    },
    "SetNorth-Input": {
     "properties": {

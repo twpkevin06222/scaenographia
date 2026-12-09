@@ -510,14 +510,24 @@ class SetStyle(Model):
 
 
 class SetMaterial(Model):
-    """Override one surface's material; None goes back to what the styles give it."""
+    """Override one surface's material; None goes back to what the styles give it. `material`
+    adds that material to the scene in the same op (a baked texture made for this surface),
+    so one undo takes both back."""
 
     op: Literal["set_material"] = "set_material"
     surface: str
     material_id: str | None
+    material: Material | None = None
 
     def apply(self, s: Scene) -> None:
         _check_surface(s, self.surface)
+        if self.material is not None:
+            if self.material.id != self.material_id:
+                raise OpError(
+                    f"set_material: material {self.material.id!r} is not {self.material_id!r}"
+                )
+            s.materials = [m for m in s.materials if m.id != self.material.id]
+            s.materials.append(self.material.model_copy(deep=True))
         if self.material_id is None:
             s.surface_materials.pop(self.surface, None)
         else:

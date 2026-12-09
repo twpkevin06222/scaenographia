@@ -227,6 +227,11 @@ export interface Material {
   tags: string[];
   licence: string;
   source: string;
+  /**
+   * baked: the texture covers this rectangle of the surface's UVs in metres (u0, v0, u1, v1) once, clamped at its edges; null: it repeats every uv_scale_m. Row 0 of the image is v1.
+   */
+  uv_rect: [number, number, number, number] | null;
+  provenance: BakeProvenance | null;
 }
 /**
  * Texture paths relative to the repo (assets/...), glTF conventions (normal map: OpenGL).
@@ -237,6 +242,44 @@ export interface MaterialMaps {
   roughness: string | null;
   metalness: string | null;
   ao: string | null;
+}
+/**
+ * Where a baked texture came from, so it can be checked, redone or undone.
+ */
+export interface BakeProvenance {
+  /**
+   * Surface key it was baked for.
+   */
+  surface: string;
+  /**
+   * What the surface had before: shown where no render saw it, and by the viewer's materials mode.
+   */
+  fallback_material_id: string | null;
+  sources: BakeSource[];
+  /**
+   * Share of the surface's texels some render saw.
+   */
+  coverage: number;
+  texels_per_m: number;
+  /**
+   * ISO time of the bake.
+   */
+  created: string;
+}
+/**
+ * One approved render that went into a baked texture.
+ */
+export interface BakeSource {
+  render_id: string;
+  output_id: string;
+  /**
+   * Project path of the render image.
+   */
+  image: string;
+  /**
+   * Its share of the blended texels.
+   */
+  share: number;
 }
 export interface Style {
   id: string;
@@ -891,12 +934,15 @@ export interface SetStyle {
   style: Style;
 }
 /**
- * Override one surface's material; None goes back to what the styles give it.
+ * Override one surface's material; None goes back to what the styles give it. `material`
+ * adds that material to the scene in the same op (a baked texture made for this surface),
+ * so one undo takes both back.
  */
 export interface SetMaterial {
   op: "set_material";
   surface: string;
   material_id: string | null;
+  material: Material | null;
 }
 /**
  * Give a surface another role (e.g. make a wall face the accent wall); None: its own.

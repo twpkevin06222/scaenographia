@@ -189,6 +189,31 @@ class MaterialMaps(Model):
     ao: str | None = None
 
 
+class BakeSource(Model):
+    """One approved render that went into a baked texture."""
+
+    render_id: str
+    output_id: str
+    image: str = Field(description="Project path of the render image.")
+    share: float = Field(ge=0, le=1, description="Its share of the blended texels.")
+
+
+class BakeProvenance(Model):
+    """Where a baked texture came from, so it can be checked, redone or undone."""
+
+    surface: str = Field(description="Surface key it was baked for.")
+    fallback_material_id: str | None = Field(
+        description="What the surface had before: shown where no render saw it, and by the "
+        "viewer's materials mode."
+    )
+    sources: list[BakeSource]
+    coverage: float = Field(
+        ge=0, le=1, description="Share of the surface's texels some render saw."
+    )
+    texels_per_m: float
+    created: str = Field(description="ISO time of the bake.")
+
+
 class Material(Model):
     """pbr: textured, its base_color the texture's mean (what colour matching uses); color: a
     plain colour; baked: textures with lighting baked in (renders, projections)."""
@@ -206,6 +231,13 @@ class Material(Model):
     tags: list[str] = Field(default_factory=list)
     licence: str
     source: str
+    uv_rect: tuple[float, float, float, float] | None = Field(
+        None,
+        description="baked: the texture covers this rectangle of the surface's UVs in metres "
+        "(u0, v0, u1, v1) once, clamped at its edges; null: it repeats every uv_scale_m. Row 0 "
+        "of the image is v1.",
+    )
+    provenance: BakeProvenance | None = None
 
 
 MaterialKind = Literal[

@@ -27,7 +27,7 @@ from scaenographia.reconstruction import (
 )
 from scaenographia.reconstruction import splat as splatting
 from scaenographia.reconstruction.register import RegistrationRejected, register_scene
-from scaenographia.render import diffusion
+from scaenographia.render import bake, diffusion
 from scaenographia.render.passes import load_passes
 from scaenographia.scene.legacy import Scene
 from scaenographia.storage import find_input, project_dir
@@ -547,6 +547,22 @@ def import_object(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
 def reorient_object(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
     """Turn a local catalogue object by quarter turns (the front flip control)."""
     return objects.reorient(str(params["asset_id"]), int(params.get("turn", 2)))
+
+
+@stage("bake_textures")
+def bake_textures(project_id: str, params: dict[str, Any]) -> dict[str, Any]:
+    """A variant's approved renders -> baked textures on the wall faces, floors and built-in
+    fronts they see (render/bake.py), one set_material op per surface. Params: variant_id;
+    outputs ["<render_id>/<output_id>", ...] (default: the approved ones); surfaces (default:
+    every one the renders see)."""
+    report(0.1, "baking")
+    outputs, surfaces = params.get("outputs"), params.get("surfaces")
+    return bake.bake_variant(
+        project_id,
+        str(params["variant_id"]),
+        [str(x) for x in outputs] if outputs is not None else None,
+        [str(x) for x in surfaces] if surfaces is not None else None,
+    )
 
 
 @stage("render_concept", heavy=True)

@@ -1243,6 +1243,56 @@ export interface components {
                 [key: string]: number | string;
             };
         };
+        /**
+         * BakeProvenance
+         * @description Where a baked texture came from, so it can be checked, redone or undone.
+         */
+        BakeProvenance: {
+            /**
+             * Surface
+             * @description Surface key it was baked for.
+             */
+            surface: string;
+            /**
+             * Fallback Material Id
+             * @description What the surface had before: shown where no render saw it, and by the viewer's materials mode.
+             */
+            fallback_material_id: string | null;
+            /** Sources */
+            sources: components["schemas"]["BakeSource"][];
+            /**
+             * Coverage
+             * @description Share of the surface's texels some render saw.
+             */
+            coverage: number;
+            /** Texels Per M */
+            texels_per_m: number;
+            /**
+             * Created
+             * @description ISO time of the bake.
+             */
+            created: string;
+        };
+        /**
+         * BakeSource
+         * @description One approved render that went into a baked texture.
+         */
+        BakeSource: {
+            /** Render Id */
+            render_id: string;
+            /** Output Id */
+            output_id: string;
+            /**
+             * Image
+             * @description Project path of the render image.
+             */
+            image: string;
+            /**
+             * Share
+             * @description Its share of the blended texels.
+             */
+            share: number;
+        };
         /** Body_upload_floorplan_projects__project_id__floorplan_post */
         Body_upload_floorplan_projects__project_id__floorplan_post: {
             /** File */
@@ -1842,6 +1892,17 @@ export interface components {
             licence: string;
             /** Source */
             source: string;
+            /**
+             * Uv Rect
+             * @description baked: the texture covers this rectangle of the surface's UVs in metres (u0, v0, u1, v1) once, clamped at its edges; null: it repeats every uv_scale_m. Row 0 of the image is v1.
+             */
+            uv_rect?: [
+                number,
+                number,
+                number,
+                number
+            ] | null;
+            provenance?: components["schemas"]["BakeProvenance"] | null;
         };
         /**
          * Material
@@ -1886,6 +1947,17 @@ export interface components {
             licence: string;
             /** Source */
             source: string;
+            /**
+             * Uv Rect
+             * @description baked: the texture covers this rectangle of the surface's UVs in metres (u0, v0, u1, v1) once, clamped at its edges; null: it repeats every uv_scale_m. Row 0 of the image is v1.
+             */
+            uv_rect: [
+                number,
+                number,
+                number,
+                number
+            ] | null;
+            provenance: components["schemas"]["BakeProvenance"] | null;
         };
         /**
          * MaterialMaps
@@ -2905,7 +2977,9 @@ export interface components {
         };
         /**
          * SetMaterial
-         * @description Override one surface's material; None goes back to what the styles give it.
+         * @description Override one surface's material; None goes back to what the styles give it. `material`
+         *     adds that material to the scene in the same op (a baked texture made for this surface),
+         *     so one undo takes both back.
          */
         "SetMaterial-Input": {
             /**
@@ -2917,10 +2991,13 @@ export interface components {
             surface: string;
             /** Material Id */
             material_id: string | null;
+            material?: components["schemas"]["Material-Input"] | null;
         };
         /**
          * SetMaterial
-         * @description Override one surface's material; None goes back to what the styles give it.
+         * @description Override one surface's material; None goes back to what the styles give it. `material`
+         *     adds that material to the scene in the same op (a baked texture made for this surface),
+         *     so one undo takes both back.
          */
         "SetMaterial-Output": {
             /**
@@ -2932,6 +3009,7 @@ export interface components {
             surface: string;
             /** Material Id */
             material_id: string | null;
+            material: components["schemas"]["Material-Output"] | null;
         };
         /** SetNorth */
         "SetNorth-Input": {

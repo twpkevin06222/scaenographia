@@ -244,6 +244,86 @@
       "title": "ApplyStyle",
       "type": "object"
     },
+    "BakeProvenance": {
+      "additionalProperties": false,
+      "description": "Where a baked texture came from, so it can be checked, redone or undone.",
+      "properties": {
+        "surface": {
+          "description": "Surface key it was baked for.",
+          "type": "string"
+        },
+        "fallback_material_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the surface had before: shown where no render saw it, and by the viewer's materials mode."
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/BakeSource"
+          },
+          "type": "array"
+        },
+        "coverage": {
+          "description": "Share of the surface's texels some render saw.",
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "texels_per_m": {
+          "type": "number"
+        },
+        "created": {
+          "description": "ISO time of the bake.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "surface",
+        "fallback_material_id",
+        "sources",
+        "coverage",
+        "texels_per_m",
+        "created"
+      ],
+      "title": "BakeProvenance",
+      "type": "object"
+    },
+    "BakeSource": {
+      "additionalProperties": false,
+      "description": "One approved render that went into a baked texture.",
+      "properties": {
+        "render_id": {
+          "type": "string"
+        },
+        "output_id": {
+          "type": "string"
+        },
+        "image": {
+          "description": "Project path of the render image.",
+          "type": "string"
+        },
+        "share": {
+          "description": "Its share of the blended texels.",
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "render_id",
+        "output_id",
+        "image",
+        "share"
+      ],
+      "title": "BakeSource",
+      "type": "object"
+    },
     "BuiltInModule": {
       "additionalProperties": false,
       "properties": {
@@ -660,6 +740,45 @@
         },
         "source": {
           "type": "string"
+        },
+        "uv_rect": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "items": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "baked: the texture covers this rectangle of the surface's UVs in metres (u0, v0, u1, v1) once, clamped at its edges; null: it repeats every uv_scale_m. Row 0 of the image is v1."
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BakeProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -673,7 +792,9 @@
         "uv_scale_m",
         "tags",
         "licence",
-        "source"
+        "source",
+        "uv_rect",
+        "provenance"
       ],
       "title": "Material",
       "type": "object"
@@ -1988,7 +2109,7 @@
     },
     "SetMaterial": {
       "additionalProperties": false,
-      "description": "Override one surface's material; None goes back to what the styles give it.",
+      "description": "Override one surface's material; None goes back to what the styles give it. `material`\nadds that material to the scene in the same op (a baked texture made for this surface),\nso one undo takes both back.",
       "properties": {
         "op": {
           "const": "set_material",
@@ -2007,12 +2128,24 @@
               "type": "null"
             }
           ]
+        },
+        "material": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Material"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
         "op",
         "surface",
-        "material_id"
+        "material_id",
+        "material"
       ],
       "title": "SetMaterial",
       "type": "object"
