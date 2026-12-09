@@ -750,6 +750,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/variants/{variant_id}/review.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Review
+         * @description A static review bundle for a client: index.html with the space-plan sheets (comments
+         *     pinned), the variant's approved renders (all, if none is approved) and the comment list.
+         *     Opens offline in any browser. Kept in exports/review-<variant_id>/ and its zip.
+         */
+        get: operations["export_review_projects__project_id__variants__variant_id__review_zip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/variants/{variant_id}/space-plan.pdf": {
         parameters: {
             query?: never;
@@ -1020,7 +1042,11 @@ export interface components {
             op: "add_wall";
             wall: components["schemas"]["scaenographia__scene__models__Wall-Output"];
         };
-        /** Annotation */
+        /**
+         * Annotation
+         * @description A review comment pinned to a plan position, or to an object (then it follows the object,
+         *     and falls back to `position`, where it was pinned, once the object is gone).
+         */
         "Annotation-Input": {
             /** Id */
             id: string;
@@ -1037,8 +1063,14 @@ export interface components {
              * @enum {string}
              */
             status: "open" | "resolved";
+            /** Object Id */
+            object_id?: string | null;
         };
-        /** Annotation */
+        /**
+         * Annotation
+         * @description A review comment pinned to a plan position, or to an object (then it follows the object,
+         *     and falls back to `position`, where it was pinned, once the object is gone).
+         */
         "Annotation-Output": {
             /** Id */
             id: string;
@@ -1055,6 +1087,8 @@ export interface components {
              * @enum {string}
              */
             status: "open" | "resolved";
+            /** Object Id */
+            object_id: string | null;
         };
         /**
          * ApplyStyle
@@ -5513,6 +5547,38 @@ export interface operations {
         };
     };
     export_glb_projects__project_id__variants__variant_id__export_glb_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_review_projects__project_id__variants__variant_id__review_zip_get: {
         parameters: {
             query?: never;
             header?: never;

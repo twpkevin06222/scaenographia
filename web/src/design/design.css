@@ -660,3 +660,101 @@
   bottom: 6px;
   width: 100%;
 }
+
+/* Review comments: numbered pins on the plan, a list in the side panel. */
+.design .comment {
+  cursor: pointer;
+}
+.design .comment circle {
+  fill: #e07020;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.design .comment.resolved circle {
+  fill: #9a9a9a;
+}
+.design .comment.selected circle {
+  stroke: #2d6cdf;
+  stroke-width: 3;
+}
+.design .comment text {
+  fill: #fff;
+  font-weight: bold;
+}
+.plan-canvas svg.tool-comment {
+  cursor: copy;
+}
+.comments {
+  margin: 0;
+  padding-left: 1.4em;
+}
+.comments li {
+  cursor: pointer;
+  padding: 2px 0;
+}
+.comments li::marker {
+  color: #e07020;
+  font-weight: bold;
+}
+.comments li.resolved {
+  color: #888;
+  text-decoration: line-through;
+}
+.comments li.resolved::marker {
+  color: #9a9a9a;
+}
+.comments li.selected {
+  background: #e8f0fd;
+}
+
+/* Compare mode: two variants side by side, the diff below. */
+.compare {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+.compare-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-height: 420px;
+  flex: 1;
+}
+.compare-sides > section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 420px;
+}
+.compare-sides h3 {
+  margin: 4px 8px;
+}
+.compare-sides .sheet {
+  width: 100%;
+  background: #fff;
+  border: 1px solid #ddd;
+}
+.compare-sides .view-3d {
+  flex: 1;
+  min-height: 400px;
+}
+.compare-diff {
+  padding: 8px 12px;
+}
+.compare-diff h4 {
+  margin: 8px 0 2px;
+}
+.compare-diff li.added::before {
+  content: "+ ";
+  color: #2a8a3a;
+}
+.compare-diff li.removed::before {
+  content: "− ";
+  color: #c33;
+}
+.compare-diff li.changed::before {
+  content: "~ ";
+  color: #b07000;
+}

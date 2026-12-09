@@ -402,7 +402,8 @@
     4.1
    ],
    "text": "Check the bathroom ceiling height",
-   "status": "open"
+   "status": "open",
+   "object_id": null
   }
  ],
  "materials": [],
