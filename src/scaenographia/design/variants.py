@@ -114,7 +114,7 @@ def resolve(
     g = build_graph(scene.walls)
     rooms, room_issues = derive_rooms(scene, g)
     poses, pose_issues = resolve_poses(scene, rooms)
-    feet = footprints(scene, g)
+    feet = footprints(scene)
     walls, outline = wall_geometry(scene, feet)
     by_wall = {w.id: w for w in scene.walls}
     openings = [opening_geometry(o, by_wall[o.wall_id]) for o in scene.openings]

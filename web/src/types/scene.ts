@@ -79,7 +79,7 @@ export interface Wall {
   b: [number, number];
   thickness: number;
   height: number;
-  kind: "exterior" | "structural" | "partition" | "half_wall" | "glass";
+  kind: "exterior" | "structural" | "partition" | "half_wall" | "glass" | "boundary";
 }
 export interface Opening {
   id: string;
@@ -823,7 +823,7 @@ export interface TidyWalls {
 export interface SetWallKind {
   op: "set_wall_kind";
   wall_id: string;
-  kind: "exterior" | "structural" | "partition" | "half_wall" | "glass";
+  kind: "exterior" | "structural" | "partition" | "half_wall" | "glass" | "boundary";
 }
 /**
  * Floor-to-ceiling height of a wall, e.g. an as-built ceiling height measured on site.

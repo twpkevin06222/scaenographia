@@ -16,7 +16,10 @@ Positive = Annotated[float, Field(gt=0)]
 
 EPS = 1e-9
 
-WallKind = Literal["exterior", "structural", "partition", "half_wall", "glass"]
+# boundary: a line that splits rooms (e.g. open-plan kitchen | living) but is not built.
+WallKind = Literal[
+    "exterior", "structural", "partition", "half_wall", "glass", "boundary"
+]
 OpeningType = Literal["door", "sliding", "pocket", "window", "archway"]
 RoomType = Literal[
     "living",

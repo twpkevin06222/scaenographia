@@ -10,6 +10,7 @@ import pytest
 import trimesh
 
 from scaenographia.design.variants import resolve
+from scaenographia.objects import generate as gen
 from scaenographia.objects import normalize as norm
 from scaenographia.objects import retrieval, symbol
 from scaenographia.objects.catalog import (
@@ -226,3 +227,46 @@ def test_reading_keeps_only_quoted_dimensions():
         )
     )
     assert not _quoted(ReadDimensions(width_cm=180, source_text="140 x 78 cm"))
+
+
+def test_trellis_refuses_to_run_without_its_weights(tmp_path, monkeypatch):
+    monkeypatch.setenv("HF_HOME", str(tmp_path))
+    assert gen.missing_weights() == [(gen.MODEL, [])]
+
+    def snap(repo: str) -> Path:
+        d = tmp_path / f"hub/models--{repo.replace('/', '--')}/snapshots/abc"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    main = snap(gen.MODEL)
+    (main / "pipeline.json").write_text(
+        json.dumps(
+            {
+                "args": {
+                    "models": {
+                        "own": "ckpts/flow",
+                        "borrowed": "org/large/ckpts/dec",
+                    },
+                    "image_cond_model": {"args": {"model_name": "org/encoder"}},
+                }
+            }
+        )
+    )
+    (main / "ckpts").mkdir()
+    for ext in (".json", ".safetensors"):
+        (main / f"ckpts/flow{ext}").write_bytes(b"")
+    assert gen.missing_weights() == [
+        ("org/large", ["ckpts/dec.*"]),
+        ("org/encoder", []),
+    ]
+    monkeypatch.setattr(gen, "python", lambda: Path(__file__))  # an env that "exists"
+    with pytest.raises(gen.GenerateError, match="hf download org/encoder"):
+        gen.generate(tmp_path / "cutout.png", tmp_path / "out.glb")
+
+    (snap("org/large") / "ckpts").mkdir()
+    for ext in (".json", ".safetensors"):
+        (snap("org/large") / f"ckpts/dec{ext}").write_bytes(b"")
+    enc = snap("org/encoder")
+    (enc / "config.json").write_text("{}")
+    (enc / "model.safetensors").write_bytes(b"")
+    assert gen.missing_weights() == []

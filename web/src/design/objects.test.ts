@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ResolvedScene } from "../types/scene.ts";
-import { transformObjects, wallAngle } from "./plan.ts";
+import { parseLengthAngle, transformObjects, wallAngle, wallEnd } from "./plan.ts";
 
 // A 10 x 10 room with a table at (4, 5) and a chair at (6, 5).
 const obj = (id: string, u: number) => ({ id, anchor: { kind: "room", room_id: "r1", u, v: 0.5, yaw: 0 } });
@@ -47,4 +47,14 @@ test("wall angle reads counter-clockwise on screen", () => {
   assert.equal(wallAngle([0, 0], [1, 0]), 0);
   assert.equal(wallAngle([0, 0], [0, -1]), 90); // up the screen
   assert.equal(wallAngle([0, 0], [-1, 1]), 225);
+});
+
+test("a typed length and angle give the wall end wallAngle reads back", () => {
+  const b = wallEnd([1, 1], 2, 90);
+  assert.deepEqual(b, [1, -1]);
+  assert.equal(wallAngle([1, 1], wallEnd([1, 1], 3, 30)), 30);
+  assert.deepEqual(parseLengthAngle("3.5, 45", 0), { length: 3.5, angle: 45 });
+  assert.deepEqual(parseLengthAngle("2", 90), { length: 2, angle: 90 });
+  assert.equal(parseLengthAngle("-1", 0), null);
+  assert.equal(parseLengthAngle("abc", 0), null);
 });

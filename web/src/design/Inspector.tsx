@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { dist } from "./plan";
-import { removeOp, updateBuiltIn, updateLight, updateOpening } from "./ops";
+import { dist, newId, wallAngle, wallEnd } from "./plan";
+import { moveWall, removeOp, updateBuiltIn, updateLight, updateOpening } from "./ops";
 import type { BuiltInRun, Light } from "../types/scene";
 import { BUILTIN_FAMILIES, LIGHT_KINDS, OPENING_TYPES, ROOM_TYPES, WALL_KINDS } from "./schema";
 import { useDesign } from "./store";
@@ -52,7 +52,8 @@ export function Inspector() {
   if (!resolved || !selection) return <p className="hint">Select a wall, opening, room, object or warning.</p>;
   const s = resolved.scene;
   const send = (op: Parameters<typeof apply>[0][number]) => void apply([op]);
-  const remove = removeOp(selection.kind, selection.id);
+  const unnamed = resolved.rooms.some((x) => x.id === selection.id && x.auto); // nothing to delete yet
+  const remove = unnamed ? null : removeOp(selection.kind, selection.id);
   const del = remove && (
     <button className="danger" onClick={() => void apply([remove]).then((ok) => ok && select(null))} title="Delete">
       Delete
@@ -76,8 +77,20 @@ export function Inspector() {
             ))}
           </select>
         </label>
+        <NumberField
+          label="Length (m)"
+          value={dist(w.a, w.b)}
+          onCommit={(length) => length > 0 && send(moveWall(w.id, null, wallEnd(w.a, length, wallAngle(w.a, w.b))))}
+        />
+        <NumberField
+          label="Angle (°, counter-clockwise)"
+          value={wallAngle(w.a, w.b)}
+          step={15}
+          onCommit={(deg) => send(moveWall(w.id, null, wallEnd(w.a, dist(w.a, w.b), deg)))}
+        />
+        <p className="hint">Both keep the wall's start point; walls joined at its far end do not follow.</p>
         <p>
-          {dist(w.a, w.b).toFixed(2)} m long, {w.thickness.toFixed(2)} m thick, {w.height.toFixed(2)} m high
+          {w.thickness.toFixed(2)} m thick, {w.height.toFixed(2)} m high
         </p>
       </>
     );
@@ -118,28 +131,47 @@ export function Inspector() {
   } else if (selection.kind === "room") {
     const r = s.rooms.find((x) => x.id === selection.id);
     const derived = resolved.rooms.find((x) => x.id === selection.id);
-    if (!r) return null;
-    body = (
-      <>
-        <TextField
-          label="Label"
-          value={r.label}
-          onCommit={(label) => send({ op: "rename_room", room_id: r.id, label })}
-        />
-        <label className="field">
-          Type
-          <select
-            value={r.type}
-            onChange={(e) => send({ op: "set_room_type", room_id: r.id, type: e.target.value as typeof r.type })}
-          >
-            {ROOM_TYPES.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
-        <p>{derived?.polygon ? `${derived.area.toFixed(2)} m²` : "Not enclosed by walls"}</p>
-      </>
-    );
+    if (!r && derived?.auto) {
+      const seed = derived.seed;
+      body = (
+        <>
+          <p>Unnamed area{derived.polygon ? `, ${derived.area.toFixed(2)} m²` : ""}</p>
+          <TextField
+            label="Name"
+            value=""
+            onCommit={(label) => {
+              if (!label.trim()) return;
+              const id = newId("room");
+              void apply([
+                { op: "add_room", room: { id, label: label.trim(), type: "other", seed, style_id: null } },
+              ]).then((ok) => ok && select({ kind: "room", id }));
+            }}
+          />
+        </>
+      );
+    } else if (!r) return null;
+    else
+      body = (
+        <>
+          <TextField
+            label="Label"
+            value={r.label}
+            onCommit={(label) => send({ op: "rename_room", room_id: r.id, label })}
+          />
+          <label className="field">
+            Type
+            <select
+              value={r.type}
+              onChange={(e) => send({ op: "set_room_type", room_id: r.id, type: e.target.value as typeof r.type })}
+            >
+              {ROOM_TYPES.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </label>
+          <p>{derived?.polygon ? `${derived.area.toFixed(2)} m²` : "Not enclosed by walls"}</p>
+        </>
+      );
   } else if (selection.kind === "object") {
     const o = s.objects.find((x) => x.id === selection.id);
     if (!o) return null;

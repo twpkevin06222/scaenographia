@@ -18,7 +18,7 @@ import type {
   SceneObject,
 } from "../types/scene";
 import { itemFor, loadDaylight, wallGlbUrl, type CatalogItem } from "./api";
-import { Lighting } from "./Lighting3D";
+import { GUIDE_LAYER, Lighting, SunGuide } from "./Lighting3D";
 import type { Daylight } from "./schema";
 import { capturePasses, type Passes } from "./capture";
 import type { LongSide } from "./renderSize";
@@ -350,7 +350,7 @@ function CameraBridge({ linkRef }: { linkRef: RefObject<CameraLink | null> }) {
 }
 
 function heightOf(r: ResolvedScene, room: DerivedRoom): number {
-  const walls = r.scene.walls.filter((w) => room.wall_ids.includes(w.id));
+  const walls = r.scene.walls.filter((w) => room.wall_ids.includes(w.id) && w.kind !== "boundary");
   return walls.length ? Math.max(...walls.map((w) => w.height)) : DEFAULT_HEIGHT;
 }
 
@@ -376,6 +376,8 @@ export function View3D({
   const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
   const [daylight, setDaylight] = useState<Daylight | null>(null);
   const [minute, setMinute] = useState<number | null>(null); // null: evening, lamps only
+  const [sunShadows, setSunShadows] = useState(true);
+  const [guides, setGuides] = useState(true);
   const site = r?.scene.site;
   const north = r?.scene.north_deg;
   useEffect(() => {
@@ -538,6 +540,22 @@ export function View3D({
           {minute === null ? "lamps only" : `${clock(minute)}${sun && sun.elevation <= 0 ? " (night)" : ""}`}
         </span>
         <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} title="Date" />
+        <button
+          className={sunShadows ? "active" : ""}
+          aria-pressed={sunShadows}
+          title="Sunlight casts shadows"
+          onClick={() => setSunShadows((v) => !v)}
+        >
+          Sun shadows
+        </button>
+        <button
+          className={guides ? "active" : ""}
+          aria-pressed={guides}
+          title="Show where the sunlight comes from (never in renders)"
+          onClick={() => setGuides((v) => !v)}
+        >
+          Sun direction
+        </button>
         {view && !fixed && (
           <button
             onClick={() => {
@@ -549,16 +567,23 @@ export function View3D({
           </button>
         )}
       </div>
-      <Canvas shadows camera={{ fov: 50, near: 0.05, far: 500 }} onPointerMissed={() => select(null)}>
+      <Canvas
+        shadows
+        camera={{ fov: 50, near: 0.05, far: 500 }}
+        onCreated={({ camera }) => camera.layers.enable(GUIDE_LAYER)}
+        onPointerMissed={() => select(null)}
+      >
         <color attach="background" args={["#dfe3e8"]} />
         <Lighting
           r={r}
           focus={focus}
           sun={sun}
+          sunShadows={sunShadows}
           shown={(roomId) => !isolate || roomId === isolate}
           selectedId={selection?.kind === "light" ? selection.id : undefined}
           onSelect={(id) => select({ kind: "light", id })}
         />
+        {guides && sun && sun.elevation > 0 && <SunGuide focus={focus} sun={sun} />}
         {r.meshes
           .filter((m) => !shownWalls || shownWalls.has(m.wall_id))
           .map((m) => (

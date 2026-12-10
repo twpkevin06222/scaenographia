@@ -52,7 +52,6 @@ def main() -> None:
 
     import torch
     from PIL import Image
-
     from trellis2.pipelines import rembg
 
     rembg.BiRefNet = _NoBackgroundRemoval  # type: ignore[attr-defined]
@@ -71,9 +70,9 @@ def main() -> None:
     glb = o_voxel.postprocess.to_glb(
         vertices=mesh.vertices, faces=mesh.faces, attr_volume=mesh.attrs, coords=mesh.coords,
         attr_layout=mesh.layout, voxel_size=mesh.voxel_size, aabb=[[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]],
-        decimation_target=args.faces, texture_size=args.texture, remesh=True, remesh_band=1,
-        remesh_project=0, verbose=False,
+        decimation_target=args.faces, texture_size=args.texture, verbose=False,
     )  # fmt: skip
+    # no remesh: dual contouring at the 1024 grid gives ~50M faces and simplifying them OOMs 32 GB
     args.out.parent.mkdir(parents=True, exist_ok=True)
     glb.export(args.out)  # PNG textures (no EXT_texture_webp), so any glTF reader can open it
     done = time.perf_counter()
@@ -83,7 +82,7 @@ def main() -> None:
                 "load_s": round(loaded - t0, 1),
                 "generate_s": round(done - loaded, 1),
                 "peak_vram_mb": round(torch.cuda.max_memory_allocated() / 2**20),
-                "faces": int(len(glb.faces)) if hasattr(glb, "faces") else None,
+                "faces": len(glb.faces) if hasattr(glb, "faces") else None,
                 "seed": args.seed,
                 "pipeline": args.pipeline,
             }

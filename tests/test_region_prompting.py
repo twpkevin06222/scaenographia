@@ -172,6 +172,20 @@ def test_object_against_the_nearest_wall(base):
         place_object(args, r, Region(kind="line", points=[(1, 1), (2, 2)]), CATALOG)
 
 
+def test_a_short_wall_piece_does_not_block_the_wall_beside_it(base):
+    """A vectorized wall is often many pieces; the box overhangs a stub it can't use."""
+    top = [w for w in base.walls if w.id != "top"]
+    split = base.model_copy(update={"walls": [*top, _wall("top-a", (0, 0), (5, 0)),
+                                              _wall("top-b", (5, 0), (6, 0))]})  # fmt: skip
+    r = resolve(split, [])
+    args = PlaceObjectInRegion(category="sofa", reference_object_id=None, fit="contain",
+                               against_wall="nearest", facing=None)  # fmt: skip
+    [c] = place_object(
+        args, r, Region(kind="box", points=[(2, 0.2), (5.05, 1.2)]), CATALOG
+    )
+    assert c.ops[0].object.anchor.wall_id == "top-a"  # type: ignore[union-attr]
+
+
 def test_opening_goes_on_the_wall_the_region_touches(base):
     r = resolve(base, [])
     region = Region(kind="box", points=[(2, -0.2), (3.5, 0.3)])

@@ -35,7 +35,11 @@ def kelvin_to_hex(k: float) -> str:
 
 
 def ceiling_height(scene: Scene, room: DerivedRoom | None) -> float:
-    walls = [w for w in scene.walls if room and w.id in room.wall_ids]
+    walls = [
+        w
+        for w in scene.walls
+        if room and w.id in room.wall_ids and w.kind != "boundary"
+    ]
     return max((w.height for w in walls), default=DEFAULT_CEILING)
 
 

@@ -102,6 +102,7 @@ export async function capturePasses(
 ): Promise<Passes> {
   const [width, height] = renderSize(view.aspect, long);
   const camera = view.clone();
+  camera.layers.set(0); // the scene only: no on-screen guides
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
 

@@ -21,7 +21,9 @@ import {
   type Snap,
   transformObjects,
   type Vec2,
+  parseLengthAngle,
   wallAngle,
+  wallEnd,
 } from "./plan";
 import type { Op, Region } from "./schema";
 import { BuiltInSymbols } from "./BuiltInsLayer";
@@ -107,6 +109,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   const px = view.w / size.width; // metres per screen pixel
   const tol = SNAP_PX * px;
   const walls = useMemo(() => resolved?.scene.walls ?? [], [resolved]);
+  const built = useMemo(() => walls.filter((w) => w.kind !== "boundary"), [walls]); // boundaries take no openings
 
   const imageUrl = meta.floorplan ? artifactUrl(projectId, meta.floorplan) : null;
   useEffect(() => {
@@ -179,6 +182,32 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [preview, setRegion]);
 
+  // Enter while drawing a wall: type its length (and angle) instead of clicking the end.
+  useEffect(() => {
+    if (tool !== "wall" || !start) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || (e.target instanceof HTMLElement && e.target.closest("input, textarea, select"))) return;
+      e.preventDefault(); // not also a click on a focused toolbar button
+      const here = cursor && dist(start, cursor.p) > 1e-6 ? cursor.p : null;
+      const angle = here ? wallAngle(start, here) : 0;
+      const answer = window.prompt(
+        "Wall length (m), and angle (° counter-clockwise from right), e.g. 3.5, 90",
+        here ? `${dist(start, here).toFixed(2)}, ${angle}` : "",
+      );
+      if (answer === null) return;
+      const got = parseLengthAngle(answer, angle);
+      if (!got) {
+        window.alert(`Not a length and angle: ${answer}`);
+        return;
+      }
+      const end = wallEnd(start, got.length, got.angle);
+      void apply([addWall(start, end, wallKind)]);
+      setDraft({ tool, start: end, cursor: null }); // the chain goes on from the typed end
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tool, start, cursor, wallKind, apply]);
+
   function beginDrag(e: React.PointerEvent, d: Drag) {
     e.stopPropagation();
     const svg = e.currentTarget instanceof Element ? e.currentTarget.closest("svg") : null;
@@ -206,7 +235,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
       if (start && dist(start, s.p) > 1e-6) void apply([addWall(start, s.p, wallKind)]);
       setStart(start && dist(start, s.p) <= 1e-6 ? null : s.p); // clicking the same point ends the chain
     } else if (tool === "opening") {
-      const hit = snapOpening(p, walls, tol, OPENING_DEFAULTS[openingType].width);
+      const hit = snapOpening(p, built, tol, OPENING_DEFAULTS[openingType].width);
       if (hit) void apply([addOpening(hit.wall, hit.offset, openingType)]);
     } else if (tool === "comment") {
       // Clicked on an object: the comment pins to it and follows it.
@@ -261,7 +290,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
       setCursor(s);
       if (start && dist(start, s.p) > 1e-6) preview([addWall(start, s.p, wallKind)]);
     } else if (tool === "opening") {
-      const hit = snapOpening(p, walls, tol, OPENING_DEFAULTS[openingType].width);
+      const hit = snapOpening(p, built, tol, OPENING_DEFAULTS[openingType].width);
       preview(hit ? [addOpening(hit.wall, hit.offset, openingType, "preview")] : null);
     } else if (tool === "dimension" || tool === "calibrate") {
       setCursor(snapPoint(p, walls, tol));
@@ -342,7 +371,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
                       },
                     ]);
                     select({ kind: "room", id });
-                  } else if (!room.auto) select({ kind: "room", id: room.id });
+                  } else select({ kind: "room", id: room.id }); // an unnamed area is named in the inspector
                 }}
               />
             ),
@@ -363,6 +392,27 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
             />
           ));
         })}
+        {r.scene.walls
+          .filter((w) => w.kind === "boundary")
+          .map((wall) => (
+            <g key={wall.id} className={`boundary${selection?.id === wall.id ? " selected" : ""}`}>
+              <line x1={wall.a[0]} y1={wall.a[1]} x2={wall.b[0]} y2={wall.b[1]} />
+              <line
+                className="boundary-hit"
+                x1={wall.a[0]}
+                y1={wall.a[1]}
+                x2={wall.b[0]}
+                y2={wall.b[1]}
+                style={{ strokeWidth: 10 * px }}
+                pointerEvents="stroke"
+                onPointerDown={(e) => {
+                  if (!interactive || !selectable || e.button !== 0) return;
+                  select({ kind: "wall", id: wall.id });
+                  beginDrag(e, { kind: "wall", wall, grab: planPoint(e) });
+                }}
+              />
+            </g>
+          ))}
         {r.openings.map((og) => {
           const o = r.scene.openings.find((x) => x.id === og.opening_id);
           const wall = r.scene.walls.find((w) => w.id === og.wall_id);
@@ -486,7 +536,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
 
   const dims = legibleDimensions(
     [
-      ...walls.map((w): Dim => ({ a: w.a, b: w.b, offset: w.thickness / 2 + DIM_OFFSET_PX * px })),
+      ...built.map((w): Dim => ({ a: w.a, b: w.b, offset: w.thickness / 2 + DIM_OFFSET_PX * px })),
       ...(resolved?.scene.dimensions ?? []).map(({ id, a, b }): Dim => ({ a, b, offset: 0, always: true, id })),
     ],
     px,
@@ -652,7 +702,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         {tool === "wall" && start && cursor && dist(start, cursor.p) > 1e-6 && (
           <g className="dimensions" pointerEvents="none">
             <text x={cursor.p[0] + 10 * px} y={cursor.p[1] - 10 * px} fontSize={11 * px}>
-              {dist(start, cursor.p).toFixed(2)} m · {wallAngle(start, cursor.p)}°
+              {dist(start, cursor.p).toFixed(2)} m · {wallAngle(start, cursor.p)}° · Enter to type
             </text>
           </g>
         )}
