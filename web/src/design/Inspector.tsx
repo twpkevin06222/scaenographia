@@ -154,7 +154,8 @@ export function Inspector() {
         </p>
         {picked.length > 1 && (
           <p className="hint">
-            {picked.length} objects selected: drag one to move them all, R / Shift+R turns the group 90° / 15°.
+            {picked.length} objects selected: drag one to move them all, R / Shift+R turns the group 90° / 15°,
+            right-click turns it by any angle.
           </p>
         )}
         <NumberField label="Width (m)" value={o.dims.w} onCommit={resize("w")} />

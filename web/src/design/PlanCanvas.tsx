@@ -421,6 +421,17 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
                 if (ids.length === 1) select({ kind: "object", id: obj.id });
                 beginDrag(e, { kind: "object", ids, grab: planPoint(e) });
               }}
+              onContextMenu={(e) => {
+                if (!interactive || !selectable || !resolved) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const ids = picked.length > 1 && picked.includes(obj.id) ? picked : [obj.id];
+                if (ids.length === 1) select({ kind: "object", id: obj.id });
+                const what = ids.length > 1 ? `${ids.length} objects` : obj.category;
+                const deg = Number(window.prompt(`Rotate ${what} clockwise by (°)`, "90"));
+                // SVG y points down, so a positive turn is clockwise on screen.
+                if (deg && Number.isFinite(deg)) void apply(transformObjects(resolved, ids, [0, 0], deg));
+              }}
             >
               {symbol ? (
                 <image
