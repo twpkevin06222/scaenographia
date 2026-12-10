@@ -102,7 +102,14 @@ def as_built(base: Scene, ops: list[Op]) -> Scene:
     """The base as calibrated: scale_plan and tidy_walls correct the drawing, not the house, so
     walls they only rescaled or tidied still count as as-built (for structural warnings and the
     DXF layers)."""
-    scales: list[Op] = [op for op in ops if isinstance(op, ScalePlan | TidyWalls)]
+    # a tidy may also move walls drawn later, which are not as-built
+    built = {w.id for w in base.walls}
+    scales: list[Op] = [
+        op.model_copy(update={"walls": [w for w in op.walls if w.id in built],
+                              "removed": [i for i in op.removed if i in built]})
+        if isinstance(op, TidyWalls) else op
+        for op in ops if isinstance(op, ScalePlan | TidyWalls)
+    ]  # fmt: skip
     return replay(base, scales) if scales else base
 
 

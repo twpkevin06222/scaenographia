@@ -8,7 +8,7 @@ from pydantic import TypeAdapter
 from shapely import Point
 
 from scaenographia.api.main import app
-from scaenographia.design.ops import Op, OpError, TidyWalls
+from scaenographia.design.ops import AddWall, Op, OpError, TidyWalls
 from scaenographia.design.tidy import tidy
 from scaenographia.design.variants import replay, resolve
 from scaenographia.scene.models import Opening, Room, Scene, Wall
@@ -87,6 +87,50 @@ def test_tidy_closes_the_room_in_one_undoable_op():
     )  # a drawing fix
     assert tidy(s).op is None  # nothing left to do
     assert replay(base, []) == base  # dropping the op (undo) restores the draft
+
+
+def square(top: list[Wall]) -> Scene:
+    """A closed 4 x 3 m room whose top wall is the given pieces."""
+    return Scene(
+        walls=[
+            wall("bottom", (0, 0), (4, 0)),
+            wall("right", (4, 0), (4, 3)),
+            *top,
+            wall("left", (0, 3), (0, 0)),
+        ],
+        rooms=[Room(id="living", label="Living", type="living", seed=(2, 1.5))],
+    )
+
+
+def test_pieces_of_one_wall_merge_though_their_thickness_was_misread():
+    t = tidy(
+        square(
+            [
+                wall("top", (4, 3), (1.5, 3), t=0.2),
+                wall("bit", (1.5, 3), (0, 3), t=0.08),
+            ]
+        )
+    )
+    assert t.op is not None and t.op.removed == ["bit"]
+    [top] = [w for w in t.op.walls if w.id == "top"]
+    assert (top.a, top.b, top.thickness) == ((4, 3), (0, 3), 0.2)  # the longer piece's
+
+
+def test_a_duplicate_joined_at_both_ends_goes():
+    base = square([wall("top", (4, 3), (0, 3)), wall("dup", (4, 3), (3.8, 3), t=0.05)])
+    t = tidy(base)
+    assert t.op is not None and t.op.removed == ["dup"]
+    assert resolve(base, [t.op]).rooms[0].area == pytest.approx(12.0, abs=1e-6)
+
+
+def test_tidying_a_wall_drawn_after_the_draft_still_resolves():
+    base = square([wall("top", (4, 3), (0, 3))])
+    drawn = AddWall(
+        wall=wall("new", (2, 0.05), (2, 1.5), kind="partition")
+    )  # 5 cm short
+    t = tidy(replay(base, [drawn]))
+    assert t.op is not None and [w.id for w in t.op.walls] == ["new"]
+    assert resolve(base, [drawn, t.op]).scene.walls[-1].a == (2, 0)
 
 
 def test_near_misses_are_reported_and_meant_free_ends_are_not():

@@ -136,16 +136,16 @@ def _merge(s: Scene, walls: dict[str, Wall]) -> list[str]:
                 continue
             (e1, e2) = node
             w1, w2 = walls[e1.wall_id], walls[e2.wall_id]
-            if (w1.kind, w1.height) != (w2.kind, w2.height) or abs(
-                w1.thickness - w2.thickness
-            ) > 0.01:
+            # Thickness may differ: the vectorizer reads a short piece's thickness badly.
+            if (w1.kind, w1.height) != (w2.kind, w2.height):
                 continue
             if abs(_cross(_unit(w1.a, w1.b), _unit(w2.a, w2.b))) > 0.03:
                 continue
-            # the unreferenced piece goes; its neighbour grows over it
-            host, gone, he, ge = (
-                (w1, w2, e1, e2) if not _referenced(s, w2.id) else (w2, w1, e2, e1)
-            )
+            # the unreferenced piece goes; its neighbour grows over it, keeping its thickness, so
+            # when either may go the longer (better measured) one stays
+            r1, r2 = _referenced(s, w1.id), _referenced(s, w2.id)
+            keep_first = r1 if r1 != r2 else w1.length >= w2.length
+            host, gone, he, ge = (w1, w2, e1, e2) if keep_first else (w2, w1, e2, e1)
             if _referenced(s, gone.id):
                 continue
             far = gone.a if ge.end == 1 else gone.b
@@ -194,8 +194,10 @@ def tidy(s: Scene) -> Tidied:
             w.id
             for w in walls.values()
             if not _referenced(s, w.id)
-            and any(_free(g, e) for e, _, _ in _ends(w))
-            and (w.length < STUB or _shadowed(w, walls))
+            and (
+                (w.length < STUB and any(_free(g, e) for e, _, _ in _ends(w)))
+                or _shadowed(w, walls)  # a duplicate goes even when joined at both ends
+            )
         ]
         if not drop:
             break
