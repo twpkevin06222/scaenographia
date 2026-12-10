@@ -175,6 +175,18 @@
 .design .dimensions text {
   fill: #b0563a;
 }
+.design .dimensions .dim-hit {
+  stroke: transparent;
+  vector-effect: none; /* the hit width is in plan units, set from the zoom */
+  cursor: pointer;
+}
+.design .dimensions .selected line:not(.dim-hit) {
+  stroke: #2d6cdf;
+  stroke-width: 2;
+}
+.design .dimensions .selected text {
+  fill: #2d6cdf;
+}
 .design .handle {
   fill: #fff;
   stroke: #2d6cdf;
@@ -242,6 +254,25 @@
 .design .side h3 {
   font-size: 13px;
   margin: 12px 0 6px;
+}
+.design .side summary {
+  cursor: pointer;
+}
+.design .side summary h3 {
+  display: inline; /* beside the disclosure triangle */
+}
+.design .side .side-toggle {
+  display: block;
+  margin-left: auto;
+  font-size: 12px;
+}
+.design .side.collapsed {
+  width: 32px;
+  padding: 8px 4px;
+  overflow: hidden;
+}
+.design .side.collapsed > :not(.side-toggle) {
+  display: none; /* hidden, not unmounted: a half-written prompt survives */
 }
 .design .field {
   display: flex;

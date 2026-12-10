@@ -291,6 +291,7 @@ export const sceneSchema = z.object({
       object_id: nullableString,
     }),
   ),
+  dimensions: z.array(z.object({ id: z.string(), a: point, b: point })),
   materials: z.array(materialSchema),
   styles: z.array(styleSchema),
   house_style: nullableString,

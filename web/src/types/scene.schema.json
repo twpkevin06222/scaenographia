@@ -39,6 +39,25 @@
       "title": "AddBuiltIn",
       "type": "object"
     },
+    "AddDimension": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "add_dimension",
+          "default": "add_dimension",
+          "type": "string"
+        },
+        "dimension": {
+          "$ref": "#/$defs/Dimension"
+        }
+      },
+      "required": [
+        "op",
+        "dimension"
+      ],
+      "title": "AddDimension",
+      "type": "object"
+    },
     "AddLight": {
       "additionalProperties": false,
       "properties": {
@@ -486,6 +505,48 @@
         "auto"
       ],
       "title": "DerivedRoom",
+      "type": "object"
+    },
+    "Dimension": {
+      "additionalProperties": false,
+      "description": "A dimension line drawn on the plan, a to b, labelled with its length.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "a": {
+          "maxItems": 2,
+          "minItems": 2,
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        "b": {
+          "maxItems": 2,
+          "minItems": 2,
+          "items": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "a",
+        "b"
+      ],
+      "title": "Dimension",
       "type": "object"
     },
     "Dims": {
@@ -1178,6 +1239,25 @@
         "run_id"
       ],
       "title": "RemoveBuiltIn",
+      "type": "object"
+    },
+    "RemoveDimension": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "remove_dimension",
+          "default": "remove_dimension",
+          "type": "string"
+        },
+        "dimension_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "dimension_id"
+      ],
+      "title": "RemoveDimension",
       "type": "object"
     },
     "RemoveLight": {
@@ -1937,6 +2017,12 @@
           },
           "type": "array"
         },
+        "dimensions": {
+          "items": {
+            "$ref": "#/$defs/Dimension"
+          },
+          "type": "array"
+        },
         "materials": {
           "items": {
             "$ref": "#/$defs/Material"
@@ -2031,6 +2117,7 @@
         "rooms",
         "objects",
         "annotations",
+        "dimensions",
         "materials",
         "styles",
         "house_style",
@@ -3151,6 +3238,7 @@
               "mapping": {
                 "add_annotation": "#/$defs/AddAnnotation",
                 "add_builtin": "#/$defs/AddBuiltIn",
+                "add_dimension": "#/$defs/AddDimension",
                 "add_light": "#/$defs/AddLight",
                 "add_material": "#/$defs/AddMaterial",
                 "add_opening": "#/$defs/AddOpening",
@@ -3161,6 +3249,7 @@
                 "move_wall": "#/$defs/MoveWall",
                 "place_object": "#/$defs/PlaceObject",
                 "remove_builtin": "#/$defs/RemoveBuiltIn",
+                "remove_dimension": "#/$defs/RemoveDimension",
                 "remove_light": "#/$defs/RemoveLight",
                 "remove_object": "#/$defs/RemoveObject",
                 "remove_opening": "#/$defs/RemoveOpening",
@@ -3288,6 +3377,12 @@
               },
               {
                 "$ref": "#/$defs/UpdateAnnotation"
+              },
+              {
+                "$ref": "#/$defs/AddDimension"
+              },
+              {
+                "$ref": "#/$defs/RemoveDimension"
               }
             ]
           },

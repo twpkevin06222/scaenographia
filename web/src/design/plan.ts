@@ -104,14 +104,15 @@ export function dimension(a: Vec2, b: Vec2, offset: number) {
   return { p, q, mid, angle, text: `${length.toFixed(2)} m` };
 }
 
-export type Dim = { a: Vec2; b: Vec2; offset: number; always?: boolean };
+/** `id` marks a hand-drawn one (its index in the project's dimension lines), so it can be selected. */
+export type Dim = { a: Vec2; b: Vec2; offset: number; always?: boolean; id?: string };
 
 /** The dimensions to draw at `px` metres per screen pixel, labels `fontPx` high: longest first, a
  * wall's only where its label fits along it and clears every label already placed, so short wall
  * pieces show as you zoom in instead of piling up. `always` ones (drawn by hand) always show. */
 export function legibleDimensions(dims: Dim[], px: number, fontPx = 10) {
   const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
-  const out: ReturnType<typeof dimension>[] = [];
+  const out: (ReturnType<typeof dimension> & { id?: string })[] = [];
   const order = dims
     .filter((d) => dist(d.a, d.b) > 1e-6)
     .sort((d, e) => Number(e.always ?? false) - Number(d.always ?? false) || dist(e.a, e.b) - dist(d.a, d.b));
@@ -127,7 +128,7 @@ export function legibleDimensions(dims: Dim[], px: number, fontPx = 10) {
     const hits = placed.some((o) => box.x0 < o.x1 && o.x0 < box.x1 && box.y0 < o.y1 && o.y0 < box.y1);
     if (hits && !d.always) continue;
     placed.push(box);
-    out.push(dm);
+    out.push({ ...dm, id: d.id });
   }
   return out;
 }

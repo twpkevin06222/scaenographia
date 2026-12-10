@@ -226,7 +226,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         return;
       }
       setStart(null);
-      if (tool === "dimension") saveMeta({ dimensions: [...(meta.dimensions ?? []), [start, q]] });
+      if (tool === "dimension") void apply([{ op: "add_dimension", dimension: { id: newId("d"), a: start, b: q } }]);
       else setCalibration([start, q]);
     }
   }
@@ -314,6 +314,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   }
 
   const selectable = tool === "select";
+  const selectedDim = selection?.kind === "dimension" ? selection.id : null;
   const wallById = new Map(walls.map((w) => [w.id, w]));
   const selectedWall = selection?.kind === "wall" ? wallById.get(selection.id) : undefined;
 
@@ -421,6 +422,17 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
                 if (ids.length === 1) select({ kind: "object", id: obj.id });
                 beginDrag(e, { kind: "object", ids, grab: planPoint(e) });
               }}
+              onContextMenu={(e) => {
+                if (!interactive || !selectable || !resolved) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const ids = picked.length > 1 && picked.includes(obj.id) ? picked : [obj.id];
+                if (ids.length === 1) select({ kind: "object", id: obj.id });
+                const what = ids.length > 1 ? `${ids.length} objects` : obj.category;
+                const deg = Number(window.prompt(`Rotate ${what} clockwise by (°)`, "90"));
+                // SVG y points down, so a positive turn is clockwise on screen.
+                if (deg && Number.isFinite(deg)) void apply(transformObjects(resolved, ids, [0, 0], deg));
+              }}
             >
               {symbol ? (
                 <image
@@ -475,7 +487,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   const dims = legibleDimensions(
     [
       ...walls.map((w): Dim => ({ a: w.a, b: w.b, offset: w.thickness / 2 + DIM_OFFSET_PX * px })),
-      ...(meta.dimensions ?? []).map(([a, b]): Dim => ({ a, b, offset: 0, always: true })),
+      ...(resolved?.scene.dimensions ?? []).map(({ id, a, b }): Dim => ({ a, b, offset: 0, always: true, id })),
     ],
     px,
   );
@@ -517,9 +529,25 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
 
         <g className="dimensions" pointerEvents="none">
           {dims.map((dm, i) => {
+            const id = dm.id;
             return (
-              <g key={i}>
+              <g key={i} className={id !== undefined && selectedDim === id ? "selected" : undefined}>
                 <line x1={dm.p[0]} y1={dm.p[1]} x2={dm.q[0]} y2={dm.q[1]} />
+                {id !== undefined && selectable && (
+                  <line
+                    className="dim-hit"
+                    x1={dm.p[0]}
+                    y1={dm.p[1]}
+                    x2={dm.q[0]}
+                    y2={dm.q[1]}
+                    style={{ strokeWidth: 10 * px }}
+                    pointerEvents="stroke"
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      select({ kind: "dimension", id });
+                    }}
+                  />
+                )}
                 <text
                   x={dm.mid[0]}
                   y={dm.mid[1]}
@@ -654,14 +682,9 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
               saveMeta({
                 metresPerPx: meta.metresPerPx * k,
                 ...(off && { underlayOffset: [off[0] * k, off[1] * k] }),
-                ...(meta.dimensions && {
-                  dimensions: meta.dimensions.map(([a, b]) => [
-                    [a[0] * k, a[1] * k],
-                    [b[0] * k, b[1] * k],
-                  ]),
-                }),
               });
-              if (walls.length > 0) void apply([{ op: "scale_plan", factor: k }]);
+              if (walls.length > 0 || (resolved?.scene.dimensions.length ?? 0) > 0)
+                void apply([{ op: "scale_plan", factor: k }]);
             }
             setCalibration(null);
           }}

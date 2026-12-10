@@ -154,7 +154,8 @@ export function Inspector() {
         </p>
         {picked.length > 1 && (
           <p className="hint">
-            {picked.length} objects selected: drag one to move them all, R / Shift+R turns the group 90° / 15°.
+            {picked.length} objects selected: drag one to move them all, R / Shift+R turns the group 90° / 15°,
+            right-click turns it by any angle.
           </p>
         )}
         <NumberField label="Width (m)" value={o.dims.w} onCommit={resize("w")} />
@@ -229,6 +230,10 @@ export function Inspector() {
         <p>{b.modules.map((m) => `${m.kind} ${m.width}`).join(" · ")}</p>
       </>
     );
+  } else if (selection.kind === "dimension") {
+    const dm = s.dimensions.find((x) => x.id === selection.id);
+    if (!dm) return null;
+    body = <p>{Math.hypot(dm.b[0] - dm.a[0], dm.b[1] - dm.a[1]).toFixed(2)} m</p>;
   } else if (selection.kind === "issue") {
     const w = resolved.warnings[Number(selection.id)];
     if (!w) return null;

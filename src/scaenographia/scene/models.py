@@ -179,6 +179,14 @@ class Annotation(Model):
     object_id: str | None = None
 
 
+class Dimension(Model):
+    """A dimension line drawn on the plan, a to b, labelled with its length."""
+
+    id: str
+    a: Point2
+    b: Point2
+
+
 class MaterialMaps(Model):
     """Texture paths relative to the repo (assets/...), glTF conventions (normal map: OpenGL)."""
 
@@ -372,6 +380,7 @@ class Scene(Model):
     rooms: list[Room] = Field(default_factory=list)
     objects: list[SceneObject] = Field(default_factory=list)
     annotations: list[Annotation] = Field(default_factory=list)
+    dimensions: list[Dimension] = Field(default_factory=list)
     materials: list[Material] = Field(default_factory=list)
     styles: list[Style] = Field(default_factory=list)
     house_style: str | None = None
@@ -401,6 +410,7 @@ class Scene(Model):
             self.rooms,
             self.objects,
             self.annotations,
+            self.dimensions,
             self.lights,
             self.builtins,
         )
