@@ -23,10 +23,22 @@ export function RenderPanel(props: {
   const [extra, setExtra] = useState("");
   const [lock, setLock] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
+  const chosen = backends.find((b) => b.name === backend);
+  const missing = chosen && !chosen.available;
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (open && backends.length === 0) renderBackends().then(setBackends, (e: unknown) => setStatus(String(e)));
+    if (open && backends.length === 0)
+      renderBackends().then(
+        (bs) => {
+          setBackends(bs);
+          // Start on one that can run: the default may not be downloaded.
+          setBackend((cur) =>
+            bs.find((b) => b.name === cur)?.available ? cur : (bs.find((b) => b.available)?.name ?? cur),
+          );
+        },
+        (e: unknown) => setStatus(String(e)),
+      );
   }, [open, backends.length]);
 
   async function go() {
@@ -73,6 +85,7 @@ export function RenderPanel(props: {
               {backends.map((b) => (
                 <option key={b.name} value={b.name} title={`${b.models.join(" + ")} (${b.licence})`}>
                   {b.name}
+                  {b.available ? "" : " (not available)"}
                 </option>
               ))}
             </select>
@@ -95,7 +108,12 @@ export function RenderPanel(props: {
             <input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> Style lock
           </label>
           <span className="hint">Lighting: {lighting ?? "daylight"}</span>
-          <button className="primary" disabled={busy} onClick={() => void go()}>
+          {missing && (
+            <span className="error" role="alert">
+              Model not available: {chosen.name} is not downloaded ({chosen.models.join(", ")}).
+            </span>
+          )}
+          <button className="primary" disabled={busy || missing} onClick={() => void go()}>
             Render this view
           </button>
           {status && <span className="hint">{status}</span>}

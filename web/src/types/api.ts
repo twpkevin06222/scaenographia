@@ -861,6 +861,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/render-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Render Jobs
+         * @description This project's concept renders waiting or running, running first.
+         */
+        get: operations["render_jobs_projects__project_id__render_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/renders/{render_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Render
+         * @description Delete a view and every image made from it.
+         */
+        delete: operations["remove_render_projects__project_id__renders__render_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/renders/{render_id}/outputs/{output_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Render Output
+         * @description Delete one image; its view goes too once it has no image left.
+         */
+        delete: operations["remove_render_output_projects__project_id__renders__render_id__outputs__output_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/renders/{render_id}/outputs/{output_id}/approved": {
         parameters: {
             query?: never;
@@ -1281,6 +1341,11 @@ export interface components {
             defaults: {
                 [key: string]: number | string;
             };
+            /**
+             * Available
+             * @description Its weights are downloaded (renders never download).
+             */
+            available: boolean;
         };
         /**
          * BakeProvenance
@@ -1358,7 +1423,10 @@ export interface components {
             beauty: string;
             /** Normals */
             normals: string;
-            /** Ids */
+            /**
+             * Ids
+             * @description Surface id per pixel (legend key, 0 = nothing), uint16 little-endian, row-major, top row first.
+             */
             ids: string;
             /**
              * Depth
@@ -2532,6 +2600,19 @@ export interface components {
             created: string;
             /** Outputs */
             outputs: components["schemas"]["RenderOutput"][];
+        };
+        /** RenderJob */
+        RenderJob: {
+            /** Id */
+            id: string;
+            /** Render Id */
+            render_id: string;
+            /** Status */
+            status: string | null;
+            /** Progress */
+            progress: number | null;
+            /** Message */
+            message: string | null;
         };
         /**
          * RenderOutput
@@ -6249,6 +6330,98 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RenderPasses"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    render_jobs_projects__project_id__render_jobs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderJob"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_render_projects__project_id__renders__render_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                render_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_render_output_projects__project_id__renders__render_id__outputs__output_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                render_id: string;
+                output_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

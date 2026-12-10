@@ -33,6 +33,7 @@ from redis import Redis
 from rq import Queue
 from rq.exceptions import NoSuchJobError
 from rq.job import Job, JobStatus
+from rq.registry import StartedJobRegistry
 
 from scaenographia import scene_store, variant_store
 from scaenographia.design.ops import Op, OpError
@@ -59,13 +60,15 @@ from scaenographia.prompting.region import SpatialPrompt
 from scaenographia.prompting.resolvers import RegionPlan, plan_prompt
 from scaenographia.reconstruction import calibrate as calibration
 from scaenographia.reconstruction.spatiallm_layout import read_ply
-from scaenographia.render.backends import BACKENDS
+from scaenographia.render.backends import BACKENDS, available
 from scaenographia.render.passes import (
     PassError,
     RenderCamera,
     RenderEntry,
     RenderOutput,
     RenderPasses,
+    delete_output,
+    delete_render,
     list_renders,
     load_outputs,
     save_passes,
@@ -856,7 +859,12 @@ async def upload_render(
     meta: Annotated[str, Form(description="RenderUpload as JSON.")],
     beauty: UploadFile,
     normals: UploadFile,
-    ids: UploadFile,
+    ids: Annotated[
+        UploadFile,
+        Form(
+            description="Surface id per pixel (legend key, 0 = nothing), uint16 little-endian, row-major, top row first."
+        ),
+    ],
     depth: Annotated[
         UploadFile,
         Form(
@@ -886,6 +894,58 @@ def renders(root: ProjectDir) -> list[RenderEntry]:
     return list_renders(root)
 
 
+class RenderJob(BaseModel):
+    id: str
+    render_id: str
+    status: str | None
+    progress: float | None
+    message: str | None
+
+
+@app.get("/projects/{project_id}/render-jobs")
+def render_jobs(root: ProjectDir, redis: RedisDep) -> list[RenderJob]:
+    """This project's concept renders waiting or running, running first."""
+    q = Queue("gpu", connection=redis)
+    ids = [*StartedJobRegistry(queue=q).get_job_ids(), *q.get_job_ids()]
+    out: list[RenderJob] = []
+    for job in Job.fetch_many(ids, connection=redis):
+        if job is None or job.meta.get("project_id") != root.name:
+            continue
+        if job.meta.get("stage") != "render_concept":
+            continue
+        status = job.get_status()
+        out.append(
+            RenderJob(
+                id=job.id,
+                render_id=str(job.args[2].get("render_id", "")),
+                status=status.value if status else None,
+                progress=job.meta.get("progress"),
+                message=job.meta.get("message"),
+            )
+        )
+    return out
+
+
+@app.delete("/projects/{project_id}/renders/{render_id}", status_code=204)
+def remove_render(root: ProjectDir, render_id: str) -> None:
+    """Delete a view and every image made from it."""
+    try:
+        delete_render(root, render_id)
+    except KeyError as e:
+        raise HTTPException(404, str(e)) from None
+
+
+@app.delete(
+    "/projects/{project_id}/renders/{render_id}/outputs/{output_id}", status_code=204
+)
+def remove_render_output(root: ProjectDir, render_id: str, output_id: str) -> None:
+    """Delete one image; its view goes too once it has no image left."""
+    try:
+        delete_output(root, render_id, output_id)
+    except KeyError as e:
+        raise HTTPException(404, str(e)) from None
+
+
 class Approval(BaseModel):
     approved: bool
 
@@ -913,12 +973,21 @@ class BackendInfo(BaseModel):
     models: list[str]
     licence: str
     defaults: dict[str, float | str]
+    available: bool = Field(
+        description="Its weights are downloaded (renders never download)."
+    )
 
 
 @app.get("/render/backends")
 def render_backends() -> list[BackendInfo]:
     return [
-        BackendInfo(name=n, models=list(m), licence=lic, defaults=d)
+        BackendInfo(
+            name=n,
+            models=list(m),
+            licence=lic,
+            defaults=d,
+            available=available(n),
+        )
         for n, (m, lic, d) in BACKENDS.items()
     ]
 

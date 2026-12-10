@@ -3,7 +3,12 @@ steps), load() -> pipeline and run(pipeline, job) -> PIL image. They import torc
 so only envs/render (envs/render/run.py) imports them; the main env uses the names and
 defaults here, which import nothing heavy."""
 
+import json
+import os
+from pathlib import Path
 from typing import TypedDict
+
+ROOT = Path(__file__).resolve().parents[4]
 
 
 class Job(TypedDict):
@@ -54,3 +59,37 @@ def strengths(backend: str, given: dict[str, float | str]) -> dict[str, float | 
     if unknown:
         raise ValueError(f"{backend} takes {sorted(defaults)}, not {sorted(unknown)}")
     return defaults | given
+
+
+def weights_cached(repo: str) -> bool:
+    """Whether a Hugging Face repo is downloaded far enough to load: its newest snapshot has
+    every component model_index.json names and every shard its weight indexes list. Read from
+    the cache the render env uses (envs/render/run.py), without importing diffusers."""
+    hub = Path(os.environ.get("HF_HOME", ROOT / "checkpoints/hf")) / "hub"
+    snaps = sorted(
+        (hub / f"models--{repo.replace('/', '--')}" / "snapshots").glob("*"),
+        key=lambda p: p.stat().st_mtime,
+    )
+    if not snaps:
+        return False
+    snap = snaps[-1]
+    index = snap / "model_index.json"
+    if index.exists():
+        parts = json.loads(index.read_text())
+        if any(
+            isinstance(v, list) and not (snap / k).is_dir() for k, v in parts.items()
+        ):
+            return False
+    elif not (snap / "config.json").exists():
+        return False
+    for idx in snap.rglob("*.index.json"):
+        shards = set(json.loads(idx.read_text()).get("weight_map", {}).values())
+        if not all(
+            (idx.parent / s).exists() for s in shards
+        ):  # exists() follows the symlink
+            return False
+    return True
+
+
+def available(backend: str) -> bool:
+    return all(weights_cached(repo) for repo in BACKENDS[backend][0])

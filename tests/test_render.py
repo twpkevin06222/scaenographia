@@ -15,9 +15,11 @@ from scaenographia import variant_store
 from scaenographia.design.ops import SetRoomType
 from scaenographia.design.variants import resolve
 from scaenographia.render import diffusion
+from scaenographia.render.backends import weights_cached
 from scaenographia.render.passes import (
     PassError,
     RenderCamera,
+    load_outputs,
     load_passes,
     mask,
     save_passes,
@@ -48,6 +50,11 @@ def project(tmp_path, monkeypatch, base) -> tuple[str, str]:
     return pid, variant_store.create(pid, "Option A", 1).id
 
 
+def _ids(rgb: np.ndarray) -> bytes:
+    """An id pass as the browser sends it: R + 256 G per pixel, uint16."""
+    return (rgb[..., 0].astype("<u2") + 256 * rgb[..., 1].astype("<u2")).tobytes()
+
+
 def _png(a: np.ndarray) -> bytes:
     buf = io.BytesIO()
     Image.fromarray(a.astype(np.uint8)).save(buf, "PNG")
@@ -69,7 +76,7 @@ def _passes(root: Path, variant_id: str, r, w: int = W, h: int = H) -> str:
     cam = RenderCamera(eye=(1, 1, 1.5), target=(3, 3, 1), fov_deg=50, width=w, height=h)
     save_passes(
         root, rid, variant_id, r, cam, LEGEND, "Sofa view", _png(np.full((h, w, 3), 200)),
-        _png(normals), _png(ids), depth.astype("<f4").tobytes(),
+        _png(normals), _ids(ids), depth.astype("<f4").tobytes(),
     )  # fmt: skip
     return rid
 
@@ -150,6 +157,7 @@ def test_prompt_is_deterministic_and_complete(base):
 def _fake_backend(calls: list[str], fail: bool = False):
     def run(job, job_path):
         calls.append("run")
+        job_path.write_text(json.dumps(job))  # as the real one does, beside the outputs
         if fail:
             raise diffusion.RenderError("out of memory")
         Image.new("RGB", (job["width"], job["height"])).save(job["out"])
@@ -191,6 +199,7 @@ def test_outputs_carry_metadata_seed_and_style_lock(project, base, monkeypatch):
         root, r, {"render_id": rid, "backend": "qwen_controlnet", "lighting": "evening",
                   "strengths": {"depth": 0.5}, "extra_text": "linen sofa"},
     )  # fmt: skip
+    assert [o.id for o in load_outputs(root, rid)] == [first.id]  # not the job file
     saved = json.loads((root / first.image).with_suffix(".json").read_text())
     assert saved["variant_id"] == vid and saved["backend"] == "qwen_controlnet"
     assert saved["model"] == "Qwen/Qwen-Image + InstantX/Qwen-Image-ControlNet-Union"
@@ -233,3 +242,41 @@ def test_outputs_carry_metadata_seed_and_style_lock(project, base, monkeypatch):
         diffusion.generate(root, r, {"render_id": rid, "reference": "../../etc/passwd"})
     with pytest.raises(KeyError):
         diffusion.generate(root, r, {"render_id": "../x"})
+
+
+def test_run_backend_streams_step_progress(tmp_path, monkeypatch):
+    """The backend's PROGRESS lines become job progress while it runs."""
+    fake = tmp_path / "python"
+    fake.write_text(
+        "#!/usr/bin/env python3\n"
+        "import json, sys\n"
+        "job = json.load(open(sys.argv[2]))\n"
+        "for i in (1, 2): print(f'PROGRESS {i} 2', flush=True)\n"
+        "open(job['out'], 'wb').write(b'png')\n"
+        "print(json.dumps({'run_s': 1.0}))\n"
+    )
+    fake.chmod(0o755)
+    monkeypatch.setenv("RENDER_PYTHON", str(fake))
+    seen: list[tuple[float, str | None]] = []
+    monkeypatch.setattr(
+        diffusion, "report_progress", lambda p, m=None: seen.append((p, m))
+    )
+    job = {"backend": "test", "out": str(tmp_path / "1.png")}
+    assert diffusion.run_backend(job, tmp_path / "1.job.json") == {"run_s": 1.0}  # type: ignore[arg-type]
+    assert seen == [(0.525, "step 1 of 2"), (0.95, "step 2 of 2")]
+
+
+def test_weights_cached_needs_every_component_and_shard(tmp_path, monkeypatch):
+    monkeypatch.setenv("HF_HOME", str(tmp_path))
+    snap = tmp_path / "hub/models--org--pipe/snapshots/abc"
+    (snap / "transformer").mkdir(parents=True)
+    (snap / "model_index.json").write_text(
+        json.dumps({"_class_name": "P", "transformer": ["diffusers", "T"]})
+    )
+    index = {"weight_map": {"a": "part-1.safetensors", "b": "part-2.safetensors"}}
+    (snap / "transformer/model.safetensors.index.json").write_text(json.dumps(index))
+    (snap / "transformer/part-1.safetensors").write_bytes(b"")
+    assert not weights_cached("org/pipe")  # a shard still downloading
+    (snap / "transformer/part-2.safetensors").write_bytes(b"")
+    assert weights_cached("org/pipe")
+    assert not weights_cached("org/never-fetched")

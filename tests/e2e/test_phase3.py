@@ -169,14 +169,14 @@ def test_phase3(api, monkeypatch):  # noqa: F811
 
     # 6. Render this view: passes from the 3D view (floor left, sofa right), then the stage.
     sofa = placed["sofa"]["id"]
-    ids = np.zeros((H, W, 3), np.uint8)
-    ids[:, : W // 2, 0], ids[:, W // 2 :, 0] = 1, 2
+    ids = np.ones((H, W), "<u2")
+    ids[:, W // 2 :] = 2
     depth = np.full((H, W), 3.0, np.float32)
     meta = {"variant_id": vid, "view": "Sofa", "legend": {1: f"floor:{living['id']}", 2: f"object:{sofa}:body"},
             "camera": {"eye": [*living["seed"], 1.5], "target": [r["poses"][sofa]["x"], r["poses"][sofa]["y"], 0.6],
                        "fov_deg": 50, "width": W, "height": H}}  # fmt: skip
     files = {"beauty": _png(np.full((H, W, 3), 200)), "normals": _png(np.full((H, W, 3), 128)),
-             "ids": _png(ids), "depth": depth.astype("<f4").tobytes()}  # fmt: skip
+             "ids": ids.tobytes(), "depth": depth.astype("<f4").tobytes()}  # fmt: skip
     up = client.post(f"/projects/{pid}/renders", data={"meta": json.dumps(meta)},
                      files={k: (k, v) for k, v in files.items()})  # fmt: skip
     assert up.status_code == 201, up.text

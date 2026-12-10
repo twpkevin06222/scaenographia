@@ -3,8 +3,9 @@
  *
  * - beauty: the view as shown (tone mapped, sRGB), drawn on the canvas resized for a moment;
  *   three.js only tone maps when drawing to the screen.
- * - normals: view-space normals packed to RGB; ids: object id as R + 256 G (0 = nothing), both
- *   drawn into targets without antialiasing so the values stay exact.
+ * - normals: view-space normals packed to RGB, drawn without antialiasing.
+ * - ids: surface id per pixel as uint16 (0 = nothing), drawn as R + 256 G without antialiasing
+ *   and sent raw: a canvas-encoded PNG can be colour-managed, which shifts the codes.
  * - depth: linear view depth in metres as float32 (0 = background).
  * Every pass is read top row first. Meshes carry their surface key in userData.surface (on the
  * mesh or a parent group); anything without one (lamps, helpers) gets id 0. */
@@ -44,6 +45,13 @@ async function pngOf(rgba: Uint8Array, width: number, height: number): Promise<B
   if (!ctx) throw new Error("no 2D canvas to encode the passes");
   ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
   return canvas.convertToBlob({ type: "image/png" });
+}
+
+/** R + 256 G of each RGBA pixel. */
+function idsOf(rgba: Uint8Array): Uint16Array {
+  const out = new Uint16Array(rgba.length / 4);
+  for (let i = 0; i < out.length; i++) out[i] = (rgba[4 * i] ?? 0) + 256 * (rgba[4 * i + 1] ?? 0);
+  return out;
 }
 
 const VERTEX = /* glsl */ `
@@ -189,7 +197,7 @@ export async function capturePasses(
     height,
     beauty: await pngOf(flipRows(beauty, width, height, 4), width, height),
     normals: await pngOf(normals, width, height),
-    ids: await pngOf(idPixels, width, height),
+    ids: new Blob([idsOf(idPixels).buffer as ArrayBuffer]),
     depth: new Blob([depth.buffer as ArrayBuffer]),
     legend,
   };

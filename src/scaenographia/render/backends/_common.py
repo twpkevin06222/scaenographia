@@ -16,6 +16,17 @@ def fp8_storage(model: Any) -> None:
     )
 
 
+def step_progress(steps: int) -> Any:
+    """A diffusers callback_on_step_end that prints "PROGRESS <step> <steps>" for each step;
+    run_backend turns these lines into the job's progress."""
+
+    def callback(_pipe: Any, i: int, _t: Any, kwargs: dict[str, Any]) -> dict[str, Any]:
+        print(f"PROGRESS {i + 1} {steps}", flush=True)
+        return kwargs
+
+    return callback
+
+
 def generator(seed: int) -> torch.Generator:
     return torch.Generator("cpu").manual_seed(seed)
 

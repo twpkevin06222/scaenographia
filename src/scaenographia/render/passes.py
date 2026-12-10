@@ -13,6 +13,7 @@ so the client holds none of that logic.
 
 import io
 import re
+import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -179,8 +180,11 @@ def save_passes(
     check_size(w, h)
     beauty_rgb = _rgb(beauty, w, h, "beauty")
     normals_rgb = _rgb(normals, w, h, "normals")
-    id_rgb = _rgb(ids, w, h, "ids").astype(np.int32)
-    id_map = id_rgb[..., 0] + 256 * id_rgb[..., 1]
+    # Raw uint16 ids, not a PNG: a browser's canvas may colour-manage a PNG and shift the codes.
+    if len(ids) != w * h * 2:
+        raise PassError(f"ids has {len(ids)} bytes, expected {w * h * 2} (uint16)")
+    id_map = np.frombuffer(ids, "<u2").reshape(h, w).astype(np.int32)
+    id_rgb = np.stack([id_map % 256, id_map // 256, np.zeros_like(id_map)], axis=-1)
     if len(depth) != w * h * 4:
         raise PassError(f"depth has {len(depth)} bytes, expected {w * h * 4} (float32)")
     d = np.frombuffer(depth, "<f4").reshape(h, w).astype(np.float64)
@@ -237,9 +241,28 @@ def load_passes(root: Path, render_id: str) -> RenderPasses:
 
 def load_outputs(root: Path, render_id: str) -> list[RenderOutput]:
     load_passes(root, render_id)  # KeyError for an unknown or malformed id
-    paths = (root / "renders" / render_id / "outputs").glob("*.json")
+    # <n>.json only: <n>.job.json beside it is the backend's job, not an output.
+    folder = root / "renders" / render_id / "outputs"
+    paths = [p for p in folder.glob("*.json") if p.stem.isdigit()]
     outs = [RenderOutput.model_validate_json(p.read_text()) for p in paths]
     return sorted(outs, key=lambda o: o.created)
+
+
+def delete_output(root: Path, render_id: str, output_id: str) -> None:
+    """Delete one generated image and its records; the view goes too once it has no image left."""
+    if not any(o.id == output_id for o in load_outputs(root, render_id)):
+        raise KeyError(f"no image {output_id} in render {render_id}")
+    folder = root / "renders" / render_id
+    for name in (f"{output_id}.png", f"{output_id}.json", f"{output_id}.job.json"):
+        (folder / "outputs" / name).unlink(missing_ok=True)
+    if not load_outputs(root, render_id):
+        delete_render(root, render_id)
+
+
+def delete_render(root: Path, render_id: str) -> None:
+    """Delete a view's passes and every image made from it."""
+    load_passes(root, render_id)  # KeyError for an unknown or malformed id
+    shutil.rmtree(root / "renders" / render_id)
 
 
 def list_renders(root: Path) -> list[RenderEntry]:

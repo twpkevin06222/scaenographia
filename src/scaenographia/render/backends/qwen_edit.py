@@ -7,7 +7,12 @@ from diffusers import QwenImageEditPlusPipeline
 from PIL import Image
 
 from scaenographia.render.backends import BACKENDS, Job
-from scaenographia.render.backends._common import DTYPE, fp8_transformer, generator
+from scaenographia.render.backends._common import (
+    DTYPE,
+    fp8_transformer,
+    generator,
+    step_progress,
+)
 
 MODELS = BACKENDS["qwen_edit"][0]
 
@@ -32,6 +37,7 @@ def run(pipe: Any, job: Job) -> Image.Image:
         negative_prompt=job["negative_prompt"],
         true_cfg_scale=float(s["true_cfg_scale"]),
         num_inference_steps=int(s["steps"]),
+        callback_on_step_end=step_progress(int(s["steps"])),
         width=job["width"],
         height=job["height"],
         generator=generator(job["seed"]),
