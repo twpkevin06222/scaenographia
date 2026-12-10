@@ -189,6 +189,8 @@ def _dimensions(r: ResolvedScene, u: float) -> str:
     out: list[str] = []
     st = f'stroke="{INK}" stroke-width="{_f(0.13 * u)}"'
     for w in r.scene.walls:
+        if w.kind == "boundary":
+            continue
         L = w.length
         tx, ty = (w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L
         nx, ny = -ty, tx

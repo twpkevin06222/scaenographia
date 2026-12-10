@@ -350,7 +350,7 @@ function CameraBridge({ linkRef }: { linkRef: RefObject<CameraLink | null> }) {
 }
 
 function heightOf(r: ResolvedScene, room: DerivedRoom): number {
-  const walls = r.scene.walls.filter((w) => room.wall_ids.includes(w.id));
+  const walls = r.scene.walls.filter((w) => room.wall_ids.includes(w.id) && w.kind !== "boundary");
   return walls.length ? Math.max(...walls.map((w) => w.height)) : DEFAULT_HEIGHT;
 }
 

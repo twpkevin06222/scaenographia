@@ -14,7 +14,6 @@ from ezdxf import units
 from ezdxf.enums import TextEntityAlignment
 from ezdxf.layouts import Modelspace
 
-from scaenographia.geometry.joins import build_graph
 from scaenographia.geometry.walls import footprints, to_shape
 from scaenographia.scene.models import Scene, Wall
 from scaenographia.scene.resolved import ResolvedScene, Shape
@@ -58,7 +57,7 @@ def scene_to_dxf(r: ResolvedScene, path: str | Path, base: Scene | None = None) 
             _shape(msp, piece, "WALLS_AS_BUILT" if built else "WALLS_PROPOSED")
     if base:
         gone = [w for w in base.walls if w.id not in {x.id for x in s.walls}]
-        feet = footprints(base, build_graph(base.walls))
+        feet = footprints(base)
         for w in gone:
             if w.id in feet:
                 _shape(msp, to_shape(feet[w.id]), "WALLS_DEMOLISHED")
@@ -136,6 +135,8 @@ def scene_to_dxf(r: ResolvedScene, path: str | Path, base: Scene | None = None) 
         )
 
     for wall in s.walls:
+        if wall.kind == "boundary":
+            continue
         msp.add_aligned_dim(
             p1=wall.a,
             p2=wall.b,

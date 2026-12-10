@@ -82,6 +82,7 @@ WALL_DEFAULTS: dict[WallKind, tuple[float, float]] = {  # thickness, height
     "partition": (0.1, 2.7),
     "half_wall": (0.1, 1.1),
     "glass": (0.05, 2.7),
+    "boundary": (0.02, 2.7),
 }
 OPENING_DEFAULTS: dict[
     OpeningType, tuple[float, float, float]
@@ -262,7 +263,7 @@ def add_partition(
     for label, points in drawn:
         pts, joined = partition_line(points, r.scene.walls)
         thickness, height = WALL_DEFAULTS[args.kind]
-        if joined and args.kind != "half_wall":
+        if joined and args.kind not in ("half_wall", "boundary"):
             height = max(w.height for w in joined)
         walls = [
             Wall(
@@ -359,6 +360,8 @@ def add_opening(
     width = args.width or OPENING_DEFAULTS[args.type][0]
     touched: list[tuple[float, Wall, float, float]] = []  # overlap, wall, t0, t1
     for w in r.scene.walls:
+        if w.kind == "boundary":
+            continue
         line = LineString([w.a, w.b])
         reach = w.thickness / 2 + TOUCH
         if line.distance(g) > reach or w.length < width:

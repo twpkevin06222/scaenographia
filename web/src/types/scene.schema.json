@@ -2428,7 +2428,8 @@
             "structural",
             "partition",
             "half_wall",
-            "glass"
+            "glass",
+            "boundary"
           ],
           "type": "string"
         }
@@ -3446,7 +3447,8 @@
             "structural",
             "partition",
             "half_wall",
-            "glass"
+            "glass",
+            "boundary"
           ],
           "type": "string"
         }

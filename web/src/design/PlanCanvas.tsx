@@ -107,6 +107,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   const px = view.w / size.width; // metres per screen pixel
   const tol = SNAP_PX * px;
   const walls = useMemo(() => resolved?.scene.walls ?? [], [resolved]);
+  const built = useMemo(() => walls.filter((w) => w.kind !== "boundary"), [walls]); // boundaries take no openings
 
   const imageUrl = meta.floorplan ? artifactUrl(projectId, meta.floorplan) : null;
   useEffect(() => {
@@ -206,7 +207,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
       if (start && dist(start, s.p) > 1e-6) void apply([addWall(start, s.p, wallKind)]);
       setStart(start && dist(start, s.p) <= 1e-6 ? null : s.p); // clicking the same point ends the chain
     } else if (tool === "opening") {
-      const hit = snapOpening(p, walls, tol, OPENING_DEFAULTS[openingType].width);
+      const hit = snapOpening(p, built, tol, OPENING_DEFAULTS[openingType].width);
       if (hit) void apply([addOpening(hit.wall, hit.offset, openingType)]);
     } else if (tool === "comment") {
       // Clicked on an object: the comment pins to it and follows it.
@@ -261,7 +262,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
       setCursor(s);
       if (start && dist(start, s.p) > 1e-6) preview([addWall(start, s.p, wallKind)]);
     } else if (tool === "opening") {
-      const hit = snapOpening(p, walls, tol, OPENING_DEFAULTS[openingType].width);
+      const hit = snapOpening(p, built, tol, OPENING_DEFAULTS[openingType].width);
       preview(hit ? [addOpening(hit.wall, hit.offset, openingType, "preview")] : null);
     } else if (tool === "dimension" || tool === "calibrate") {
       setCursor(snapPoint(p, walls, tol));
@@ -363,6 +364,27 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
             />
           ));
         })}
+        {r.scene.walls
+          .filter((w) => w.kind === "boundary")
+          .map((wall) => (
+            <g key={wall.id} className={`boundary${selection?.id === wall.id ? " selected" : ""}`}>
+              <line x1={wall.a[0]} y1={wall.a[1]} x2={wall.b[0]} y2={wall.b[1]} />
+              <line
+                className="boundary-hit"
+                x1={wall.a[0]}
+                y1={wall.a[1]}
+                x2={wall.b[0]}
+                y2={wall.b[1]}
+                style={{ strokeWidth: 10 * px }}
+                pointerEvents="stroke"
+                onPointerDown={(e) => {
+                  if (!interactive || !selectable || e.button !== 0) return;
+                  select({ kind: "wall", id: wall.id });
+                  beginDrag(e, { kind: "wall", wall, grab: planPoint(e) });
+                }}
+              />
+            </g>
+          ))}
         {r.openings.map((og) => {
           const o = r.scene.openings.find((x) => x.id === og.opening_id);
           const wall = r.scene.walls.find((w) => w.id === og.wall_id);
@@ -486,7 +508,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
 
   const dims = legibleDimensions(
     [
-      ...walls.map((w): Dim => ({ a: w.a, b: w.b, offset: w.thickness / 2 + DIM_OFFSET_PX * px })),
+      ...built.map((w): Dim => ({ a: w.a, b: w.b, offset: w.thickness / 2 + DIM_OFFSET_PX * px })),
       ...(resolved?.scene.dimensions ?? []).map(({ id, a, b }): Dim => ({ a, b, offset: 0, always: true, id })),
     ],
     px,

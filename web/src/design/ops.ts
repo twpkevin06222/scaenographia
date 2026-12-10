@@ -10,6 +10,7 @@ export const WALL_DEFAULTS: Record<Wall["kind"], { thickness: number; height: nu
   partition: { thickness: 0.1, height: 2.7 },
   half_wall: { thickness: 0.1, height: 1.1 },
   glass: { thickness: 0.05, height: 2.7 },
+  boundary: { thickness: 0.02, height: 2.7 }, // not built: splits rooms only
 };
 
 export const OPENING_DEFAULTS: Record<OpeningType, { width: number; height: number; sill: number }> = {

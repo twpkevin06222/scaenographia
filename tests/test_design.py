@@ -138,6 +138,26 @@ def test_add_wall_splits_a_room(base):
     assert _codes(after) == {}
 
 
+def test_boundary_splits_a_room_but_is_not_built(base):
+    line = Wall(
+        id="n1", a=(1.2, 0), b=(1.2, 4), thickness=0.02, height=2.7, kind="boundary"
+    )
+    before, after = resolve(base, []), resolve(base, [AddWall(wall=line)])
+    assert len(after.rooms) == len(before.rooms) + 1
+    assert "n1" not in {g.wall_id for g in after.walls}
+    assert "n1" not in {m.wall_id for m in after.meshes}
+    assert after.plan_outline == before.plan_outline
+    assert _codes(after) == {}
+    door = Opening(
+        id="o9", wall_id="n1", type="door", offset=1, width=0.9, height=2.1, sill=0
+    )
+    with pytest.raises(OpError, match="boundary"):
+        replay(base, [AddWall(wall=line), AddOpening(opening=door)])
+    walled = next(o.wall_id for o in base.openings)
+    with pytest.raises(OpError, match="doors or windows"):
+        replay(base, [SetWallKind(wall_id=walled, kind="boundary")])
+
+
 def test_anchors_follow_move_wall(base):
     before = resolve(base, []).poses
     r = resolve(base, [MoveWall(wall_id="p3", a=(0, 3.5), b=(6, 3.5))])

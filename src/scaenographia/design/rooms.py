@@ -1,6 +1,6 @@
 """Derived rooms: polygonize the wall centrelines, then match faces to room seed points.
 
-Half walls do not split rooms. A face no seed lands in becomes an "other" room with an id of
+Half walls do not split rooms; boundaries (unbuilt lines) do. A face no seed lands in becomes an "other" room with an id of
 its own; a seed that lands in no face, or in a face another seed already took, is flagged.
 """
 
@@ -12,7 +12,7 @@ from scaenographia.geometry.walls import to_shape
 from scaenographia.scene.models import Point2, Scene
 from scaenographia.scene.resolved import DerivedRoom, Issue
 
-DIVIDERS = ("exterior", "structural", "partition", "glass")
+DIVIDERS = ("exterior", "structural", "partition", "glass", "boundary")
 
 
 def faces(scene: Scene, g: Graph) -> list[Polygon]:

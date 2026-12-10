@@ -13,6 +13,7 @@ import { PromptPanel } from "./PromptPanel";
 import { StylePanel } from "./StylePanel";
 import { WALL_KINDS, type Op } from "./schema";
 import { useDesign, type OpeningType, type Tool } from "./store";
+import { Menu } from "./Menu";
 import { RenderGallery } from "./RenderGallery";
 import { View3D } from "./View3D";
 
@@ -32,6 +33,19 @@ const TOOLS: [Tool | OpeningType, string, string][] = [
   ["line", "Line", "K"],
   ["point", "Point", "P"],
   ["comment", "Comment", "C"],
+];
+type ToolId = Tool | OpeningType;
+const toolOf = (t: ToolId) => TOOLS.find(([id]) => id === t) ?? [t, t, ""];
+/** Toolbar order; [group, members] entries collapse into a dropdown. */
+const TOOLBAR: (ToolId | [string, ToolId[]])[] = [
+  "select",
+  "wall",
+  ["Openings", ["door", "window", "sliding", "pocket", "archway"]],
+  "room",
+  "dimension",
+  "calibrate",
+  ["Region", ["box", "lasso", "line", "point"]],
+  "comment",
 ];
 const KEYS: Record<string, Tool | OpeningType> = {
   v: "select",
@@ -200,43 +214,55 @@ export function DesignPage({ projectId }: { projectId: string }) {
             </option>
           ))}
         </select>
-        <button onClick={() => void variantAction("new")} disabled={d.bases.length === 0}>
-          New
-        </button>
-        <button onClick={() => void variantAction("duplicate")} disabled={!variant}>
-          Duplicate
-        </button>
-        <button onClick={() => void variantAction("rename")} disabled={!variant}>
-          Rename
-        </button>
-        <button onClick={() => void variantAction("delete")} disabled={!variant}>
-          Delete
-        </button>
-        {variant && (
-          <a className="button" href={`${API}/projects/${projectId}/variants/${variant.id}/export.dxf`} download>
-            Export DXF
-          </a>
-        )}
-        {variant && (
-          <a className="button" href={`${API}/projects/${projectId}/variants/${variant.id}/export.glb`} download>
-            Export glTF
-          </a>
-        )}
-        {variant && (
-          <a className="button" href={`${API}/projects/${projectId}/variants/${variant.id}/space-plan.pdf`} download>
-            Space plan PDF
-          </a>
-        )}
-        {variant && (
+        <Menu label="Variant" title="New, duplicate, rename or delete a variant">
+          <button role="menuitem" onClick={() => void variantAction("new")} disabled={d.bases.length === 0}>
+            New
+          </button>
+          <button role="menuitem" onClick={() => void variantAction("duplicate")} disabled={!variant}>
+            Duplicate
+          </button>
+          <button role="menuitem" onClick={() => void variantAction("rename")} disabled={!variant}>
+            Rename
+          </button>
+          <button role="menuitem" onClick={() => void variantAction("delete")} disabled={!variant}>
+            Delete
+          </button>
+        </Menu>
+        <Menu label="Export" disabled={!variant}>
           <a
             className="button"
-            href={`${API}/projects/${projectId}/variants/${variant.id}/review.zip`}
+            role="menuitem"
+            href={`${API}/projects/${projectId}/variants/${variant?.id ?? ""}/export.dxf`}
+            download
+          >
+            DXF
+          </a>
+          <a
+            className="button"
+            role="menuitem"
+            href={`${API}/projects/${projectId}/variants/${variant?.id ?? ""}/export.glb`}
+            download
+          >
+            glTF
+          </a>
+          <a
+            className="button"
+            role="menuitem"
+            href={`${API}/projects/${projectId}/variants/${variant?.id ?? ""}/space-plan.pdf`}
+            download
+          >
+            Space plan PDF
+          </a>
+          <a
+            className="button"
+            role="menuitem"
+            href={`${API}/projects/${projectId}/variants/${variant?.id ?? ""}/review.zip`}
             download
             title="Space plan, renders and comments as one folder that opens offline"
           >
             Review bundle
           </a>
-        )}
+        </Menu>
         <span className="sep" />
         <button onClick={() => void d.undo()} disabled={!variant || variant.ops.length === 0} title="Ctrl+Z">
           Undo
@@ -245,16 +271,33 @@ export function DesignPage({ projectId }: { projectId: string }) {
           Redo
         </button>
         <span className="sep" />
-        {TOOLS.map(([t, label, key]) => (
-          <button
-            key={t}
-            className={activeTool === t ? "active" : ""}
-            title={key ? `${label} (${key})` : label}
-            onClick={() => pick(t)}
-          >
-            {label}
-          </button>
-        ))}
+        {TOOLBAR.map((entry) => {
+          if (typeof entry === "string") {
+            const [t, label, key] = toolOf(entry);
+            return (
+              <button
+                key={t}
+                className={activeTool === t ? "active" : ""}
+                title={key ? `${label} (${key})` : label}
+                onClick={() => pick(t)}
+              >
+                {label}
+              </button>
+            );
+          }
+          const [group, members] = entry;
+          const current = members.map(toolOf).find(([t]) => t === activeTool);
+          return (
+            <Menu key={group} label={current?.[1] ?? group} active={!!current}>
+              {members.map(toolOf).map(([t, label, key]) => (
+                <button key={t} role="menuitem" className={activeTool === t ? "active" : ""} onClick={() => pick(t)}>
+                  {label}
+                  {key && <kbd>{key}</kbd>}
+                </button>
+              ))}
+            </Menu>
+          );
+        })}
         {d.tool === "wall" && (
           <select
             value={d.wallKind}

@@ -3347,7 +3347,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "exterior" | "structural" | "partition" | "half_wall" | "glass";
+            kind: "exterior" | "structural" | "partition" | "half_wall" | "glass" | "boundary";
         };
         /** SetWallKind */
         "SetWallKind-Output": {
@@ -3362,7 +3362,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "exterior" | "structural" | "partition" | "half_wall" | "glass";
+            kind: "exterior" | "structural" | "partition" | "half_wall" | "glass" | "boundary";
         };
         /**
          * Shape
@@ -4538,7 +4538,7 @@ export interface components {
              * @default partition
              * @enum {string}
              */
-            kind: "exterior" | "structural" | "partition" | "half_wall" | "glass";
+            kind: "exterior" | "structural" | "partition" | "half_wall" | "glass" | "boundary";
         };
         /** Wall */
         "scaenographia__scene__models__Wall-Output": {
@@ -4563,7 +4563,7 @@ export interface components {
              * @default partition
              * @enum {string}
              */
-            kind: "exterior" | "structural" | "partition" | "half_wall" | "glass";
+            kind: "exterior" | "structural" | "partition" | "half_wall" | "glass" | "boundary";
         };
     };
     responses: never;

@@ -117,6 +117,22 @@
 .design .wall.selected {
   fill: #2d6cdf;
 }
+/* boundary: splits rooms on the plan, never built */
+.design .boundary line {
+  stroke: #7a8496;
+  stroke-width: 2;
+  stroke-dasharray: 8 5;
+  vector-effect: non-scaling-stroke;
+}
+.design .boundary.selected line {
+  stroke: #2d6cdf;
+}
+.design .boundary .boundary-hit {
+  stroke: transparent;
+  stroke-dasharray: none;
+  vector-effect: none; /* the hit width is in plan units, set from the zoom */
+  cursor: pointer;
+}
 
 .design .opening line,
 .design .opening path {
@@ -905,4 +921,42 @@
   color: #b3261e; /* readable on the popover's white */
   padding: 0;
   cursor: default;
+}
+.menu {
+  position: relative;
+}
+.menu-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #23262d;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.menu-list > :is(button, a) {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+}
+.menu-list > :is(button, a):hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+.design .toolbar .menu-list > button.active {
+  background: #2d6cdf;
+}
+.menu-list kbd {
+  color: #8a8f99;
+  font: inherit;
+  font-size: 0.85em;
 }

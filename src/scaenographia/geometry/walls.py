@@ -125,12 +125,14 @@ def opening_rect(wall: Wall, o: Opening, margin: float = CUT_MARGIN) -> Polygon:
     return Polygon([_add(p0, n, -t), _add(p1, n, -t), _add(p1, n, t), _add(p0, n, t)])
 
 
-def footprints(scene: Scene, g: Graph | None = None) -> dict[str, Polygon]:
-    """Each wall's plan outline with its joins, before openings."""
-    g = g or build_graph(scene.walls)
-    walls = {w.id: w for w in scene.walls}
+def footprints(scene: Scene) -> dict[str, Polygon]:
+    """Each built wall's plan outline with its joins, before openings. Boundaries are not
+    built: no outline, no mesh, and they do not change how the built walls join."""
+    built = [w for w in scene.walls if w.kind != "boundary"]
+    g = build_graph(built)
+    walls = {w.id: w for w in built}
     out: dict[str, Polygon] = {}
-    for w in scene.walls:
+    for w in built:
         a, b = g.segment(w.id)
         if math.dist(a, b) <= 1e-9:  # shorter than the snapping tolerance
             continue

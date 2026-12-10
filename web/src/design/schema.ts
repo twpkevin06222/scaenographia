@@ -52,6 +52,7 @@ export const WALL_KINDS = [
   "partition",
   "half_wall",
   "glass",
+  "boundary",
 ] as const satisfies readonly Wall["kind"][];
 export const OPENING_TYPES = [
   "door",

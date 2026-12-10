@@ -69,6 +69,8 @@ def _new_id(s: Scene, item_id: str) -> None:
 
 def _check_fit(s: Scene, o: Opening) -> None:
     wall = _get(s.walls, o.wall_id, "wall")
+    if wall.kind == "boundary":
+        raise OpError(f"wall {wall.id} is a boundary line: it has no doors or windows")
     if o.offset + o.width > wall.length + EPS:
         raise OpError(f"opening {o.id} runs past the end of wall {wall.id}")
     if o.sill + o.height > wall.height + EPS:
@@ -244,6 +246,12 @@ class SetWallKind(Model):
     kind: WallKind
 
     def apply(self, s: Scene) -> None:
+        if self.kind == "boundary" and any(
+            o.wall_id == self.wall_id for o in s.openings
+        ):
+            raise OpError(
+                f"wall {self.wall_id} has doors or windows: remove them first"
+            )
         _get(s.walls, self.wall_id, "wall").kind = self.kind
 
 
