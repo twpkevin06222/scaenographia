@@ -37,7 +37,8 @@ The name comes from Vitruvius' three drawings: *ichnographia* (ground plan),
 - Validation runs after every op and gives located warnings: blocked door swings, narrow walkways,
   overlaps, objects outside rooms, blocked windows and structural wall edits.
 - Styles resolve per surface role (floor, walls, wet_wall, builtin_front, ...) in this order:
-  surface override, room style, house style, default.
+  surface override, room style, house style, default. A model made from a reference photo keeps
+  its own look: only a material you set on it changes it.
 
 ### Region prompt tools
 
@@ -148,6 +149,10 @@ Then, in the web app:
    your work goes into a variant (an op log you can undo and duplicate).
 3. **Calibrate image**: draw over a length you know and type its real length. The image and the
    plan scale together (a `scale_plan` op). Walls that were only rescaled still count as as-built.
+   Then click **Tidy walls**: it closes small gaps at wall ends, drops stray stubs and duplicates,
+   and merges the pieces a drafted wall is split into, in one op you can undo. Pieces of one line
+   with a different kind or height stay separate: give them the same kind in the inspector and
+   tidy again.
 4. Draw a **line** across a room and ask *"a partition here with a door in the middle"*. The answer
    is shown as a ghost, so you can check it before you accept it.
 5. Attach a product photo, double-click it, and drag a box around the object. SAM 2.1 cuts it
@@ -169,7 +174,18 @@ uv run scripts/fetch_catalog.py --list   # CC0 starter furniture: what and how m
 uv run scripts/fetch_materials.py --list # CC0 PBR materials (~160 MB at 1K), then without --list
 # Generation (optional): TRELLIS.2 in its own env; DINOv3 is gated, so accept Meta's terms on Hugging Face first
 envs/trellis2/prepare_sources.sh && (cd envs/trellis2 && uv sync)
+uv run --project envs/trellis2 hf auth login
+export HF_HOME=checkpoints/hf
+uv run --project envs/trellis2 hf download microsoft/TRELLIS.2-4B
+uv run --project envs/trellis2 hf download microsoft/TRELLIS-image-large --include 'ckpts/ss_dec_conv3d_16l8_fp16.*'
+uv run --project envs/trellis2 hf download facebook/dinov3-vitl16-pretrain-lvd1689m   # ~1.2 GB, gated
 ```
+
+Generation never downloads during a job: if a weight is missing, the job fails and prints the
+commands above for what is missing. On the RTX 5090 one model takes about 2 minutes (40 s of it
+loading) and peaks at about 18 GB of VRAM, so the worker puts vLLM to sleep first. The GLB is
+simplified to about 60k faces with a 2048 px PBR texture. TRELLIS.2's remeshing step is skipped:
+at the 1024 grid it builds about 50M faces, more than 32 GB can simplify.
 
 You can also import your own GLB, glTF, OBJ or FBX model in the same viewer. `tests/e2e/test_phase1.py`
 runs these steps through the API with the models mocked: `uv run pytest tests/e2e`.
