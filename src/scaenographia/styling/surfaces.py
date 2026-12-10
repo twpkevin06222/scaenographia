@@ -99,10 +99,11 @@ def surface_roles(r: ResolvedScene) -> dict[str, tuple[Role | None, str | None]]
         out[f"builtin:{run.id}:front"] = ("builtin_front", run.room_id)
         out[f"builtin:{run.id}:top"] = ("builtin_top", run.room_id)
     for obj in s.objects:
-        out[f"object:{obj.id}:body"] = (
-            OBJECT_ROLES.get(obj.category),
-            obj.anchor.room_id,
-        )
+        # A model made from a reference photo is there for its look: styles leave it as modelled.
+        # shortcut: keyed on source, so a reference asset swapped onto another object still gets
+        # styled; key on the asset's catalogue provenance if that comes up.
+        role = None if obj.source == "reference" else OBJECT_ROLES.get(obj.category)
+        out[f"object:{obj.id}:body"] = (role, obj.anchor.room_id)
     for key, role in s.surface_roles.items():
         if key in out:
             out[key] = (role, out[key][1])

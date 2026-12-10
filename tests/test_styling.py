@@ -137,6 +137,23 @@ def test_hierarchy_override_room_house_default(base):
     assert r.surfaces["wall:p3:b"].source == "room"
 
 
+def test_a_model_made_from_a_reference_keeps_its_look(base):
+    cabinet = next(o for o in base.objects if o.id == "sofa")
+    cabinet.category = "cabinet"  # builtin_front: the default style paints it white
+    assert resolve(base, []).surfaces["object:sofa:body"].material_id is not None
+    cabinet.source = "reference"
+    s = resolve(base, []).surfaces["object:sofa:body"]
+    assert s.material_id is None and s.source == "none"  # its texture is left alone
+    paint = {
+        "op": "set_material",
+        "surface": "object:sofa:body",
+        "material_id": "paint-sage",
+    }
+    assert (
+        resolve(base, [paint]).surfaces["object:sofa:body"].material_id == "paint-sage"
+    )
+
+
 def test_accent_wall_falls_back_to_walls(base):
     walls_only = {
         "id": "plain",
