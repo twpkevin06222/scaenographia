@@ -497,7 +497,8 @@ def _against_wall(
     if not options:
         raise ResolveError("no wall close enough to the region to put it against")
     options.sort(key=lambda x: x[0])
-    out = []
+    out: list[tuple[float, Candidate]] = []
+    error = ResolveError("the region does not run along a wall")
     for d, w in options:
         if d - options[0][0] > TIE:
             break
@@ -508,24 +509,38 @@ def _against_wall(
         n = left if side == "left" else (-left[0], -left[1])
         t0, t1 = _extent(rel, u)
         t0, t1 = max(t0, 0.0), min(t1, w.length)
+        if t1 < t0:  # the region lies past this wall's ends
+            continue
         if isinstance(g, Point):
             along = depth = math.inf
         else:
             along = t1 - t0 - 2 * CLEARANCE
             depth = _extent(rel, n)[1] - w.thickness / 2 - CLEARANCE
-        dims = _fit(args.fit, size, along, depth)
+        # A vectorized wall is often many short pieces: one that can't take the object must
+        # not hide the pieces that can.
+        try:
+            dims = _fit(args.fit, size, along, depth)
+        except ResolveError as e:
+            error = e
+            continue
         anchor = WallAnchor(
             room_id=room.id, wall_id=w.id, side=side, offset_m=round((t0 + t1) / 2, 3)
         )
         obj = SceneObject(id=_id("obj"), category=category, asset_id=asset_id, anchor=anchor,
                           dims=Dims(w=dims[0], d=dims[1], h=h), source=_source(args))  # fmt: skip
         out.append(
-            Candidate(
-                label=f"{category} against {w.kind} wall {w.id}",
-                ops=[PlaceObject(object=obj)],
+            (
+                t1 - t0,
+                Candidate(
+                    label=f"{category} against {w.kind} wall {w.id}",
+                    ops=[PlaceObject(object=obj)],
+                ),
             )
         )
-    return out
+    if not out:
+        raise error
+    out.sort(key=lambda x: -x[0])  # the wall the region runs along furthest first
+    return [cand for _, cand in out]
 
 
 def _front(
