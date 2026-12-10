@@ -61,18 +61,26 @@ def strengths(backend: str, given: dict[str, float | str]) -> dict[str, float | 
     return defaults | given
 
 
-def weights_cached(repo: str) -> bool:
-    """Whether a Hugging Face repo is downloaded far enough to load: its newest snapshot has
-    every component model_index.json names and every shard its weight indexes list. Read from
-    the cache the render env uses (envs/render/run.py), without importing diffusers."""
+def snapshot(repo: str) -> Path | None:
+    """The newest downloaded snapshot of a Hugging Face repo in the cache the model envs use
+    (HF_HOME, else checkpoints/hf), or None."""
     hub = Path(os.environ.get("HF_HOME", ROOT / "checkpoints/hf")) / "hub"
     snaps = sorted(
         (hub / f"models--{repo.replace('/', '--')}" / "snapshots").glob("*"),
         key=lambda p: p.stat().st_mtime,
     )
-    if not snaps:
+    return snaps[-1] if snaps else None
+
+
+def weights_cached(repo: str) -> bool:
+    """Whether a Hugging Face repo is downloaded far enough to load: its newest snapshot has
+    weights, every component model_index.json names and every shard its weight indexes list.
+    Read from the cache without importing diffusers."""
+    snap = snapshot(repo)
+    if snap is None or not any(
+        p.exists() for p in snap.rglob("*") if p.suffix in (".safetensors", ".bin")
+    ):
         return False
-    snap = snaps[-1]
     index = snap / "model_index.json"
     if index.exists():
         parts = json.loads(index.read_text())
