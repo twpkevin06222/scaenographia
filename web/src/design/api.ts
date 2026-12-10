@@ -299,6 +299,23 @@ export const approveRender = (projectId: string, renderId: string, outputId: str
     }),
   );
 
+/** This project's concept renders waiting or running, with their progress. */
+export const listRenderJobs = (projectId: string) =>
+  unwrap(client.GET("/projects/{project_id}/render-jobs", { params: { path: { project_id: projectId } } }));
+export type RenderJob = Awaited<ReturnType<typeof listRenderJobs>>[number];
+
+/** Delete one image (outputId) or a whole view with its images. */
+export async function deleteRender(projectId: string, renderId: string, outputId?: string): Promise<void> {
+  const { response } = await (outputId === undefined
+    ? client.DELETE("/projects/{project_id}/renders/{render_id}", {
+        params: { path: { project_id: projectId, render_id: renderId } },
+      })
+    : client.DELETE("/projects/{project_id}/renders/{render_id}/outputs/{output_id}", {
+        params: { path: { project_id: projectId, render_id: renderId, output_id: outputId } },
+      }));
+  if (!response.ok) throw new Error(`${response.status}: could not delete the render`);
+}
+
 /** Store the passes of one view (see capture.ts); returns the new render's id. */
 export async function uploadRender(
   projectId: string,
@@ -309,7 +326,7 @@ export async function uploadRender(
   form.append("meta", JSON.stringify(meta));
   form.append("beauty", passes.beauty, "beauty.png");
   form.append("normals", passes.normals, "normals.png");
-  form.append("ids", passes.ids, "ids.png");
+  form.append("ids", passes.ids, "ids.u16");
   form.append("depth", passes.depth, "depth.f32");
   const res = await fetch(`${API}/projects/${projectId}/renders`, { method: "POST", body: form });
   if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);

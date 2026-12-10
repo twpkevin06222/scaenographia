@@ -248,7 +248,8 @@
   background: #fff;
   color: #222; /* the app's default text is light, for its dark chrome */
 }
-.design .side :is(button, .button, input):not(.primary, .active, .link) {
+.design .side :is(button, .button, input):not(.primary, .active, .link),
+.render-popover :is(button, input):not(.primary, .active) {
   color: #e6e6e6; /* dark controls keep light text */
 }
 .design .side h3 {
@@ -637,6 +638,7 @@
   min-width: 260px;
   padding: 10px;
   background: #fff;
+  color: #222; /* the app's default text is light, for its dark chrome */
   border: 1px solid #ccd;
   border-radius: 6px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
@@ -672,6 +674,16 @@
 }
 .render-cards figure.approved {
   border-color: #3a8f5c;
+}
+.render-cards figure.rendering > img {
+  opacity: 0.5; /* the plain view, until its render replaces it */
+}
+.render-cards progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.render-cards figcaption button {
+  align-self: flex-start;
 }
 .render-cards figure > img {
   width: 100%;
@@ -888,4 +900,9 @@
 }
 .design .tidied li {
   cursor: pointer;
+}
+.render-popover .error {
+  color: #b3261e; /* readable on the popover's white */
+  padding: 0;
+  cursor: default;
 }

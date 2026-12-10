@@ -513,8 +513,7 @@ def test_render_passes_upload_list_and_approve(client, project, variant, tmp_pat
         return buf.getvalue()
 
     w, h = 1024, 576
-    ids = np.zeros((h, w, 3))
-    ids[:, :, 0] = 1
+    ids = np.ones((h, w), "<u2")  # every pixel is surface 1
     meta = {
         "variant_id": variant,
         "camera": {
@@ -529,7 +528,7 @@ def test_render_passes_upload_list_and_approve(client, project, variant, tmp_pat
     files = {
         "beauty": ("b.png", png(np.full((h, w, 3), 200))),
         "normals": ("n.png", png(np.full((h, w, 3), 128))),
-        "ids": ("i.png", png(ids)),
+        "ids": ("i.u16", ids.tobytes()),
         "depth": ("d.f32", np.full((h, w), 3.0, "<f4").tobytes()),
     }
     url = f"/projects/{project}/renders"
@@ -579,3 +578,17 @@ def test_render_passes_upload_list_and_approve(client, project, variant, tmp_pat
     assert client.get(url).json()[0]["outputs"][0]["approved"] is True
     names = {b["name"] for b in client.get("/render/backends").json()}
     assert names == {"qwen_edit", "qwen_controlnet", "flux2_klein4b"}
+
+    # A queued render shows in render-jobs with its view; deleting the last image drops the view.
+    jobs_url = f"/projects/{project}/render-jobs"
+    job = client.post(
+        f"/projects/{project}/jobs/render_concept", json={"render_id": rid}
+    )
+    listed = client.get(jobs_url).json()
+    assert [(j["id"], j["render_id"], j["status"]) for j in listed] == [
+        (job.json()["job_id"], rid, "queued")
+    ]
+    assert client.delete(f"{url}/{rid}/outputs/2").status_code == 404
+    assert client.delete(f"{url}/{rid}/outputs/1").status_code == 204
+    assert client.get(url).json() == []
+    assert client.delete(f"{url}/{rid}").status_code == 404

@@ -2921,6 +2921,143 @@
     }
    }
   },
+  "/projects/{project_id}/render-jobs": {
+   "get": {
+    "summary": "Render Jobs",
+    "description": "This project's concept renders waiting or running, running first.",
+    "operationId": "render_jobs_projects__project_id__render_jobs_get",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/RenderJob"
+         },
+         "title": "Response Render Jobs Projects  Project Id  Render Jobs Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/renders/{render_id}": {
+   "delete": {
+    "summary": "Remove Render",
+    "description": "Delete a view and every image made from it.",
+    "operationId": "remove_render_projects__project_id__renders__render_id__delete",
+    "parameters": [
+     {
+      "name": "render_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Render Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/projects/{project_id}/renders/{render_id}/outputs/{output_id}": {
+   "delete": {
+    "summary": "Remove Render Output",
+    "description": "Delete one image; its view goes too once it has no image left.",
+    "operationId": "remove_render_output_projects__project_id__renders__render_id__outputs__output_id__delete",
+    "parameters": [
+     {
+      "name": "render_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Render Id"
+      }
+     },
+     {
+      "name": "output_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Output Id"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Project Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/projects/{project_id}/renders/{render_id}/outputs/{output_id}/approved": {
    "put": {
     "summary": "Approve Render",
@@ -4043,6 +4180,11 @@
       },
       "type": "object",
       "title": "Defaults"
+     },
+     "available": {
+      "type": "boolean",
+      "title": "Available",
+      "description": "Its weights are downloaded (renders never download)."
      }
     },
     "type": "object",
@@ -4050,7 +4192,8 @@
      "name",
      "models",
      "licence",
-     "defaults"
+     "defaults",
+     "available"
     ],
     "title": "BackendInfo"
    },
@@ -4206,7 +4349,8 @@
      "ids": {
       "type": "string",
       "contentMediaType": "application/octet-stream",
-      "title": "Ids"
+      "title": "Ids",
+      "description": "Surface id per pixel (legend key, 0 = nothing), uint16 little-endian, row-major, top row first."
      },
      "depth": {
       "type": "string",
@@ -7477,6 +7621,60 @@
      "outputs"
     ],
     "title": "RenderEntry"
+   },
+   "RenderJob": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "render_id": {
+      "type": "string",
+      "title": "Render Id"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "progress": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Progress"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "render_id",
+     "status",
+     "progress",
+     "message"
+    ],
+    "title": "RenderJob"
    },
    "RenderOutput": {
     "properties": {

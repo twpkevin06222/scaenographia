@@ -1,9 +1,18 @@
 /** Concept renders, grouped by variant and room, each with a before/after slider over the plain
  * 3D view. Approving one makes it the room's style lock. Renders never edit the scene; baking the
  * approved ones into textures does, through set_material ops (undo takes them back). */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { artifactUrl } from "../api";
-import { approveRender, listRenders, runJob, type RenderEntry, type RenderOutput } from "./api";
+import {
+  approveRender,
+  deleteRender,
+  listRenderJobs,
+  listRenders,
+  runJob,
+  type RenderEntry,
+  type RenderJob,
+  type RenderOutput,
+} from "./api";
 import { useDesign } from "./store";
 
 function BeforeAfter({ before, after }: { before: string; after: string }) {
@@ -37,6 +46,42 @@ export function RenderGallery({ projectId, variantId: only }: { projectId: strin
     [projectId],
   );
   useEffect(() => void load(), [load]);
+
+  // Renders in the queue or running, polled; when one leaves the queue its image is listed.
+  const [jobs, setJobs] = useState<RenderJob[]>([]);
+  const running = useRef<string[]>([]);
+  const known = useRef<string[]>([]);
+  useEffect(() => {
+    known.current = renders.map((r) => r.id);
+  }, [renders]);
+  useEffect(() => {
+    const poll = () =>
+      listRenderJobs(projectId).then(
+        (js) => {
+          const ids = js.map((j) => j.id);
+          // A job finished (its image is new), or one started for a view this list has not seen.
+          const unseen = js.some((j) => !known.current.includes(j.render_id));
+          if (unseen || running.current.some((id) => !ids.includes(id))) void load();
+          running.current = ids;
+          setJobs(js);
+        },
+        () => undefined,
+      ); // the worker or Redis may be down; the gallery still shows what exists
+    void poll();
+    const t = setInterval(() => void poll(), 1500);
+    return () => clearInterval(t);
+  }, [projectId, load]);
+
+  async function remove(e: RenderEntry, o?: RenderOutput) {
+    const what = o ? "this image" : "this view";
+    if (!window.confirm(`Delete ${what}? This cannot be undone.`)) return;
+    try {
+      await deleteRender(projectId, e.id, o?.id);
+      await load();
+    } catch (err) {
+      setError(String(err));
+    }
+  }
 
   const variantName = (id: string) => variants.find((v) => v.id === id)?.name ?? "deleted variant";
   const roomName = (id: string | null) =>
@@ -107,14 +152,34 @@ export function RenderGallery({ projectId, variantId: only }: { projectId: strin
               <div className="render-cards">
                 {entries.flatMap((e) => {
                   const before = artifactUrl(projectId, `renders/${e.id}/beauty.png`);
-                  if (e.outputs.length === 0)
+                  const pending = jobs
+                    .filter((j) => j.render_id === e.id)
+                    .map((j) => (
+                      <figure key={j.id} className="rendering">
+                        <img src={before} alt="3D view" />
+                        <figcaption>
+                          <progress value={j.progress ?? 0} max={1} />
+                          <span>
+                            {j.status === "started"
+                              ? `${j.message ?? "rendering"} · ${Math.round((j.progress ?? 0) * 100)}%`
+                              : "waiting in the queue"}
+                          </span>
+                        </figcaption>
+                      </figure>
+                    ));
+                  if (e.outputs.length === 0 && pending.length === 0)
                     return [
                       <figure key={e.id}>
                         <img src={before} alt="3D view" />
-                        <figcaption>{e.view ?? "view"}: no image yet</figcaption>
+                        <figcaption>
+                          <span>{e.view ?? "view"}: no image yet</span>
+                          <button className="danger" onClick={() => void remove(e)}>
+                            Delete
+                          </button>
+                        </figcaption>
                       </figure>,
                     ];
-                  return e.outputs.map((o) => (
+                  const done = e.outputs.map((o) => (
                     <figure key={`${e.id}/${o.id}`} className={o.approved ? "approved" : ""}>
                       <BeforeAfter before={before} after={artifactUrl(projectId, o.image)} />
                       <figcaption>
@@ -130,9 +195,13 @@ export function RenderGallery({ projectId, variantId: only }: { projectId: strin
                           <p>{o.prompt}</p>
                           <p className="hint">{JSON.stringify(o.strengths)}</p>
                         </details>
+                        <button className="danger" onClick={() => void remove(e, o)} title="Delete this image">
+                          Delete
+                        </button>
                       </figcaption>
                     </figure>
                   ));
+                  return [...done, ...pending];
                 })}
               </div>
             </div>

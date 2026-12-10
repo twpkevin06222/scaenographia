@@ -19,11 +19,19 @@ os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 import torch
 
+from scaenographia.render.backends import available
+
 
 def main(path: str) -> None:
     job = json.loads(Path(path).read_text())
     backend = importlib.import_module(f"scaenographia.render.backends.{job['backend']}")
     t0 = time.time()
+    if not available(job["backend"]):  # never download mid-render: tens of GB, unasked
+        repos = " ".join(backend.MODELS)
+        sys.exit(
+            f"{job['backend']}: model not downloaded. Fetch it with\n"
+            f"  HF_HOME=checkpoints/hf uv run --project envs/render hf download {repos}"
+        )
     pipe = backend.load()
     t1 = time.time()
     image = backend.run(pipe, job)

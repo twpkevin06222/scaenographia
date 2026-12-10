@@ -8,6 +8,8 @@ import hashlib
 import json
 import os
 import subprocess
+import tempfile
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -18,6 +20,7 @@ from scaenographia.render.backends import BACKENDS, Job, strengths
 from scaenographia.render.passes import RenderOutput, list_renders, load_passes
 from scaenographia.render.prompting import LIGHTING, NEGATIVE, build_prompt, for_backend
 from scaenographia.scene.resolved import ResolvedScene
+from scaenographia.worker.progress import report as report_progress
 
 ROOT = Path(__file__).resolve().parents[3]
 ENV = ROOT / "envs/render"
@@ -42,19 +45,37 @@ def run_backend(job: Job, job_path: Path, timeout: int = 1800) -> dict[str, Any]
     if not exe.exists():
         raise RenderError(f"render env missing at {ENV}: run `uv sync` there")
     job_path.write_text(json.dumps(job, indent=1))
-    try:
-        done = subprocess.run(
+    lines: list[str] = []
+    with tempfile.TemporaryFile("w+") as err:
+        proc = subprocess.Popen(
             [str(exe), str(ENV / "run.py"), str(job_path)],
-            capture_output=True, text=True, timeout=timeout, check=True,
+            stdout=subprocess.PIPE, stderr=err, text=True,
         )  # fmt: skip
-    except subprocess.CalledProcessError as e:
-        tail = "\n".join((e.stderr or "").strip().splitlines()[-15:])
-        raise RenderError(f"{job['backend']} failed:\n{tail}") from e
-    except subprocess.TimeoutExpired as e:
-        raise RenderError(f"{job['backend']} took longer than {timeout} s") from e
-    lines = [ln for ln in done.stdout.splitlines() if ln.startswith("{")]
+        timer = threading.Timer(timeout, proc.kill)
+        timer.start()
+        try:
+            assert proc.stdout is not None
+            for line in proc.stdout:  # streamed, so each step shows as progress
+                lines.append(line)
+                if line.startswith("PROGRESS "):
+                    step, steps = map(int, line.split()[1:3])
+                    report_progress(
+                        0.1 + 0.85 * step / steps, f"step {step} of {steps}"
+                    )
+            proc.wait()
+        finally:
+            timed_out = not timer.is_alive() and proc.returncode != 0
+            timer.cancel()
+        if timed_out:
+            raise RenderError(f"{job['backend']} took longer than {timeout} s")
+        if proc.returncode != 0:
+            err.seek(0)
+            tail = "\n".join(err.read().strip().splitlines()[-15:])
+            raise RenderError(f"{job['backend']} failed:\n{tail}")
+    stdout = "".join(lines)
+    lines = [ln for ln in lines if ln.startswith("{")]
     if not lines or not Path(job["out"]).exists():
-        raise RenderError(f"{job['backend']} wrote no image:\n{done.stdout[-2000:]}")
+        raise RenderError(f"{job['backend']} wrote no image:\n{stdout[-2000:]}")
     return json.loads(lines[-1])
 
 

@@ -8,7 +8,7 @@ from diffusers import Flux2KleinPipeline
 from PIL import Image
 
 from scaenographia.render.backends import BACKENDS, Job
-from scaenographia.render.backends._common import DTYPE, generator
+from scaenographia.render.backends._common import DTYPE, generator, step_progress
 
 MODELS = BACKENDS["flux2_klein4b"][0]
 
@@ -29,6 +29,7 @@ def run(pipe: Any, job: Job) -> Image.Image:
         prompt=job["prompt"],
         guidance_scale=float(s["guidance_scale"]),
         num_inference_steps=int(s["steps"]),
+        callback_on_step_end=step_progress(int(s["steps"])),
         width=job["width"],
         height=job["height"],
         generator=generator(job["seed"]),

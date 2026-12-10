@@ -328,6 +328,11 @@ def test_gpu_and_cpu_agree(r):
 # --- the stage: passes and an approved output on disk, ops on the variant ------------------
 
 
+def _ids(rgb: np.ndarray) -> bytes:
+    """An id pass as the browser sends it: R + 256 G per pixel, uint16."""
+    return (rgb[..., 0].astype("<u2") + 256 * rgb[..., 1].astype("<u2")).tobytes()
+
+
 def _png(a: np.ndarray) -> bytes:
     buf = io.BytesIO()
     Image.fromarray(a.astype(np.uint8)).save(buf, "PNG")
@@ -344,7 +349,7 @@ def add_render(root, variant_id: str, r, c: RenderCamera, approved: bool = True)
     beauty = _png(img * 255)
     d = np.where(depth >= bake.BACKGROUND, 0, depth).astype("<f4").tobytes()
     save_passes(root, rid, variant_id, r, c, legend, None, beauty, _png(np.full_like(ids, 128)),
-                _png(ids), d)  # fmt: skip
+                _ids(ids), d)  # fmt: skip
     (root / "renders" / rid / "outputs" / "1.png").write_bytes(beauty)
     out = RenderOutput(
         id="1", render_id=rid, variant_id=variant_id, room_id="r",

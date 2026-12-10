@@ -11,7 +11,12 @@ from diffusers import (
 from PIL import Image
 
 from scaenographia.render.backends import BACKENDS, Job
-from scaenographia.render.backends._common import DTYPE, fp8_transformer, generator
+from scaenographia.render.backends._common import (
+    DTYPE,
+    fp8_transformer,
+    generator,
+    step_progress,
+)
 
 MODELS = BACKENDS["qwen_controlnet"][0]
 
@@ -41,6 +46,7 @@ def run(pipe: Any, job: Job) -> Image.Image:
         control_guidance_end=float(s["control_end"]),
         true_cfg_scale=float(s["true_cfg_scale"]),
         num_inference_steps=int(s["steps"]),
+        callback_on_step_end=step_progress(int(s["steps"])),
         width=job["width"],
         height=job["height"],
         generator=generator(job["seed"]),
