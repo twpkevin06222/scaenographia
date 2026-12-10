@@ -314,6 +314,20 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   }
 
   const selectable = tool === "select";
+  const selectedDim = selection?.kind === "dimension" ? selection.id : null;
+
+  // Hand-drawn dimension lines live in the project settings, not the op log, so they are deleted here.
+  useEffect(() => {
+    if (selectedDim === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Delete" && e.key !== "Backspace") return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      saveMeta({ dimensions: (meta.dimensions ?? []).filter((_, j) => String(j) !== selectedDim) });
+      select(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedDim, meta.dimensions, saveMeta, select]);
   const wallById = new Map(walls.map((w) => [w.id, w]));
   const selectedWall = selection?.kind === "wall" ? wallById.get(selection.id) : undefined;
 
@@ -486,7 +500,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   const dims = legibleDimensions(
     [
       ...walls.map((w): Dim => ({ a: w.a, b: w.b, offset: w.thickness / 2 + DIM_OFFSET_PX * px })),
-      ...(meta.dimensions ?? []).map(([a, b]): Dim => ({ a, b, offset: 0, always: true })),
+      ...(meta.dimensions ?? []).map(([a, b], i): Dim => ({ a, b, offset: 0, always: true, id: String(i) })),
     ],
     px,
   );
@@ -528,9 +542,25 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
 
         <g className="dimensions" pointerEvents="none">
           {dims.map((dm, i) => {
+            const id = dm.id;
             return (
-              <g key={i}>
+              <g key={i} className={id !== undefined && selectedDim === id ? "selected" : undefined}>
                 <line x1={dm.p[0]} y1={dm.p[1]} x2={dm.q[0]} y2={dm.q[1]} />
+                {id !== undefined && selectable && (
+                  <line
+                    className="dim-hit"
+                    x1={dm.p[0]}
+                    y1={dm.p[1]}
+                    x2={dm.q[0]}
+                    y2={dm.q[1]}
+                    style={{ strokeWidth: 10 * px }}
+                    pointerEvents="stroke"
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      select({ kind: "dimension", id });
+                    }}
+                  />
+                )}
                 <text
                   x={dm.mid[0]}
                   y={dm.mid[1]}

@@ -367,7 +367,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
               <CalibrationPanel projectId={projectId} />
             </section>
           )}
-          <details open>
+          <details>
             <summary>
               <h3>Warnings ({d.resolved?.warnings.length ?? 0})</h3>
             </summary>
@@ -485,10 +485,20 @@ export function DesignPage({ projectId }: { projectId: string }) {
               <h3>Dimension lines</h3>
               <ul className="warnings">
                 {(meta?.dimensions ?? []).map(([a, b], i) => (
-                  <li key={i}>
+                  <li
+                    key={i}
+                    className={
+                      d.selection?.kind === "dimension" && d.selection.id === String(i) ? "selected" : undefined
+                    }
+                    onClick={() => d.select({ kind: "dimension", id: String(i) })}
+                  >
                     {Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(2)} m{" "}
                     <button
-                      onClick={() => patchMeta({ dimensions: (meta?.dimensions ?? []).filter((_, j) => j !== i) })}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        d.select(null);
+                        patchMeta({ dimensions: (meta?.dimensions ?? []).filter((_, j) => j !== i) });
+                      }}
                     >
                       ×
                     </button>

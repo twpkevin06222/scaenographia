@@ -175,6 +175,18 @@
 .design .dimensions text {
   fill: #b0563a;
 }
+.design .dimensions .dim-hit {
+  stroke: transparent;
+  vector-effect: none; /* the hit width is in plan units, set from the zoom */
+  cursor: pointer;
+}
+.design .dimensions .selected line:not(.dim-hit) {
+  stroke: #2d6cdf;
+  stroke-width: 2;
+}
+.design .dimensions .selected text {
+  fill: #2d6cdf;
+}
 .design .handle {
   fill: #fff;
   stroke: #2d6cdf;

@@ -230,6 +230,8 @@ export function Inspector() {
         <p>{b.modules.map((m) => `${m.kind} ${m.width}`).join(" · ")}</p>
       </>
     );
+  } else if (selection.kind === "dimension") {
+    body = <p className="hint">A dimension line you drew. Press Delete to remove it.</p>;
   } else if (selection.kind === "issue") {
     const w = resolved.warnings[Number(selection.id)];
     if (!w) return null;
