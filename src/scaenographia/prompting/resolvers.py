@@ -72,6 +72,7 @@ SQUARE = (
 CLEARANCE = 0.05  # metres between a fitted object and the region's edge
 WALL_REACH = 0.6  # metres: a region this close to a wall can put an object against it
 TIE = 0.15  # metres: walls this close in distance are equally good candidates
+STUB = 0.5  # a wall the region runs along for less than this share of the best one is a stub
 JAMB = 0.25  # metres from a partition's ends to an opening in it
 TOUCH = 0.05  # metres beyond a wall's face that still counts as touching it
 MIN_SEGMENT = 0.05  # metres
@@ -540,7 +541,7 @@ def _against_wall(
     if not out:
         raise error
     out.sort(key=lambda x: -x[0])  # the wall the region runs along furthest first
-    return [cand for _, cand in out]
+    return [cand for run, cand in out if run >= STUB * out[0][0]]
 
 
 def _front(

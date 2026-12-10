@@ -186,6 +186,18 @@ def test_a_short_wall_piece_does_not_block_the_wall_beside_it(base):
     assert c.ops[0].object.anchor.wall_id == "top-a"  # type: ignore[union-attr]
 
 
+def test_a_stub_the_region_barely_reaches_is_not_offered(base):
+    """The box runs 2.9 m along top-a and 0.25 m along top-b: a 0.15 m sofa there is junk."""
+    top = [w for w in base.walls if w.id != "top"]
+    split = base.model_copy(update={"walls": [*top, _wall("top-a", (0, 0), (4.9, 0)),
+                                              _wall("top-b", (4.9, 0), (6, 0))]})  # fmt: skip
+    args = PlaceObjectInRegion(category="sofa", reference_object_id=None, fit="contain",
+                               against_wall="nearest", facing=None)  # fmt: skip
+    region = Region(kind="box", points=[(2, 0.2), (5.15, 1.2)])
+    [c] = place_object(args, resolve(split, []), region, CATALOG)
+    assert c.ops[0].object.anchor.wall_id == "top-a"  # type: ignore[union-attr]
+
+
 def test_opening_goes_on_the_wall_the_region_touches(base):
     r = resolve(base, [])
     region = Region(kind="box", points=[(2, -0.2), (3.5, 0.3)])
