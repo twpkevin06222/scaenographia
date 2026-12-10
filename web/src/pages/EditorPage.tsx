@@ -82,7 +82,10 @@ export function EditorPage({ projectId }: { projectId: string }) {
   return (
     <div className="editor">
       <header className="toolbar">
-        <a href={`#/p/${projectId}`}>← project</a>
+        <a className="home-link" href={`#/p/${projectId}`} title="Back to the project">
+          <img src="/images/logo.png" alt="" />
+          <span>← Project</span>
+        </a>
         <button onClick={undo} disabled={past.length === 0} title="Ctrl+Z">
           Undo
         </button>

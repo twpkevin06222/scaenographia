@@ -3,7 +3,7 @@ import { API, artifactUrl } from "../api";
 import type { MetaPatch, ProjectMeta } from "../meta";
 import type { ResolvedScene, Wall } from "../types/scene";
 import { itemFor, type CatalogItem } from "./api";
-import { addOpening, addWall, moveObject, moveWall, OPENING_DEFAULTS, updateOpening } from "./ops";
+import { addOpening, addWall, moveWall, OPENING_DEFAULTS, updateOpening } from "./ops";
 import {
   bounds,
   editRegion,
@@ -19,7 +19,9 @@ import {
   sub,
   swingPaths,
   type Snap,
+  transformObjects,
   type Vec2,
+  wallAngle,
 } from "./plan";
 import type { Op, Region } from "./schema";
 import { BuiltInSymbols } from "./BuiltInsLayer";
@@ -33,7 +35,7 @@ type Drag =
   | { kind: "wall"; wall: Wall; grab: Vec2 }
   | { kind: "end"; wall: Wall; end: "a" | "b" }
   | { kind: "opening"; id: string; wall: Wall; width: number }
-  | { kind: "object"; id: string }
+  | { kind: "object"; ids: string[]; grab: Vec2 }
   | { kind: "region"; shape: "box" | "lasso"; pts: Vec2[] }
   | { kind: "regionEdit"; orig: Region; from: Vec2; handle: number | null };
 
@@ -71,7 +73,9 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
     wallKind,
     openingType,
     selection,
+    picked,
     select,
+    togglePick,
     apply,
     preview,
     region,
@@ -304,20 +308,9 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
       const offset = +Math.min(Math.max(along - d.width / 2, 0), length - d.width).toFixed(3);
       return [updateOpening(d.id, { offset })];
     }
-    const obj = resolved?.scene.objects.find((o) => o.id === d.id);
-    if (!obj) return null;
-    const a = obj.anchor;
-    if (a.kind === "wall") {
-      const wall = walls.find((w) => w.id === a.wall_id);
-      if (!wall) return null;
-      const { along, length } = project(p, wall.a, wall.b);
-      return [moveObject(obj.id, { ...a, offset_m: +Math.min(Math.max(along, 0), length).toFixed(3) })];
-    }
-    const room = resolved?.rooms.find((r) => r.id === a.room_id)?.polygon;
-    if (!room) return null;
-    const { x0, y0, x1, y1 } = bounds(room.exterior);
-    const clamp = (v: number) => +Math.min(Math.max(v, 0), 1).toFixed(4);
-    return [moveObject(obj.id, { ...a, u: clamp((p[0] - x0) / (x1 - x0)), v: clamp((p[1] - y0) / (y1 - y0)) })];
+    if (!resolved) return null;
+    const ops = transformObjects(resolved, d.ids, sub(p, d.grab));
+    return ops.length ? ops : null;
   }
 
   const selectable = tool === "select";
@@ -415,11 +408,18 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
               key={obj.id}
               transform={`translate(${pose.x} ${pose.y}) rotate(${pose.yaw})`}
               data-object={obj.id}
-              className={`object${selection?.id === obj.id ? " selected" : ""}`}
+              className={`object${selection?.id === obj.id || picked.includes(obj.id) ? " selected" : ""}`}
               onPointerDown={(e) => {
                 if (!interactive || !selectable || e.button !== 0) return;
-                select({ kind: "object", id: obj.id });
-                beginDrag(e, { kind: "object", id: obj.id });
+                if (e.shiftKey) {
+                  e.stopPropagation();
+                  togglePick(obj.id);
+                  return;
+                }
+                // Grabbing one of a group drags the whole group.
+                const ids = picked.length > 1 && picked.includes(obj.id) ? picked : [obj.id];
+                if (ids.length === 1) select({ kind: "object", id: obj.id });
+                beginDrag(e, { kind: "object", ids, grab: planPoint(e) });
               }}
             >
               {symbol ? (
@@ -620,6 +620,13 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         )}
         {start && cursor && tool !== "wall" && (
           <line className="draft" x1={start[0]} y1={start[1]} x2={cursor.p[0]} y2={cursor.p[1]} />
+        )}
+        {tool === "wall" && start && cursor && dist(start, cursor.p) > 1e-6 && (
+          <g className="dimensions" pointerEvents="none">
+            <text x={cursor.p[0] + 10 * px} y={cursor.p[1] - 10 * px} fontSize={11 * px}>
+              {dist(start, cursor.p).toFixed(2)} m · {wallAngle(start, cursor.p)}°
+            </text>
+          </g>
         )}
         {cursor && (tool === "wall" || tool === "dimension" || tool === "calibrate") && (
           <circle className={`cursor ${cursor.kind}`} cx={cursor.p[0]} cy={cursor.p[1]} r={4 * px} />
