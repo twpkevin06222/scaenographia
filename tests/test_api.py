@@ -250,10 +250,12 @@ def test_projects_crud(client, tmp_path):
     a = client.post("/projects", json={"name": "a"}).json()["id"]
     b = client.post("/projects", json={"name": "b"}).json()["id"]
     assert {p["id"] for p in client.get("/projects").json()} == {a, b}
-    assert client.patch(f"/projects/{a}", json={"name": "flat"}).json() == {
-        "id": a,
-        "name": "flat",
-    }
+    renamed = client.patch(f"/projects/{a}", json={"name": "flat"}).json()
+    assert (renamed["id"], renamed["name"], renamed["floorplan"]) == (a, "flat", None)
+    assert renamed["created"]
+    files = {"file": ("plan.png", b"png", "image/png")}
+    assert client.post(f"/projects/{a}/floorplan", files=files).status_code == 201
+    assert client.get(f"/projects/{a}").json()["floorplan"] == "inputs/floorplan.png"
     assert client.get(f"/projects/{a}").json()["name"] == "flat"
     client.put(f"/projects/{a}/scene", json=json.loads(FIXTURE.read_text()))
     assert client.delete(f"/projects/{a}").status_code == 204

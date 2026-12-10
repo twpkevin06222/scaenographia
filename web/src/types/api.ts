@@ -2302,6 +2302,13 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Created */
+            created?: string | null;
+            /**
+             * Floorplan
+             * @description Artifact path of the uploaded plan image
+             */
+            floorplan?: string | null;
         };
         /**
          * ProjectMeta
