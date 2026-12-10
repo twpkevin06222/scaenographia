@@ -10,7 +10,7 @@ import shutil
 import time
 import uuid
 from collections.abc import Iterator
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -158,13 +158,18 @@ def create_project(body: CreateProject) -> Project:
     root = project_dir(project.id)
     for sub in SUBDIRS:
         (root / sub).mkdir(parents=True)
-    (root / "project.json").write_text(project.model_dump_json(exclude={"scene"}))
+    info = ProjectInfo(id=project.id, name=project.name, created=datetime.now(UTC))
+    (root / "project.json").write_text(info.model_dump_json(exclude={"floorplan"}))
     return project
 
 
 class ProjectInfo(BaseModel):
     id: str
     name: str
+    created: datetime | None = None
+    floorplan: str | None = Field(
+        default=None, description="Artifact path of the uploaded plan image"
+    )
 
 
 class RenameBody(BaseModel):
@@ -172,7 +177,16 @@ class RenameBody(BaseModel):
 
 
 def _info(root: Path) -> ProjectInfo:
-    return ProjectInfo.model_validate_json((root / "project.json").read_text())
+    info = ProjectInfo.model_validate_json((root / "project.json").read_text())
+    if info.created is None:
+        # shortcut: projects made before `created` was stored use their oldest subfolder's
+        # mtime, which moves if files are added to every subfolder; fine for old projects.
+        times = [(root / s).stat().st_mtime for s in SUBDIRS if (root / s).is_dir()]
+        if times:
+            info.created = datetime.fromtimestamp(min(times), UTC)
+    plans = sorted((root / "inputs").glob("floorplan.*"))
+    info.floorplan = str(plans[0].relative_to(root)) if plans else None
+    return info
 
 
 @app.get("/projects")
@@ -195,7 +209,7 @@ def get_project(root: ProjectDir) -> ProjectInfo:
 @app.patch("/projects/{project_id}")
 def rename_project(root: ProjectDir, body: RenameBody) -> ProjectInfo:
     info = _info(root).model_copy(update={"name": body.name})
-    (root / "project.json").write_text(info.model_dump_json())
+    (root / "project.json").write_text(info.model_dump_json(exclude={"floorplan"}))
     return info
 
 

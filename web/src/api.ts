@@ -1,3 +1,4 @@
+import type { components } from "./types/api";
 import type { Project, Scene } from "./types/legacy_scene";
 
 // 8080: port 8000 belongs to the local vLLM server (infra/llm/serve.sh).
@@ -64,6 +65,9 @@ export const getFit = (projectId: string) =>
   fetch(artifactUrl(projectId, "scene/registration.json"), { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .then((f) => (f && "video_walls" in f ? (f as Fit) : null));
+
+export type ProjectInfo = components["schemas"]["ProjectInfo"];
+export const listProjects = () => fetch(`${API}/projects`, { cache: "no-store" }).then(json<ProjectInfo[]>);
 
 export const createProject = (name: string) =>
   fetch(`${API}/projects`, {

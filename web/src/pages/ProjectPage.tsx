@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import {
+  artifactUrl,
   createProject,
+  listProjects,
   getJob,
   startJob,
   STAGES,
@@ -8,6 +10,7 @@ import {
   uploadVideo,
   VIDEO_PIPELINE,
   type JobStatus,
+  type ProjectInfo,
 } from "../api";
 import {
   isCalibrated,
@@ -33,28 +36,72 @@ export function HomePage() {
       setError(String(e));
     }
   }
+  const recent = recentProjects();
+  const [info, setInfo] = useState<Record<string, ProjectInfo>>({});
+  useEffect(() => {
+    listProjects()
+      .then((ps) => setInfo(Object.fromEntries(ps.map((p) => [p.id, p]))))
+      .catch(() => undefined); // the list still works without thumbnails and dates
+  }, []);
   return (
-    <main className="page">
-      <h1>scaenographia</h1>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void create();
-        }}
-        className="row"
-      >
-        <input placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} />
-        <button type="submit">Create project</button>
-      </form>
-      {error && <p className="error">{error}</p>}
-      <h2>Recent</h2>
-      <ul>
-        {recentProjects().map(({ id, name }) => (
-          <li key={id}>
-            <a href={`#/p/${id}`}>{name}</a> <code>{id}</code>
-          </li>
-        ))}
-      </ul>
+    <main className="page home">
+      <header className="hero">
+        <img className="hero-logo" src="/images/logo.png" alt="" />
+        <h1>scaenographia</h1>
+        <p className="tagline">From floor plan to furnished concept: design in 2D, see it in 3D, render it locally.</p>
+        <p className="stages">ichnographia · orthographia · scaenographia</p>
+      </header>
+      <div className="glass">
+        <video
+          className="teaser"
+          src="/videos/scaenographia.mp4"
+          poster="/videos/scaenographia.jpg"
+          autoPlay
+          muted
+          loop
+          playsInline
+          aria-label="Animation: a floor plan becoming a furnished room"
+        />
+      </div>
+      <section className="home-card">
+        <h2>New project</h2>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void create();
+          }}
+          className="row"
+        >
+          <input placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} />
+          <button type="submit">Create project</button>
+        </form>
+        {error && <p className="error">{error}</p>}
+      </section>
+      {recent.length > 0 && (
+        <section className="home-card">
+          <h2>Recent</h2>
+          <ul className="recent">
+            {recent.map(({ id, name }) => {
+              const p = info[id];
+              return (
+                <li key={id}>
+                  <a href={`#/p/${id}`}>
+                    {p?.floorplan ? (
+                      <img className="thumb" src={artifactUrl(id, p.floorplan)} alt="" loading="lazy" />
+                    ) : (
+                      <span className="thumb" />
+                    )}
+                    <span className="recent-text">
+                      <span className="recent-name">{p?.name ?? name}</span>
+                      {p?.created && <time dateTime={p.created}>Created {new Date(p.created).toLocaleString()}</time>}
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }
@@ -133,7 +180,10 @@ function ProjectView({ projectId, meta, setMeta }: ViewProps) {
   return (
     <main className="page">
       <p>
-        <a href="#/">← projects</a>
+        <a className="home-link" href="#/" title="Back to all projects">
+          <img src="/images/logo.png" alt="" />
+          <span>← Projects</span>
+        </a>
       </p>
       <h1>
         {meta.name ?? "Project"} <code>{projectId}</code>

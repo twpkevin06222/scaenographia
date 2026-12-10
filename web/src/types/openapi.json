@@ -6830,6 +6830,30 @@
      "name": {
       "type": "string",
       "title": "Name"
+     },
+     "created": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created"
+     },
+     "floorplan": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Floorplan",
+      "description": "Artifact path of the uploaded plan image"
      }
     },
     "type": "object",
