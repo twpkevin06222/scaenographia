@@ -7,6 +7,7 @@ import { CalibrationPanel } from "./CalibrationPanel";
 import { ComparePane } from "./ComparePane";
 import { Inspector } from "./Inspector";
 import { removeOp, updateOpening } from "./ops";
+import { transformObjects } from "./plan";
 import { PlanCanvas } from "./PlanCanvas";
 import { PromptPanel } from "./PromptPanel";
 import { StylePanel } from "./StylePanel";
@@ -105,13 +106,14 @@ export function DesignPage({ projectId }: { projectId: string }) {
         s.select(null);
         if (s.proposal) s.propose(null);
       } else if ((e.key === "Delete" || e.key === "Backspace") && sel) {
-        const op = removeOp(sel.kind, sel.id);
-        if (op) void s.apply([op]).then((ok) => ok && s.select(null));
-      } else if (k === "r" && sel?.kind === "object" && scene) {
-        const o = scene.objects.find((x) => x.id === sel.id);
-        if (!o) return;
-        const yaw = o.anchor.kind === "wall" ? o.anchor.yaw_rel : o.anchor.yaw;
-        void s.apply([{ op: "rotate_object", object_id: o.id, yaw: (yaw + (e.shiftKey ? 15 : 90)) % 360 }]);
+        const ids = sel.kind === "object" && s.picked.length > 1 ? s.picked : [sel.id];
+        const ops = ids.flatMap((id) => removeOp(sel.kind, id) ?? []);
+        if (ops.length) void s.apply(ops).then((ok) => ok && s.select(null));
+      } else if (k === "r" && sel?.kind === "object" && s.resolved) {
+        // A group turns about its joint centre, so a table and its chairs stay set.
+        const ids = s.picked.length > 1 ? s.picked : [sel.id];
+        const ops = transformObjects(s.resolved, ids, [0, 0], e.shiftKey ? 15 : 90);
+        if (ops.length) void s.apply(ops);
       } else if (k === "f" && sel?.kind === "opening" && scene) {
         const o = scene.openings.find((x) => x.id === sel.id);
         if (!o) return;

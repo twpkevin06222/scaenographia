@@ -48,7 +48,7 @@ function TextField(props: { label: string; value: string; onCommit: (v: string) 
 
 /** Properties of the selected item; every change is an op. */
 export function Inspector() {
-  const { resolved, selection, apply, select } = useDesign();
+  const { resolved, selection, picked, apply, select } = useDesign();
   if (!resolved || !selection) return <p className="hint">Select a wall, opening, room, object or warning.</p>;
   const s = resolved.scene;
   const send = (op: Parameters<typeof apply>[0][number]) => void apply([op]);
@@ -152,6 +152,11 @@ export function Inspector() {
           {o.category} in {o.anchor.room_id}
           {o.anchor.kind === "wall" ? ` against ${o.anchor.wall_id}` : ""}
         </p>
+        {picked.length > 1 && (
+          <p className="hint">
+            {picked.length} objects selected: drag one to move them all, R / Shift+R turns the group 90° / 15°.
+          </p>
+        )}
         <NumberField label="Width (m)" value={o.dims.w} onCommit={resize("w")} />
         <NumberField label="Depth (m)" value={o.dims.d} onCommit={resize("d")} />
         <NumberField label="Height (m)" value={o.dims.h} onCommit={resize("h")} />

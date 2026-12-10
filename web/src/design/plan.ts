@@ -1,8 +1,10 @@
 /** Drawing and pointer helpers for the plan editor. Geometry itself (wall outlines, joins, cut-outs,
  * swings, rooms, poses) comes from the resolved scene; these only turn it into SVG and turn the
  * pointer into op parameters. Plan units are metres; SVG y points down, same as plan y. */
-import type { Region } from "./schema.ts";
-import type { Shape, Swing, Wall } from "../types/scene.ts";
+import type { Op, Region } from "./schema.ts";
+import type { ResolvedScene, RoomAnchor, Shape, Swing, Wall, WallAnchor } from "../types/scene.ts";
+
+type Anchor = WallAnchor | RoomAnchor;
 
 export type Vec2 = [number, number];
 
@@ -160,4 +162,45 @@ export function editRegion(r: Region, handle: number | null, from: Vec2, to: Vec
     return opposite ? { ...r, points: [opposite, to] } : r;
   }
   return { ...r, points: r.points.map((q, i) => (i === handle ? to : q)) };
+}
+
+/** The drawn wall's direction as seen on screen: degrees counter-clockwise from pointing right. */
+export function wallAngle(a: Vec2, b: Vec2): number {
+  const deg = (Math.atan2(a[1] - b[1], b[0] - a[0]) * 180) / Math.PI; // SVG y points down
+  return +(((deg % 360) + 360) % 360).toFixed(1);
+}
+
+/** Move objects together by `delta` and turn them `turn` degrees about their joint centre, as one
+ * move_object per object; each keeps its anchor kind, so wall-hung items slide along their wall. */
+export function transformObjects(r: ResolvedScene, ids: string[], delta: Vec2, turn = 0): Op[] {
+  const items = r.scene.objects.flatMap((o) => {
+    const pose = ids.includes(o.id) ? r.poses[o.id] : undefined;
+    return pose ? [{ o, pose }] : [];
+  });
+  const poses = items.map((it) => it.pose);
+  if (poses.length === 0) return [];
+  const move = (object_id: string, anchor: Anchor): Op => ({ op: "move_object", object_id, anchor });
+  const [cx, cy] = [0, 1].map((i) => poses.reduce((t, p) => t + (i ? p.y : p.x), 0) / poses.length) as Vec2;
+  const [c, s] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+  const yaw = (y: number) => +((((y + turn) % 360) + 360) % 360).toFixed(4);
+  return items.flatMap(({ o, pose: { x, y } }) => {
+    // Same rotation matrix as the SVG rotate() the plan draws yaw with.
+    const p: Vec2 = [cx + (x - cx) * c - (y - cy) * s + delta[0], cy + (x - cx) * s + (y - cy) * c + delta[1]];
+    const a = o.anchor;
+    if (a.kind === "wall") {
+      const wall = r.scene.walls.find((w) => w.id === a.wall_id);
+      if (!wall) return [];
+      const { along, length } = project(p, wall.a, wall.b);
+      return [
+        move(o.id, { ...a, offset_m: +Math.min(Math.max(along, 0), length).toFixed(3), yaw_rel: yaw(a.yaw_rel) }),
+      ];
+    }
+    const room = r.rooms.find((rm) => rm.id === a.room_id)?.polygon;
+    if (!room) return [];
+    const { x0, y0, x1, y1 } = bounds(room.exterior);
+    const clamp = (v: number) => +Math.min(Math.max(v, 0), 1).toFixed(4);
+    return [
+      move(o.id, { ...a, u: clamp((p[0] - x0) / (x1 - x0)), v: clamp((p[1] - y0) / (y1 - y0)), yaw: yaw(a.yaw) }),
+    ];
+  });
 }

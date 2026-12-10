@@ -35,6 +35,8 @@ type State = {
   wallKind: Wall["kind"];
   openingType: OpeningType;
   selection: Selection;
+  /** Objects selected together (shift-click); they move, rotate and delete as one. */
+  picked: string[];
   /** The region drawn for the next prompt. */
   region: Region | null;
   proposal: Proposal | null;
@@ -52,6 +54,8 @@ type State = {
   setWallKind: (kind: Wall["kind"]) => void;
   setOpeningType: (type: OpeningType) => void;
   select: (selection: Selection) => void;
+  /** Add an object to the group selection, or take it out. */
+  togglePick: (id: string) => void;
   setError: (error: string | null) => void;
   setRegion: (region: Region | null) => void;
   /** Show a prompt's answer (null drops it); its picked candidates are drawn as the ghost. */
@@ -130,11 +134,21 @@ export const useDesign = create<State>((set, get) => {
     wallKind: "partition",
     openingType: "door",
     selection: null,
+    picked: [],
     region: null,
     proposal: null,
 
     init: async (projectId) => {
-      set({ projectId, variantId: null, resolved: null, ghost: null, selection: null, error: null, proposal: null });
+      set({
+        projectId,
+        variantId: null,
+        resolved: null,
+        ghost: null,
+        selection: null,
+        picked: [],
+        error: null,
+        proposal: null,
+      });
       await get().refreshVariants();
       const first = get().variants[0];
       if (first) await get().selectVariant(first.id);
@@ -155,7 +169,7 @@ export const useDesign = create<State>((set, get) => {
       if (!projectId) return;
       set({ proposal: null });
       get().preview(null);
-      set({ variantId: id, selection: null, busy: true });
+      set({ variantId: id, selection: null, picked: [], busy: true });
       try {
         set({ resolved: await api.getResolved(projectId, id), error: null });
       } catch (e) {
@@ -196,7 +210,14 @@ export const useDesign = create<State>((set, get) => {
     },
     setWallKind: (wallKind) => set({ wallKind }),
     setOpeningType: (openingType) => set({ openingType, tool: "opening" }),
-    select: (selection) => set({ selection }),
+    select: (selection) => set({ selection, picked: selection?.kind === "object" ? [selection.id] : [] }),
+    togglePick: (id) => {
+      const { picked, selection } = get();
+      const base = selection?.kind === "object" && !picked.includes(selection.id) ? [selection.id] : picked;
+      const next = base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
+      const last = next[next.length - 1];
+      set({ picked: next, selection: last ? { kind: "object", id: last } : null });
+    },
     setError: (error) => set({ error }),
     setRegion: (region) => set({ region }),
     propose: (proposal) => {
