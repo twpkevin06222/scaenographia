@@ -80,6 +80,32 @@ table.jobs {
 .jobs tr.failed td {
   color: #ff7b72;
 }
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 3px;
+  margin-right: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: #e6e6e6;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.home-link img {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.home-link:hover,
+.home-link:focus-visible {
+  border-color: var(--accent);
+  background: rgba(240, 160, 48, 0.12);
+  color: var(--accent);
+}
 .toolbar {
   display: flex;
   gap: 6px;

@@ -171,7 +171,10 @@ export function DesignPage({ projectId }: { projectId: string }) {
   return (
     <div className="design">
       <header className="toolbar">
-        <a href={`#/p/${projectId}`}>← project</a>
+        <a className="home-link" href={`#/p/${projectId}`} title="Back to the project">
+          <img src="/images/logo.png" alt="" />
+          <span>← Project</span>
+        </a>
         <select
           value={d.variantId ?? ""}
           onChange={(e) => void d.selectVariant(e.target.value)}
