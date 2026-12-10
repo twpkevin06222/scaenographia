@@ -243,6 +243,25 @@
   font-size: 13px;
   margin: 12px 0 6px;
 }
+.design .side summary {
+  cursor: pointer;
+}
+.design .side summary h3 {
+  display: inline; /* beside the disclosure triangle */
+}
+.design .side .side-toggle {
+  display: block;
+  margin-left: auto;
+  font-size: 12px;
+}
+.design .side.collapsed {
+  width: 32px;
+  padding: 8px 4px;
+  overflow: hidden;
+}
+.design .side.collapsed > :not(.side-toggle) {
+  display: none; /* hidden, not unmounted: a half-written prompt survives */
+}
 .design .field {
   display: flex;
   justify-content: space-between;

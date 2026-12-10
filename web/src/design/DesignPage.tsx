@@ -53,6 +53,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
   const d = useDesign();
   const [meta, setMeta] = useState<ProjectMeta | null>(null);
   const [catalog, setCatalog] = useState<Record<string, api.CatalogItem>>({});
+  const [sideOpen, setSideOpen] = useState(true);
   const [layout, setLayout] = useState<"2d" | "split" | "3d" | "renders" | "compare">("2d");
   const [tidied, setTidied] = useState<{ note: string; open: api.Unresolved[] } | null>(null);
 
@@ -299,7 +300,15 @@ export function DesignPage({ projectId }: { projectId: string }) {
             </svg>
           </div>
         )}
-        <aside className="side">
+        <aside className={`side${sideOpen ? "" : " collapsed"}`}>
+          <button
+            className="side-toggle"
+            onClick={() => setSideOpen((o) => !o)}
+            title={sideOpen ? "Hide the side panel" : "Show the side panel"}
+            aria-expanded={sideOpen}
+          >
+            {sideOpen ? "Hide ›" : "‹"}
+          </button>
           {d.variantId && (
             <section>
               <h3>Prompt</h3>
@@ -358,8 +367,10 @@ export function DesignPage({ projectId }: { projectId: string }) {
               <CalibrationPanel projectId={projectId} />
             </section>
           )}
-          <section>
-            <h3>Warnings ({d.resolved?.warnings.length ?? 0})</h3>
+          <details open>
+            <summary>
+              <h3>Warnings ({d.resolved?.warnings.length ?? 0})</h3>
+            </summary>
             {d.variantId && d.resolved?.warnings.some((w) => w.code === "room_seed_outside") && (
               <button
                 title="Close the small gaps a drafted plan leaves between walls, as one undoable step"
@@ -407,7 +418,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
           {scene && (
             <section>
               <h3>Plan</h3>
