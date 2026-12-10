@@ -153,6 +153,9 @@ def test_boundary_splits_a_room_but_is_not_built(base):
     )
     with pytest.raises(OpError, match="boundary"):
         replay(base, [AddWall(wall=line), AddOpening(opening=door)])
+    # drawn to the walls' faces, not their centrelines (e1 is 0.25 thick, p3 0.1): still splits
+    to_faces = line.model_copy(update={"a": (1.2, 0.12), "b": (1.2, 3.95)})
+    assert len(resolve(base, [AddWall(wall=to_faces)]).rooms) == len(after.rooms)
     walled = next(o.wall_id for o in base.openings)
     with pytest.raises(OpError, match="doors or windows"):
         replay(base, [SetWallKind(wall_id=walled, kind="boundary")])

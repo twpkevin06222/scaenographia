@@ -171,6 +171,22 @@ export function wallAngle(a: Vec2, b: Vec2): number {
   return +(((deg % 360) + 360) % 360).toFixed(1);
 }
 
+/** The far end of a wall `length` m from `a` at `deg`, the angle wallAngle reads. */
+export function wallEnd(a: Vec2, length: number, deg: number): Vec2 {
+  const t = (deg * Math.PI) / 180;
+  return [+(a[0] + length * Math.cos(t)).toFixed(6), +(a[1] - length * Math.sin(t)).toFixed(6)];
+}
+
+/** "3.5" or "3.5, 90" or "3.5 90": a length in metres and an optional angle in degrees. */
+export function parseLengthAngle(text: string, angle: number): { length: number; angle: number } | null {
+  const [l, a, ...rest] = text
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  if (rest.length || l === undefined || !(l > 0) || (a !== undefined && !Number.isFinite(a))) return null;
+  return { length: l, angle: a ?? angle };
+}
+
 /** Move objects together by `delta` and turn them `turn` degrees about their joint centre, as one
  * move_object per object; each keeps its anchor kind, so wall-hung items slide along their wall. */
 export function transformObjects(r: ResolvedScene, ids: string[], delta: Vec2, turn = 0): Op[] {

@@ -21,7 +21,9 @@ import {
   type Snap,
   transformObjects,
   type Vec2,
+  parseLengthAngle,
   wallAngle,
+  wallEnd,
 } from "./plan";
 import type { Op, Region } from "./schema";
 import { BuiltInSymbols } from "./BuiltInsLayer";
@@ -179,6 +181,32 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [preview, setRegion]);
+
+  // Enter while drawing a wall: type its length (and angle) instead of clicking the end.
+  useEffect(() => {
+    if (tool !== "wall" || !start) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || (e.target instanceof HTMLElement && e.target.closest("input, textarea, select"))) return;
+      e.preventDefault(); // not also a click on a focused toolbar button
+      const here = cursor && dist(start, cursor.p) > 1e-6 ? cursor.p : null;
+      const angle = here ? wallAngle(start, here) : 0;
+      const answer = window.prompt(
+        "Wall length (m), and angle (° counter-clockwise from right), e.g. 3.5, 90",
+        here ? `${dist(start, here).toFixed(2)}, ${angle}` : "",
+      );
+      if (answer === null) return;
+      const got = parseLengthAngle(answer, angle);
+      if (!got) {
+        window.alert(`Not a length and angle: ${answer}`);
+        return;
+      }
+      const end = wallEnd(start, got.length, got.angle);
+      void apply([addWall(start, end, wallKind)]);
+      setDraft({ tool, start: end, cursor: null }); // the chain goes on from the typed end
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tool, start, cursor, wallKind, apply]);
 
   function beginDrag(e: React.PointerEvent, d: Drag) {
     e.stopPropagation();
@@ -343,7 +371,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
                       },
                     ]);
                     select({ kind: "room", id });
-                  } else if (!room.auto) select({ kind: "room", id: room.id });
+                  } else select({ kind: "room", id: room.id }); // an unnamed area is named in the inspector
                 }}
               />
             ),
@@ -674,7 +702,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         {tool === "wall" && start && cursor && dist(start, cursor.p) > 1e-6 && (
           <g className="dimensions" pointerEvents="none">
             <text x={cursor.p[0] + 10 * px} y={cursor.p[1] - 10 * px} fontSize={11 * px}>
-              {dist(start, cursor.p).toFixed(2)} m · {wallAngle(start, cursor.p)}°
+              {dist(start, cursor.p).toFixed(2)} m · {wallAngle(start, cursor.p)}° · Enter to type
             </text>
           </g>
         )}

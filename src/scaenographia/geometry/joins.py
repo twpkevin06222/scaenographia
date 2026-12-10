@@ -42,6 +42,7 @@ def project(p: Point2, a: Point2, b: Point2) -> tuple[float, Point2, float]:
 
 def build_graph(walls: list[Wall], tol: float = SNAP) -> Graph:
     g = Graph()
+    kinds = {w.id: w.kind for w in walls}
     centres: list[Point2] = []
     for w in walls:
         for i, p in enumerate((w.a, w.b)):
@@ -59,6 +60,9 @@ def build_graph(walls: list[Wall], tol: float = SNAP) -> Graph:
             continue
         (e,) = node
         p = g.points[e]
+        # A boundary drawn to a wall's face (not its centreline) still closes the room: it
+        # has no outline, so joining it inside the wall's body changes no geometry.
+        loose = kinds[e.wall_id] == "boundary"
         best: tuple[float, str, Point2] | None = None
         for w in walls:
             if w.id == e.wall_id:
@@ -68,7 +72,7 @@ def build_graph(walls: list[Wall], tol: float = SNAP) -> Graph:
                 continue
             t, foot, off = project(p, a, b)
             if (
-                off <= tol
+                off <= tol + (w.thickness / 2 if loose else 0.0)
                 and tol < t < math.dist(a, b) - tol
                 and (best is None or off < best[0])
             ):

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { API } from "../api";
 import { loadMeta, saveMeta, type MetaPatch, type ProjectMeta } from "../meta";
 import * as api from "./api";
@@ -15,6 +15,7 @@ import { WALL_KINDS, type Op } from "./schema";
 import { useDesign, type OpeningType, type Tool } from "./store";
 import { Menu } from "./Menu";
 import { RenderGallery } from "./RenderGallery";
+import { SceneList } from "./SceneList";
 import { View3D } from "./View3D";
 
 const TOOLS: [Tool | OpeningType, string, string][] = [
@@ -106,9 +107,11 @@ export function DesignPage({ projectId }: { projectId: string }) {
   }, [legacyDims, d.variantId, d.resolved]);
 
   const activeTool = d.tool === "opening" ? d.openingType : d.tool;
+  const boundary = d.tool === "wall" && d.wallKind === "boundary";
   const pick = (t: Tool | OpeningType) => {
     if (isOpening(t)) d.setOpeningType(t);
     else d.setTool(t);
+    if (t === "wall" && d.wallKind === "boundary") d.setWallKind("partition"); // Wall draws built walls
   };
 
   useEffect(() => {
@@ -274,15 +277,31 @@ export function DesignPage({ projectId }: { projectId: string }) {
         {TOOLBAR.map((entry) => {
           if (typeof entry === "string") {
             const [t, label, key] = toolOf(entry);
-            return (
+            const button = (
               <button
                 key={t}
-                className={activeTool === t ? "active" : ""}
+                className={activeTool === t && !boundary ? "active" : ""}
                 title={key ? `${label} (${key})` : label}
                 onClick={() => pick(t)}
               >
                 {label}
               </button>
+            );
+            if (t !== "wall") return button;
+            return (
+              <Fragment key={t}>
+                {button}
+                <button
+                  className={boundary ? "active" : ""}
+                  title="Boundary: a dashed line that splits an open-plan area into rooms you can name; not built"
+                  onClick={() => {
+                    d.setTool("wall");
+                    d.setWallKind("boundary");
+                  }}
+                >
+                  Boundary
+                </button>
+              </Fragment>
             );
           }
           const [group, members] = entry;
@@ -298,13 +317,13 @@ export function DesignPage({ projectId }: { projectId: string }) {
             </Menu>
           );
         })}
-        {d.tool === "wall" && (
+        {d.tool === "wall" && !boundary && (
           <select
             value={d.wallKind}
             onChange={(e) => d.setWallKind(e.target.value as typeof d.wallKind)}
             title="Wall kind"
           >
-            {WALL_KINDS.map((k) => (
+            {WALL_KINDS.filter((k) => k !== "boundary").map((k) => (
               <option key={k}>{k}</option>
             ))}
           </select>
@@ -373,6 +392,10 @@ export function DesignPage({ projectId }: { projectId: string }) {
           <section>
             <h3>Selection</h3>
             <Inspector />
+          </section>
+          <section>
+            <h3>Scene items</h3>
+            <SceneList />
           </section>
           {d.variantId && (
             <section>

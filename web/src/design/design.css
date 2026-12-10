@@ -960,3 +960,11 @@
   font: inherit;
   font-size: 0.85em;
 }
+.design .side .scene-list {
+  width: 100%;
+  padding: 4px;
+  color: #222;
+  background: #fff;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+}
