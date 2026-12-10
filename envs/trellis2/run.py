@@ -52,7 +52,6 @@ def main() -> None:
 
     import torch
     from PIL import Image
-
     from trellis2.pipelines import rembg
 
     rembg.BiRefNet = _NoBackgroundRemoval  # type: ignore[attr-defined]
@@ -83,7 +82,7 @@ def main() -> None:
                 "load_s": round(loaded - t0, 1),
                 "generate_s": round(done - loaded, 1),
                 "peak_vram_mb": round(torch.cuda.max_memory_allocated() / 2**20),
-                "faces": int(len(glb.faces)) if hasattr(glb, "faces") else None,
+                "faces": len(glb.faces) if hasattr(glb, "faces") else None,
                 "seed": args.seed,
                 "pipeline": args.pipeline,
             }
