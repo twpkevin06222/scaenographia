@@ -103,5 +103,6 @@ export function removeOp(kind: string, id: string): Op | null {
   if (kind === "object") return { op: "remove_object", object_id: id };
   if (kind === "light") return { op: "remove_light", light_id: id };
   if (kind === "builtin") return { op: "remove_builtin", run_id: id };
+  if (kind === "dimension") return { op: "remove_dimension", dimension_id: id };
   return null;
 }

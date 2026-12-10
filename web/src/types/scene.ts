@@ -26,6 +26,7 @@ export interface Scene {
   rooms: Room[];
   objects: SceneObject[];
   annotations: Annotation[];
+  dimensions: Dimension[];
   materials: Material[];
   styles: Style[];
   house_style: string | null;
@@ -204,6 +205,22 @@ export interface Annotation {
   text: string;
   status: "open" | "resolved";
   object_id: string | null;
+}
+/**
+ * A dimension line drawn on the plan, a to b, labelled with its length.
+ */
+export interface Dimension {
+  id: string;
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  a: [number, number];
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  b: [number, number];
 }
 /**
  * pbr: textured, its base_color the texture's mean (what colour matching uses); color: a
@@ -710,6 +727,8 @@ export interface Variant {
     | ApplyStyle
     | AddAnnotation
     | UpdateAnnotation
+    | AddDimension
+    | RemoveDimension
   )[];
 }
 /**
@@ -999,4 +1018,12 @@ export interface UpdateAnnotation {
   position: [number, number] | null;
   text: string | null;
   status: ("open" | "resolved") | null;
+}
+export interface AddDimension {
+  op: "add_dimension";
+  dimension: Dimension;
+}
+export interface RemoveDimension {
+  op: "remove_dimension";
+  dimension_id: string;
 }

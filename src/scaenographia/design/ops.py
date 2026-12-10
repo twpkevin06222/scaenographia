@@ -21,6 +21,7 @@ from scaenographia.scene.models import (
     BuiltInFamily,
     BuiltInModule,
     BuiltInRun,
+    Dimension,
     Dims,
     Light,
     LightKind,
@@ -61,7 +62,7 @@ def _get[T: _HasId](items: list[T], item_id: str, what: str) -> T:
 
 
 def _new_id(s: Scene, item_id: str) -> None:
-    groups = (s.walls, s.openings, s.rooms, s.objects, s.annotations)
+    groups = (s.walls, s.openings, s.rooms, s.objects, s.annotations, s.dimensions)
     if any(x.id == item_id for g in groups for x in g):
         raise OpError(f"id {item_id!r} is already used")
 
@@ -133,6 +134,8 @@ class ScalePlan(Model):
             r.seed = sc(r.seed)
         for a in s.annotations:
             a.position = sc(a.position)
+        for d in s.dimensions:
+            d.a, d.b = sc(d.a), sc(d.b)
         for (
             run
         ) in s.builtins:  # its start moves with the wall; its length is a real size
@@ -629,6 +632,23 @@ class UpdateAnnotation(Model):
         a.status = self.status or a.status
 
 
+class AddDimension(Model):
+    op: Literal["add_dimension"] = "add_dimension"
+    dimension: Dimension
+
+    def apply(self, s: Scene) -> None:
+        _new_id(s, self.dimension.id)
+        s.dimensions.append(self.dimension.model_copy(deep=True))
+
+
+class RemoveDimension(Model):
+    op: Literal["remove_dimension"] = "remove_dimension"
+    dimension_id: str
+
+    def apply(self, s: Scene) -> None:
+        s.dimensions.remove(_get(s.dimensions, self.dimension_id, "dimension line"))
+
+
 Op = Annotated[
     SetRoomType
     | RenameRoom
@@ -663,6 +683,8 @@ Op = Annotated[
     | SetSurfaceRole
     | ApplyStyle
     | AddAnnotation
-    | UpdateAnnotation,
+    | UpdateAnnotation
+    | AddDimension
+    | RemoveDimension,
     Field(discriminator="op"),
 ]

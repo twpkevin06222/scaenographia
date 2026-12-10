@@ -1,6 +1,7 @@
 from scaenographia.scene.models import (
     Anchor,
     Annotation,
+    Dimension,
     Dims,
     Opening,
     Project,
@@ -16,6 +17,7 @@ from scaenographia.scene.resolved import Issue, ResolvedScene
 __all__ = [
     "Anchor",
     "Annotation",
+    "Dimension",
     "Dims",
     "Issue",
     "Opening",

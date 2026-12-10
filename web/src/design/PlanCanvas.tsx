@@ -226,7 +226,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         return;
       }
       setStart(null);
-      if (tool === "dimension") saveMeta({ dimensions: [...(meta.dimensions ?? []), [start, q]] });
+      if (tool === "dimension") void apply([{ op: "add_dimension", dimension: { id: newId("d"), a: start, b: q } }]);
       else setCalibration([start, q]);
     }
   }
@@ -315,19 +315,6 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
 
   const selectable = tool === "select";
   const selectedDim = selection?.kind === "dimension" ? selection.id : null;
-
-  // Hand-drawn dimension lines live in the project settings, not the op log, so they are deleted here.
-  useEffect(() => {
-    if (selectedDim === null) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Delete" && e.key !== "Backspace") return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      saveMeta({ dimensions: (meta.dimensions ?? []).filter((_, j) => String(j) !== selectedDim) });
-      select(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selectedDim, meta.dimensions, saveMeta, select]);
   const wallById = new Map(walls.map((w) => [w.id, w]));
   const selectedWall = selection?.kind === "wall" ? wallById.get(selection.id) : undefined;
 
@@ -500,7 +487,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
   const dims = legibleDimensions(
     [
       ...walls.map((w): Dim => ({ a: w.a, b: w.b, offset: w.thickness / 2 + DIM_OFFSET_PX * px })),
-      ...(meta.dimensions ?? []).map(([a, b], i): Dim => ({ a, b, offset: 0, always: true, id: String(i) })),
+      ...(resolved?.scene.dimensions ?? []).map(({ id, a, b }): Dim => ({ a, b, offset: 0, always: true, id })),
     ],
     px,
   );
@@ -695,14 +682,9 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
               saveMeta({
                 metresPerPx: meta.metresPerPx * k,
                 ...(off && { underlayOffset: [off[0] * k, off[1] * k] }),
-                ...(meta.dimensions && {
-                  dimensions: meta.dimensions.map(([a, b]) => [
-                    [a[0] * k, a[1] * k],
-                    [b[0] * k, b[1] * k],
-                  ]),
-                }),
               });
-              if (walls.length > 0) void apply([{ op: "scale_plan", factor: k }]);
+              if (walls.length > 0 || (resolved?.scene.dimensions.length ?? 0) > 0)
+                void apply([{ op: "scale_plan", factor: k }]);
             }
             setCalibration(null);
           }}

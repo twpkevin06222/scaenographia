@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { API } from "../api";
 import { loadMeta, saveMeta, type MetaPatch, type ProjectMeta } from "../meta";
 import * as api from "./api";
@@ -7,11 +7,11 @@ import { CalibrationPanel } from "./CalibrationPanel";
 import { ComparePane } from "./ComparePane";
 import { Inspector } from "./Inspector";
 import { removeOp, updateOpening } from "./ops";
-import { transformObjects } from "./plan";
+import { newId, transformObjects } from "./plan";
 import { PlanCanvas } from "./PlanCanvas";
 import { PromptPanel } from "./PromptPanel";
 import { StylePanel } from "./StylePanel";
-import { WALL_KINDS } from "./schema";
+import { WALL_KINDS, type Op } from "./schema";
 import { useDesign, type OpeningType, type Tool } from "./store";
 import { RenderGallery } from "./RenderGallery";
 import { View3D } from "./View3D";
@@ -78,6 +78,18 @@ export function DesignPage({ projectId }: { projectId: string }) {
       .then(setMeta)
       .catch((e: unknown) => d.setError(`settings not saved: ${String(e)}`));
   };
+
+  // shortcut: lines drawn before dimension lines joined the op log sit in the project settings; they
+  // move into whichever variant opens first. Drop this once no project has meta.dimensions left.
+  const legacyDims = meta?.dimensions;
+  const migrating = useRef(false); // once: resolved changes while the ops save
+  useEffect(() => {
+    if (!legacyDims?.length || !d.variantId || !d.resolved || migrating.current) return;
+    migrating.current = true;
+    const ops = legacyDims.map(([a, b]): Op => ({ op: "add_dimension", dimension: { id: newId("d"), a, b } }));
+    void d.apply(ops).then((ok) => ok && patchMeta({ dimensions: [] }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [legacyDims, d.variantId, d.resolved]);
 
   const activeTool = d.tool === "opening" ? d.openingType : d.tool;
   const pick = (t: Tool | OpeningType) => {
@@ -480,24 +492,21 @@ export function DesignPage({ projectId }: { projectId: string }) {
               </p>
             </section>
           )}
-          {(meta?.dimensions?.length ?? 0) > 0 && (
+          {scene && scene.dimensions.length > 0 && (
             <section>
               <h3>Dimension lines</h3>
               <ul className="warnings">
-                {(meta?.dimensions ?? []).map(([a, b], i) => (
+                {scene.dimensions.map(({ id, a, b }) => (
                   <li
-                    key={i}
-                    className={
-                      d.selection?.kind === "dimension" && d.selection.id === String(i) ? "selected" : undefined
-                    }
-                    onClick={() => d.select({ kind: "dimension", id: String(i) })}
+                    key={id}
+                    className={d.selection?.kind === "dimension" && d.selection.id === id ? "selected" : undefined}
+                    onClick={() => d.select({ kind: "dimension", id })}
                   >
                     {Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(2)} m{" "}
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        d.select(null);
-                        patchMeta({ dimensions: (meta?.dimensions ?? []).filter((_, j) => j !== i) });
+                        void d.apply([{ op: "remove_dimension", dimension_id: id }]).then((ok) => ok && d.select(null));
                       }}
                     >
                       ×

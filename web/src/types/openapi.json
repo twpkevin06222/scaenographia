@@ -1862,6 +1862,12 @@
           },
           {
            "$ref": "#/components/schemas/UpdateAnnotation-Input"
+          },
+          {
+           "$ref": "#/components/schemas/AddDimension-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RemoveDimension-Input"
           }
          ],
          "discriminator": {
@@ -1900,7 +1906,9 @@
            "set_surface_role": "#/components/schemas/SetSurfaceRole-Input",
            "apply_style": "#/components/schemas/ApplyStyle-Input",
            "add_annotation": "#/components/schemas/AddAnnotation-Input",
-           "update_annotation": "#/components/schemas/UpdateAnnotation-Input"
+           "update_annotation": "#/components/schemas/UpdateAnnotation-Input",
+           "add_dimension": "#/components/schemas/AddDimension-Input",
+           "remove_dimension": "#/components/schemas/RemoveDimension-Input"
           }
          }
         },
@@ -2068,6 +2076,12 @@
           },
           {
            "$ref": "#/components/schemas/UpdateAnnotation-Input"
+          },
+          {
+           "$ref": "#/components/schemas/AddDimension-Input"
+          },
+          {
+           "$ref": "#/components/schemas/RemoveDimension-Input"
           }
          ],
          "discriminator": {
@@ -2106,7 +2120,9 @@
            "set_surface_role": "#/components/schemas/SetSurfaceRole-Input",
            "apply_style": "#/components/schemas/ApplyStyle-Input",
            "add_annotation": "#/components/schemas/AddAnnotation-Input",
-           "update_annotation": "#/components/schemas/UpdateAnnotation-Input"
+           "update_annotation": "#/components/schemas/UpdateAnnotation-Input",
+           "add_dimension": "#/components/schemas/AddDimension-Input",
+           "remove_dimension": "#/components/schemas/RemoveDimension-Input"
           }
          }
         },
@@ -3359,6 +3375,12 @@
         },
         {
          "$ref": "#/components/schemas/UpdateAnnotation-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddDimension-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveDimension-Output"
         }
        ],
        "discriminator": {
@@ -3366,6 +3388,7 @@
         "mapping": {
          "add_annotation": "#/components/schemas/AddAnnotation-Output",
          "add_builtin": "#/components/schemas/AddBuiltIn-Output",
+         "add_dimension": "#/components/schemas/AddDimension-Output",
          "add_light": "#/components/schemas/AddLight-Output",
          "add_material": "#/components/schemas/AddMaterial-Output",
          "add_opening": "#/components/schemas/AddOpening-Output",
@@ -3376,6 +3399,7 @@
          "move_wall": "#/components/schemas/MoveWall-Output",
          "place_object": "#/components/schemas/PlaceObject-Output",
          "remove_builtin": "#/components/schemas/RemoveBuiltIn-Output",
+         "remove_dimension": "#/components/schemas/RemoveDimension-Output",
          "remove_light": "#/components/schemas/RemoveLight-Output",
          "remove_object": "#/components/schemas/RemoveObject-Output",
          "remove_opening": "#/components/schemas/RemoveOpening-Output",
@@ -3510,6 +3534,45 @@
     ],
     "title": "AddBuiltIn",
     "description": "A built-in run; with no modules, they are laid out for its length."
+   },
+   "AddDimension-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_dimension",
+      "title": "Op",
+      "default": "add_dimension"
+     },
+     "dimension": {
+      "$ref": "#/components/schemas/Dimension"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "dimension"
+    ],
+    "title": "AddDimension"
+   },
+   "AddDimension-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "add_dimension",
+      "title": "Op",
+      "default": "add_dimension"
+     },
+     "dimension": {
+      "$ref": "#/components/schemas/Dimension"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "dimension"
+    ],
+    "title": "AddDimension"
    },
    "AddLight-Input": {
     "properties": {
@@ -4620,6 +4683,12 @@
         },
         {
          "$ref": "#/components/schemas/UpdateAnnotation-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddDimension-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveDimension-Output"
         }
        ],
        "discriminator": {
@@ -4627,6 +4696,7 @@
         "mapping": {
          "add_annotation": "#/components/schemas/AddAnnotation-Output",
          "add_builtin": "#/components/schemas/AddBuiltIn-Output",
+         "add_dimension": "#/components/schemas/AddDimension-Output",
          "add_light": "#/components/schemas/AddLight-Output",
          "add_material": "#/components/schemas/AddMaterial-Output",
          "add_opening": "#/components/schemas/AddOpening-Output",
@@ -4637,6 +4707,7 @@
          "move_wall": "#/components/schemas/MoveWall-Output",
          "place_object": "#/components/schemas/PlaceObject-Output",
          "remove_builtin": "#/components/schemas/RemoveBuiltIn-Output",
+         "remove_dimension": "#/components/schemas/RemoveDimension-Output",
          "remove_light": "#/components/schemas/RemoveLight-Output",
          "remove_object": "#/components/schemas/RemoveObject-Output",
          "remove_opening": "#/components/schemas/RemoveOpening-Output",
@@ -5083,6 +5154,51 @@
      "auto"
     ],
     "title": "DerivedRoom"
+   },
+   "Dimension": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "a": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "A"
+     },
+     "b": {
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "B"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "a",
+     "b"
+    ],
+    "title": "Dimension",
+    "description": "A dimension line drawn on the plan, a to b, labelled with its length."
    },
    "Dims": {
     "properties": {
@@ -6941,6 +7057,47 @@
      "run_id"
     ],
     "title": "RemoveBuiltIn"
+   },
+   "RemoveDimension-Input": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "remove_dimension",
+      "title": "Op",
+      "default": "remove_dimension"
+     },
+     "dimension_id": {
+      "type": "string",
+      "title": "Dimension Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "dimension_id"
+    ],
+    "title": "RemoveDimension"
+   },
+   "RemoveDimension-Output": {
+    "properties": {
+     "op": {
+      "type": "string",
+      "const": "remove_dimension",
+      "title": "Op",
+      "default": "remove_dimension"
+     },
+     "dimension_id": {
+      "type": "string",
+      "title": "Dimension Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "op",
+     "dimension_id"
+    ],
+    "title": "RemoveDimension"
    },
    "RemoveLight-Input": {
     "properties": {
@@ -10799,6 +10956,12 @@
         },
         {
          "$ref": "#/components/schemas/UpdateAnnotation-Output"
+        },
+        {
+         "$ref": "#/components/schemas/AddDimension-Output"
+        },
+        {
+         "$ref": "#/components/schemas/RemoveDimension-Output"
         }
        ],
        "discriminator": {
@@ -10806,6 +10969,7 @@
         "mapping": {
          "add_annotation": "#/components/schemas/AddAnnotation-Output",
          "add_builtin": "#/components/schemas/AddBuiltIn-Output",
+         "add_dimension": "#/components/schemas/AddDimension-Output",
          "add_light": "#/components/schemas/AddLight-Output",
          "add_material": "#/components/schemas/AddMaterial-Output",
          "add_opening": "#/components/schemas/AddOpening-Output",
@@ -10816,6 +10980,7 @@
          "move_wall": "#/components/schemas/MoveWall-Output",
          "place_object": "#/components/schemas/PlaceObject-Output",
          "remove_builtin": "#/components/schemas/RemoveBuiltIn-Output",
+         "remove_dimension": "#/components/schemas/RemoveDimension-Output",
          "remove_light": "#/components/schemas/RemoveLight-Output",
          "remove_object": "#/components/schemas/RemoveObject-Output",
          "remove_opening": "#/components/schemas/RemoveOpening-Output",
@@ -11875,6 +12040,13 @@
       "type": "array",
       "title": "Annotations"
      },
+     "dimensions": {
+      "items": {
+       "$ref": "#/components/schemas/Dimension"
+      },
+      "type": "array",
+      "title": "Dimensions"
+     },
      "materials": {
       "items": {
        "$ref": "#/components/schemas/Material-Input"
@@ -12020,6 +12192,13 @@
       "type": "array",
       "title": "Annotations"
      },
+     "dimensions": {
+      "items": {
+       "$ref": "#/components/schemas/Dimension"
+      },
+      "type": "array",
+      "title": "Dimensions"
+     },
      "materials": {
       "items": {
        "$ref": "#/components/schemas/Material-Output"
@@ -12123,6 +12302,7 @@
      "rooms",
      "objects",
      "annotations",
+     "dimensions",
      "materials",
      "styles",
      "house_style",

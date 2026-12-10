@@ -231,7 +231,9 @@ export function Inspector() {
       </>
     );
   } else if (selection.kind === "dimension") {
-    body = <p className="hint">A dimension line you drew. Press Delete to remove it.</p>;
+    const dm = s.dimensions.find((x) => x.id === selection.id);
+    if (!dm) return null;
+    body = <p>{Math.hypot(dm.b[0] - dm.a[0], dm.b[1] - dm.a[1]).toFixed(2)} m</p>;
   } else if (selection.kind === "issue") {
     const w = resolved.warnings[Number(selection.id)];
     if (!w) return null;

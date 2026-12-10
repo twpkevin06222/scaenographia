@@ -6,15 +6,18 @@ import pytest
 
 from scaenographia.design import variants
 from scaenographia.design.ops import (
+    AddDimension,
     AddOpening,
     AddWall,
     MoveObject,
     MoveWall,
     OpError,
     PlaceObject,
+    RemoveDimension,
     RemoveWall,
     RenameRoom,
     RotateObject,
+    ScalePlan,
     SetWallKind,
     UpdateOpening,
 )
@@ -28,6 +31,7 @@ from scaenographia.design.variants import (
 from scaenographia.geometry import meshes
 from scaenographia.ichnographia.dxf import scene_to_dxf
 from scaenographia.scene import (
+    Dimension,
     Dims,
     Opening,
     RoomAnchor,
@@ -297,3 +301,17 @@ def test_web_fixture_is_current(base):
     `just gen-fixtures` after a schema change."""
     resolved = resolve(base, []).model_dump_json(indent=1) + "\n"
     assert RESOLVED.read_text() == resolved, "stale: see the docstring"
+
+
+def test_dimension_lines_are_ops(base):
+    line = Dimension(id="d1", a=(0, 0), b=(2, 0))
+    drawn = replay(base, [AddDimension(dimension=line), ScalePlan(factor=1.5)])
+    assert [(d.a, d.b) for d in drawn.dimensions] == [((0, 0), (3, 0))]
+    assert (
+        replay(
+            base, [AddDimension(dimension=line), RemoveDimension(dimension_id="d1")]
+        ).dimensions
+        == []
+    )
+    with pytest.raises(OpError):
+        replay(base, [RemoveDimension(dimension_id="d1")])
