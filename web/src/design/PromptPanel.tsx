@@ -1,10 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { artifactUrl } from "../api";
 import * as api from "./api";
 import { ReferenceViewer } from "./ReferenceViewer";
 import { proposalOps, useDesign } from "./store";
-
-type Ref = { id: string; path: string };
 
 /** Region prompting: text and reference images about the drawn region (or the selection), the
  * answer as candidates to pick from, previewed as a ghost, then accepted or rejected. */
@@ -12,25 +10,22 @@ export function PromptPanel({
   projectId,
   catalog,
   onCatalogChange,
+  refs,
+  setRefs,
 }: {
   projectId: string;
   catalog: Record<string, api.CatalogItem>;
   onCatalogChange: () => void;
+  /** The project's reference images, shared with the Style panel. */
+  refs: api.Ref[];
+  setRefs: Dispatch<SetStateAction<api.Ref[]>>;
 }) {
   const { variantId, region, selection, proposal, ghost, resolved, busy, setRegion, propose, apply, setError } =
     useDesign();
   const [text, setText] = useState("");
-  const [refs, setRefs] = useState<Ref[]>([]);
   const [attached, setAttached] = useState<string[]>([]);
   const [asking, setAsking] = useState(false);
-  const [viewing, setViewing] = useState<Ref | null>(null);
-
-  useEffect(() => {
-    api
-      .listReferences(projectId)
-      .then((rs) => setRefs(rs.flatMap(({ id, path }) => (id && path ? [{ id, path }] : []))))
-      .catch(() => setRefs([]));
-  }, [projectId]);
+  const [viewing, setViewing] = useState<api.Ref | null>(null);
 
   const selected =
     selection && selection.kind !== "issue" && selection.kind !== "dimension"

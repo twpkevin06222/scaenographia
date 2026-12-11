@@ -224,6 +224,8 @@ export const regionPrompt = async (projectId: string, variantId: string, prompt:
     ),
   );
 
+export type Ref = { id: string; path: string };
+
 export const listReferences = (projectId: string) =>
   unwrap(client.GET("/projects/{project_id}/references", { params: { path: { project_id: projectId } } }));
 

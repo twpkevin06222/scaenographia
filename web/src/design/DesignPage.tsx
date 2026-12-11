@@ -68,6 +68,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
   const d = useDesign();
   const [meta, setMeta] = useState<ProjectMeta | null>(null);
   const [catalog, setCatalog] = useState<Record<string, api.CatalogItem>>({});
+  const [refs, setRefs] = useState<api.Ref[]>([]);
   const [sideOpen, setSideOpen] = useState(true);
   const [layout, setLayout] = useState<"2d" | "split" | "3d" | "renders" | "compare">("2d");
   const [tidied, setTidied] = useState<{ note: string; open: api.Unresolved[] } | null>(null);
@@ -84,6 +85,10 @@ export function DesignPage({ projectId }: { projectId: string }) {
       .then(setMeta)
       .catch((e: unknown) => d.setError(String(e)));
     reloadCatalog();
+    api
+      .listReferences(projectId)
+      .then((rs) => setRefs(rs.flatMap(({ id, path }) => (id && path ? [{ id, path }] : []))))
+      .catch(() => setRefs([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
@@ -386,7 +391,13 @@ export function DesignPage({ projectId }: { projectId: string }) {
           {d.variantId && (
             <section>
               <h3>Prompt</h3>
-              <PromptPanel projectId={projectId} catalog={catalog} onCatalogChange={reloadCatalog} />
+              <PromptPanel
+                projectId={projectId}
+                catalog={catalog}
+                onCatalogChange={reloadCatalog}
+                refs={refs}
+                setRefs={setRefs}
+              />
             </section>
           )}
           <section>
@@ -400,7 +411,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
           {d.variantId && (
             <section>
               <h3>Style</h3>
-              <StylePanel projectId={projectId} />
+              <StylePanel projectId={projectId} refs={refs} />
             </section>
           )}
           {scene && (
