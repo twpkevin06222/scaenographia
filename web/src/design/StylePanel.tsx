@@ -30,12 +30,12 @@ const applyStyle = (style_id: string | null, scope: "house" | "room", room_id: s
   surfaces: [],
 });
 
-export function StylePanel({ projectId }: { projectId: string }) {
+export function StylePanel({ projectId, refs }: { projectId: string; refs: api.Ref[] }) {
   const { resolved: r, variantId, selection, apply, setError } = useDesign();
   const [library, setLibrary] = useState<Record<string, Material>>({});
   const [styles, setStyles] = useState<Record<string, Style>>({});
-  const [refs, setRefs] = useState<{ id: string; path: string }[]>([]);
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picks, setPicked] = useState<string[]>([]);
+  const picked = picks.filter((id) => refs.some((r) => r.id === id));
   const [brief, setBrief] = useState("");
   const [spec, setSpec] = useState<StyleSpec | null>(null);
   const [mapped, setMapped] = useState<MappedStyle | null>(null);
@@ -44,11 +44,7 @@ export function StylePanel({ projectId }: { projectId: string }) {
   useEffect(() => {
     api.loadMaterials().then(setLibrary, (e: unknown) => setError(`materials: ${String(e)}`));
     api.loadStyles().then(setStyles, (e: unknown) => setError(`styles: ${String(e)}`));
-    api
-      .listReferences(projectId)
-      .then((rs) => setRefs(rs.flatMap(({ id, path }) => (id && path ? [{ id, path }] : []))))
-      .catch(() => setRefs([]));
-  }, [projectId, setError]);
+  }, [setError]);
 
   if (!r || !variantId) return null;
   const s = r.scene;
