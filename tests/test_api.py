@@ -276,6 +276,12 @@ def test_reference_uploads_are_kept(client, project):
     bad = client.post(f"/projects/{project}/references", files={"file": ("x.pdf", b"")})
     assert bad.status_code == 415
 
+    assert client.delete(f"/projects/{project}/references/{ids[0]}").status_code == 204
+    listed = client.get(f"/projects/{project}/references").json()
+    assert [r["id"] for r in listed] == [ids[1]]
+    assert client.delete(f"/projects/{project}/references/{ids[0]}").status_code == 404
+    assert client.delete(f"/projects/{project}/references/x.*").status_code == 422
+
 
 @pytest.fixture
 def variant(client, project) -> str:
