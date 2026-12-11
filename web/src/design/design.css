@@ -394,6 +394,26 @@
   border-color: #2d6cdf;
   opacity: 1;
 }
+.design .prompt-panel .refs .ref {
+  position: relative;
+  display: inline-flex;
+}
+.design .prompt-panel .refs .ref .remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0 4px;
+  line-height: 1.2;
+  border: none;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+}
+.design .prompt-panel .refs .ref:hover .remove,
+.design .prompt-panel .refs .ref .remove:focus-visible {
+  opacity: 1;
+}
 .design .prompt-panel button.link {
   border: none;
   background: none;

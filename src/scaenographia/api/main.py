@@ -310,6 +310,12 @@ def list_references(root: ProjectDir) -> list[dict[str, str]]:
     return [{"id": p.stem, "path": str(p.relative_to(root))} for p in paths]
 
 
+@app.delete("/projects/{project_id}/references/{reference_id}", status_code=204)
+def delete_reference(root: ProjectDir, reference_id: str) -> None:
+    """Delete an uploaded reference image. Objects already made from it keep their copy."""
+    _reference_images(root, [reference_id])[0].unlink()
+
+
 @app.post("/projects/{project_id}/video", status_code=201)
 async def upload_video(
     root: ProjectDir, request: Request, filename: Annotated[str, Query()]

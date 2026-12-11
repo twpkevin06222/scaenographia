@@ -68,6 +68,18 @@ export function PromptPanel({
     }
   }
 
+  async function remove(id: string) {
+    if (!confirm("Delete this reference image? Objects already made from it are kept.")) return;
+    try {
+      await api.deleteReference(projectId, id);
+      setRefs((rs) => rs.filter((r) => r.id !== id));
+      setAttached((a) => a.filter((x) => x !== id));
+      if (viewing?.id === id) setViewing(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   async function accept() {
     if (!proposal) return;
     const ops = proposalOps(proposal);
@@ -104,14 +116,18 @@ export function PromptPanel({
       />
       <div className="refs">
         {refs.map((r) => (
-          <img
-            key={r.id}
-            src={artifactUrl(projectId, r.path)}
-            className={attached.includes(r.id) ? "attached" : ""}
-            title={`${attached.includes(r.id) ? "Attached (click to detach)" : "Click to attach"}; double-click to cut an object out of it`}
-            onClick={() => setAttached((a) => (a.includes(r.id) ? a.filter((x) => x !== r.id) : [...a, r.id]))}
-            onDoubleClick={() => setViewing(r)}
-          />
+          <span key={r.id} className="ref">
+            <img
+              src={artifactUrl(projectId, r.path)}
+              className={attached.includes(r.id) ? "attached" : ""}
+              title={`${attached.includes(r.id) ? "Attached (click to detach)" : "Click to attach"}; double-click to cut an object out of it`}
+              onClick={() => setAttached((a) => (a.includes(r.id) ? a.filter((x) => x !== r.id) : [...a, r.id]))}
+              onDoubleClick={() => setViewing(r)}
+            />
+            <button className="remove" title="Delete this reference image" onClick={() => void remove(r.id)}>
+              ×
+            </button>
+          </span>
         ))}
         <label className="button" title="Attach a reference image">
           + image

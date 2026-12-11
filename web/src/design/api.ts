@@ -227,6 +227,13 @@ export const regionPrompt = async (projectId: string, variantId: string, prompt:
 export const listReferences = (projectId: string) =>
   unwrap(client.GET("/projects/{project_id}/references", { params: { path: { project_id: projectId } } }));
 
+export async function deleteReference(projectId: string, referenceId: string): Promise<void> {
+  const { response } = await client.DELETE("/projects/{project_id}/references/{reference_id}", {
+    params: { path: { project_id: projectId, reference_id: referenceId } },
+  });
+  if (!response.ok) throw new Error(`${response.status}: could not delete the reference image`);
+}
+
 export async function uploadReference(projectId: string, file: File): Promise<string> {
   const form = new FormData();
   form.append("file", file);
