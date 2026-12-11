@@ -494,3 +494,18 @@ span.thumb {
   color: #7d828d;
   font-size: 0.85em;
 }
+
+.icon-button {
+  padding: 2px;
+  border: none;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  vertical-align: middle;
+  line-height: 0;
+}
+.icon-button:hover,
+.icon-button:focus-visible {
+  opacity: 1;
+}

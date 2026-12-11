@@ -69,6 +69,13 @@ export const getFit = (projectId: string) =>
 export type ProjectInfo = components["schemas"]["ProjectInfo"];
 export const listProjects = () => fetch(`${API}/projects`, { cache: "no-store" }).then(json<ProjectInfo[]>);
 
+export const renameProject = (projectId: string, name: string) =>
+  fetch(`${API}/projects/${projectId}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name }),
+  }).then(json<ProjectInfo>);
+
 export const createProject = (name: string) =>
   fetch(`${API}/projects`, {
     method: "POST",
