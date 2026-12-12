@@ -1,5 +1,9 @@
 ![scaenographia: a 2D floor plan and a walkthrough video, turned into a 3D home you can furnish by prompt.](docs/figures/scaenographia_banner.png)
 
+![Animation: how scaenographia goes from a 2D floor plan to an editable 3D model.](docs/figures/scaenographia_animation.webp)
+
+<sub>Full-quality video: [web/public/videos/scaenographia.mp4](web/public/videos/scaenographia.mp4)</sub>
+
 Interior-design concepts for a new, empty house, on one local GPU. Upload the floor plan, design
 on it in 2D by drawing regions and typing prompts ("a kitchen run along this wall", "a reading
 corner like this photo"), and see the same scene in 3D. No cloud ML APIs: prompts and images go to
