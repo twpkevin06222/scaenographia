@@ -164,6 +164,11 @@ Then, in the web app:
    separate as-built, proposed and demolished layers. The DXF also has openings, rooms,
    furniture blocks and dimensions, all in metres.
 
+**Units:** the **m / ft** switch at the top of the design editor's side panel shows lengths in
+metres or in feet and inches (to ½″), and areas in m² or ft². In imperial, the inspector's
+number fields and a typed wall length take inches. The scene, the API and every export stay in
+metres. The choice is kept per browser.
+
 Step 5 needs models that are downloaded only when you ask (licences in
 [third_party/LICENSES.md](third_party/LICENSES.md)):
 
@@ -230,6 +235,7 @@ Renders need the diffusion weights in `checkpoints/hf` (licences in
 ```bash
 (cd envs/render && uv sync)
 HF_HOME=checkpoints/hf uv run --project envs/render hf download black-forest-labs/FLUX.2-klein-4B  # fast previews
+HF_HOME=checkpoints/hf uv run --project envs/render hf download Qwen/Qwen-Image-Edit-2511     # qwen_edit, ~54 GB
 ```
 
 `tests/e2e/test_phase3.py` runs these steps through the API and the worker with the VLM and the
