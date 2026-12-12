@@ -1,4 +1,5 @@
 import { dist } from "./plan";
+import { formatArea, formatLength, useUnits } from "../lib/units";
 import { useDesign, type Selection } from "./store";
 
 type Row = { kind: NonNullable<Selection>["kind"]; id: string; text: string };
@@ -7,6 +8,7 @@ type Row = { kind: NonNullable<Selection>["kind"]; id: string; text: string };
  * highlights it in 2D and 3D. */
 export function SceneList() {
   const { resolved, selection, select } = useDesign();
+  const units = useUnits((s) => s.units);
   if (!resolved) return null;
   const s = resolved.scene;
   const label = new Map(s.rooms.map((r) => [r.id, r.label]));
@@ -16,11 +18,17 @@ export function SceneList() {
       resolved.rooms.map((r) => ({
         kind: "room",
         id: r.id,
-        text: `${r.auto ? "Unnamed area" : (label.get(r.id) ?? r.id)}${r.polygon ? ` · ${r.area.toFixed(1)} m²` : ""}`,
+        text: `${r.auto ? "Unnamed area" : (label.get(r.id) ?? r.id)}${r.polygon ? ` · ${formatArea(r.area, units)}` : ""}`,
       })),
     ],
-    ["Walls", s.walls.map((w) => ({ kind: "wall", id: w.id, text: `${w.kind} · ${dist(w.a, w.b).toFixed(2)} m` }))],
-    ["Openings", s.openings.map((o) => ({ kind: "opening", id: o.id, text: `${o.type} · ${o.width.toFixed(2)} m` }))],
+    [
+      "Walls",
+      s.walls.map((w) => ({ kind: "wall", id: w.id, text: `${w.kind} · ${formatLength(dist(w.a, w.b), units)}` })),
+    ],
+    [
+      "Openings",
+      s.openings.map((o) => ({ kind: "opening", id: o.id, text: `${o.type} · ${formatLength(o.width, units)}` })),
+    ],
     ["Objects", s.objects.map((o) => ({ kind: "object", id: o.id, text: o.category }))],
     ["Built-ins", s.builtins.map((b) => ({ kind: "builtin", id: b.id, text: b.family }))],
     ["Lights", s.lights.map((l) => ({ kind: "light", id: l.id, text: l.kind }))],

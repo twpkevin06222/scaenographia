@@ -4,20 +4,31 @@ import { moveWall, removeOp, updateBuiltIn, updateLight, updateOpening } from ".
 import type { BuiltInRun, Light } from "../types/scene";
 import { BUILTIN_FAMILIES, LIGHT_KINDS, OPENING_TYPES, ROOM_TYPES, WALL_KINDS } from "./schema";
 import { useDesign } from "./store";
+import { formatArea, formatLength, inputUnit, useUnits } from "../lib/units";
 
-/** A number input that sends its value when you press Enter or leave it. */
-function NumberField(props: { label: string; value: number; step?: number; onCommit: (v: number) => void }) {
+/** A number input that sends its value when you press Enter or leave it. A `length` field is
+ * stored in metres and shown in the chosen units. */
+function NumberField(props: {
+  label: string;
+  value: number;
+  step?: number;
+  length?: boolean;
+  onCommit: (v: number) => void;
+}) {
+  const units = useUnits((s) => s.units);
+  const u = props.length ? inputUnit(units) : null;
+  const shown = props.value / (u?.per ?? 1);
   return (
     <label className="field">
-      {props.label}
+      {u ? `${props.label} (${u.label})` : props.label}
       <input
-        key={props.value}
+        key={`${props.value} ${units}`}
         type="number"
-        step={props.step ?? 0.01}
-        defaultValue={+props.value.toFixed(3)}
+        step={u && units === "imperial" ? u.step : (props.step ?? 0.01)}
+        defaultValue={+shown.toFixed(3)}
         onBlur={(e) => {
           const v = Number(e.currentTarget.value);
-          if (Number.isFinite(v) && v !== props.value) props.onCommit(v);
+          if (Number.isFinite(v) && v !== +shown.toFixed(3)) props.onCommit(+(v * (u?.per ?? 1)).toFixed(6));
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
@@ -49,6 +60,7 @@ function TextField(props: { label: string; value: string; onCommit: (v: string) 
 /** Properties of the selected item; every change is an op. */
 export function Inspector() {
   const { resolved, selection, picked, apply, select } = useDesign();
+  const units = useUnits((s) => s.units);
   if (!resolved || !selection) return <p className="hint">Select a wall, opening, room, object or warning.</p>;
   const s = resolved.scene;
   const send = (op: Parameters<typeof apply>[0][number]) => void apply([op]);
@@ -78,7 +90,8 @@ export function Inspector() {
           </select>
         </label>
         <NumberField
-          label="Length (m)"
+          label="Length"
+          length
           value={dist(w.a, w.b)}
           onCommit={(length) => length > 0 && send(moveWall(w.id, null, wallEnd(w.a, length, wallAngle(w.a, w.b))))}
         />
@@ -90,7 +103,7 @@ export function Inspector() {
         />
         <p className="hint">Both keep the wall's start point; walls joined at its far end do not follow.</p>
         <p>
-          {w.thickness.toFixed(2)} m thick, {w.height.toFixed(2)} m high
+          {formatLength(w.thickness, units)} thick, {formatLength(w.height, units)} high
         </p>
       </>
     );
@@ -107,9 +120,14 @@ export function Inspector() {
             ))}
           </select>
         </label>
-        <NumberField label="Width (m)" value={o.width} onCommit={(width) => send(updateOpening(o.id, { width }))} />
-        <NumberField label="Height (m)" value={o.height} onCommit={(height) => send(updateOpening(o.id, { height }))} />
-        <NumberField label="Sill (m)" value={o.sill} onCommit={(sill) => send(updateOpening(o.id, { sill }))} />
+        <NumberField label="Width" length value={o.width} onCommit={(width) => send(updateOpening(o.id, { width }))} />
+        <NumberField
+          label="Height"
+          length
+          value={o.height}
+          onCommit={(height) => send(updateOpening(o.id, { height }))}
+        />
+        <NumberField label="Sill" length value={o.sill} onCommit={(sill) => send(updateOpening(o.id, { sill }))} />
         {o.type === "door" && (
           <div className="row">
             <button
@@ -135,7 +153,7 @@ export function Inspector() {
       const seed = derived.seed;
       body = (
         <>
-          <p>Unnamed area{derived.polygon ? `, ${derived.area.toFixed(2)} m²` : ""}</p>
+          <p>Unnamed area{derived.polygon ? `, ${formatArea(derived.area, units)}` : ""}</p>
           <TextField
             label="Name"
             value=""
@@ -169,7 +187,7 @@ export function Inspector() {
               ))}
             </select>
           </label>
-          <p>{derived?.polygon ? `${derived.area.toFixed(2)} m²` : "Not enclosed by walls"}</p>
+          <p>{derived?.polygon ? formatArea(derived.area, units) : "Not enclosed by walls"}</p>
         </>
       );
   } else if (selection.kind === "object") {
@@ -190,9 +208,9 @@ export function Inspector() {
             right-click turns it by any angle.
           </p>
         )}
-        <NumberField label="Width (m)" value={o.dims.w} onCommit={resize("w")} />
-        <NumberField label="Depth (m)" value={o.dims.d} onCommit={resize("d")} />
-        <NumberField label="Height (m)" value={o.dims.h} onCommit={resize("h")} />
+        <NumberField label="Width" length value={o.dims.w} onCommit={resize("w")} />
+        <NumberField label="Depth" length value={o.dims.d} onCommit={resize("d")} />
+        <NumberField label="Height" length value={o.dims.h} onCommit={resize("h")} />
         <NumberField
           label="Rotation (°)"
           value={yaw}
@@ -224,9 +242,9 @@ export function Inspector() {
         />
         <NumberField label="Lumens" value={l.lumens} step={50} onCommit={(lumens) => update({ lumens })} />
         <NumberField label="Beam (°)" value={l.beam_deg} step={5} onCommit={(beam_deg) => update({ beam_deg })} />
-        <NumberField label="Height (m)" value={at?.z ?? 0} onCommit={(height_m) => update({ height_m })} />
+        <NumberField label="Height" length value={at?.z ?? 0} onCommit={(height_m) => update({ height_m })} />
         {l.kind === "strip" && (
-          <NumberField label="Length (m)" value={l.length_m} onCommit={(length_m) => update({ length_m })} />
+          <NumberField label="Length" length value={l.length_m} onCommit={(length_m) => update({ length_m })} />
         )}
         <p>
           in {l.anchor.room_id}
@@ -249,8 +267,14 @@ export function Inspector() {
             ))}
           </select>
         </label>
-        <NumberField label="Start (m)" value={b.start_m} onCommit={(start_m) => update({ start_m })} />
-        <NumberField label="Length (m)" value={b.length_m} step={0.05} onCommit={(length_m) => update({ length_m })} />
+        <NumberField label="Start" length value={b.start_m} onCommit={(start_m) => update({ start_m })} />
+        <NumberField
+          label="Length"
+          length
+          value={b.length_m}
+          step={0.05}
+          onCommit={(length_m) => update({ length_m })}
+        />
         {b.family === "kitchen" && (
           <label className="field">
             <input type="checkbox" checked={b.upper} onChange={(e) => update({ upper: e.target.checked })} /> Wall units
@@ -259,13 +283,13 @@ export function Inspector() {
         <p>
           in {b.room_id} on {b.wall_id}
         </p>
-        <p>{b.modules.map((m) => `${m.kind} ${m.width}`).join(" · ")}</p>
+        <p>{b.modules.map((m) => `${m.kind} ${formatLength(m.width, units)}`).join(" · ")}</p>
       </>
     );
   } else if (selection.kind === "dimension") {
     const dm = s.dimensions.find((x) => x.id === selection.id);
     if (!dm) return null;
-    body = <p>{Math.hypot(dm.b[0] - dm.a[0], dm.b[1] - dm.a[1]).toFixed(2)} m</p>;
+    body = <p>{formatLength(Math.hypot(dm.b[0] - dm.a[0], dm.b[1] - dm.a[1]), units)}</p>;
   } else if (selection.kind === "issue") {
     const w = resolved.warnings[Number(selection.id)];
     if (!w) return null;

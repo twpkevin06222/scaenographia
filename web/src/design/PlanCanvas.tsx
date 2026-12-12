@@ -30,6 +30,7 @@ import { BuiltInSymbols } from "./BuiltInsLayer";
 import { CalibrationLayer } from "./CalibrationLayer";
 import { LightLegend, LightSymbols } from "./LightsLayer";
 import { useDesign } from "./store";
+import { formatArea, formatLength, inputUnit, useUnits } from "../lib/units";
 
 type View = { x: number; y: number; w: number; h: number };
 type Drag =
@@ -84,6 +85,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
     proposal,
     setRegion,
   } = useDesign();
+  const units = useUnits((s) => s.units);
   // A polyline region being clicked out; it belongs to the line tool.
   const [lineDraft, setLineDraft] = useState<{ tool: string; pts: Vec2[] }>({ tool, pts: [] });
   const linePts = lineDraft.tool === tool ? lineDraft.pts : [];
@@ -190,9 +192,10 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
       e.preventDefault(); // not also a click on a focused toolbar button
       const here = cursor && dist(start, cursor.p) > 1e-6 ? cursor.p : null;
       const angle = here ? wallAngle(start, here) : 0;
+      const u = inputUnit(units);
       const answer = window.prompt(
-        "Wall length (m), and angle (° counter-clockwise from right), e.g. 3.5, 90",
-        here ? `${dist(start, here).toFixed(2)}, ${angle}` : "",
+        `Wall length (${u.label}), and angle (° counter-clockwise from right), e.g. ${units === "metric" ? "3.5" : "138"}, 90`,
+        here ? `${+(dist(start, here) / u.per).toFixed(u.per === 1 ? 2 : 1)}, ${angle}` : "",
       );
       if (answer === null) return;
       const got = parseLengthAngle(answer, angle);
@@ -200,13 +203,13 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         window.alert(`Not a length and angle: ${answer}`);
         return;
       }
-      const end = wallEnd(start, got.length, got.angle);
+      const end = wallEnd(start, got.length * u.per, got.angle);
       void apply([addWall(start, end, wallKind)]);
       setDraft({ tool, start: end, cursor: null }); // the chain goes on from the typed end
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [tool, start, cursor, wallKind, apply]);
+  }, [tool, start, cursor, wallKind, apply, units]);
 
   function beginDrag(e: React.PointerEvent, d: Drag) {
     e.stopPropagation();
@@ -525,7 +528,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
               >
                 <tspan x={room.seed[0]}>{room.label}</tspan>
                 <tspan x={room.seed[0]} dy="1.2em" className="area">
-                  {room.area.toFixed(1)} m²
+                  {formatArea(room.area, units)}
                 </tspan>
               </text>
             ),
@@ -540,6 +543,8 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
       ...(resolved?.scene.dimensions ?? []).map(({ id, a, b }): Dim => ({ a, b, offset: 0, always: true, id })),
     ],
     px,
+    undefined,
+    units,
   );
 
   const offset = meta.underlayOffset ?? [0, 0];
@@ -702,7 +707,7 @@ export function PlanCanvas({ projectId, meta, saveMeta, catalog }: Props) {
         {tool === "wall" && start && cursor && dist(start, cursor.p) > 1e-6 && (
           <g className="dimensions" pointerEvents="none">
             <text x={cursor.p[0] + 10 * px} y={cursor.p[1] - 10 * px} fontSize={11 * px}>
-              {dist(start, cursor.p).toFixed(2)} m · {wallAngle(start, cursor.p)}° · Enter to type
+              {formatLength(dist(start, cursor.p), units)} · {wallAngle(start, cursor.p)}° · Enter to type
             </text>
           </g>
         )}

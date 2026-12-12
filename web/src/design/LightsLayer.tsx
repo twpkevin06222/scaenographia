@@ -2,6 +2,7 @@
  * temperature, and a legend of the kinds in the scene with their counts. */
 import type { ResolvedLight, ResolvedScene } from "../types/scene";
 import type { Selection } from "./store";
+import { formatLength, useUnits } from "../lib/units";
 
 type Kind = ResolvedLight["kind"];
 const LABEL: Record<Kind, string> = {
@@ -63,6 +64,7 @@ export function LightSymbols(props: {
   onSelect: ((id: string) => void) | null;
 }) {
   const { r, selection, onSelect } = props;
+  const units = useUnits((s) => s.units);
   return (
     <g className="lights">
       {Object.entries(r.lights).map(([id, l]) => (
@@ -81,7 +83,7 @@ export function LightSymbols(props: {
               : undefined
           }
         >
-          <title>{`${LABEL[l.kind]}: ${Math.round(l.lumens)} lm, ${l.z.toFixed(2)} m high`}</title>
+          <title>{`${LABEL[l.kind]}: ${Math.round(l.lumens)} lm, ${formatLength(l.z, units)} high`}</title>
           <Symbol kind={l.kind} s={1} length={l.length_m} />
         </g>
       ))}
