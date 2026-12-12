@@ -17,6 +17,7 @@ import { Menu } from "./Menu";
 import { RenderGallery } from "./RenderGallery";
 import { SceneList } from "./SceneList";
 import { View3D } from "./View3D";
+import { formatLength, useUnits } from "../lib/units";
 
 const TOOLS: [Tool | OpeningType, string, string][] = [
   ["select", "Select / move", "V"],
@@ -66,6 +67,7 @@ const isOpening = (t: string): t is OpeningType => ["door", "sliding", "pocket",
 /** 2D design editor: a variant's resolved plan, edited only through ops. */
 export function DesignPage({ projectId }: { projectId: string }) {
   const d = useDesign();
+  const { units, setUnits } = useUnits();
   const [meta, setMeta] = useState<ProjectMeta | null>(null);
   const [catalog, setCatalog] = useState<Record<string, api.CatalogItem>>({});
   const [refs, setRefs] = useState<api.Ref[]>([]);
@@ -388,6 +390,25 @@ export function DesignPage({ projectId }: { projectId: string }) {
           >
             {sideOpen ? "Hide ›" : "‹"}
           </button>
+          <div className="field unit-row">
+            <h3>Units</h3>
+            <button
+              className={`unit-switch ${units}`}
+              role="switch"
+              aria-checked={units === "imperial"}
+              aria-label="Imperial units"
+              title={
+                units === "metric"
+                  ? "Metric: metres. Click for feet and inches"
+                  : "Imperial: feet and inches. Click for metres"
+              }
+              onClick={() => setUnits(units === "metric" ? "imperial" : "metric")}
+            >
+              <span className="thumb" />
+              <span>m</span>
+              <span>ft</span>
+            </button>
+          </div>
           {d.variantId && (
             <section>
               <h3>Prompt</h3>
@@ -490,7 +511,8 @@ export function DesignPage({ projectId }: { projectId: string }) {
                 <ul>
                   {tidied.open.map((u, i) => (
                     <li key={i} onClick={() => d.select({ kind: "wall", id: u.wall_id })}>
-                      {u.wall_id}: {(u.gap * 100).toFixed(0)} cm gap
+                      {u.wall_id}: {units === "metric" ? `${(u.gap * 100).toFixed(0)} cm` : formatLength(u.gap, units)}{" "}
+                      gap
                     </li>
                   ))}
                 </ul>
@@ -579,7 +601,7 @@ export function DesignPage({ projectId }: { projectId: string }) {
                     className={d.selection?.kind === "dimension" && d.selection.id === id ? "selected" : undefined}
                     onClick={() => d.select({ kind: "dimension", id })}
                   >
-                    {Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(2)} m{" "}
+                    {formatLength(Math.hypot(b[0] - a[0], b[1] - a[1]), units)}{" "}
                     <button
                       onClick={(e) => {
                         e.stopPropagation();

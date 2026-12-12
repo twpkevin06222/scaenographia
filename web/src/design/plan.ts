@@ -3,6 +3,7 @@
  * pointer into op parameters. Plan units are metres; SVG y points down, same as plan y. */
 import type { Op, Region } from "./schema.ts";
 import type { ResolvedScene, RoomAnchor, Shape, Swing, Wall, WallAnchor } from "../types/scene.ts";
+import { formatLength, type Units } from "../lib/units.ts";
 
 type Anchor = WallAnchor | RoomAnchor;
 
@@ -92,7 +93,7 @@ export function snapOpening(p: Vec2, walls: Wall[], tol: number, width: number) 
 
 /** A dimension label: the line offset to one side of a-b, and the text position and angle (kept
  * upright). */
-export function dimension(a: Vec2, b: Vec2, offset: number) {
+export function dimension(a: Vec2, b: Vec2, offset: number, units: Units = "metric") {
   const length = dist(a, b);
   const n: Vec2 = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
   const shift: Vec2 = [n[0] * offset, n[1] * offset];
@@ -101,7 +102,7 @@ export function dimension(a: Vec2, b: Vec2, offset: number) {
   if (angle > 90) angle -= 180;
   if (angle <= -90) angle += 180;
   const mid: Vec2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-  return { p, q, mid, angle, text: `${length.toFixed(2)} m` };
+  return { p, q, mid, angle, text: formatLength(length, units) };
 }
 
 /** `id` marks a hand-drawn one (its index in the project's dimension lines), so it can be selected. */
@@ -110,14 +111,14 @@ export type Dim = { a: Vec2; b: Vec2; offset: number; always?: boolean; id?: str
 /** The dimensions to draw at `px` metres per screen pixel, labels `fontPx` high: longest first, a
  * wall's only where its label fits along it and clears every label already placed, so short wall
  * pieces show as you zoom in instead of piling up. `always` ones (drawn by hand) always show. */
-export function legibleDimensions(dims: Dim[], px: number, fontPx = 10) {
+export function legibleDimensions(dims: Dim[], px: number, fontPx = 10, units: Units = "metric") {
   const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
   const out: (ReturnType<typeof dimension> & { id?: string })[] = [];
   const order = dims
     .filter((d) => dist(d.a, d.b) > 1e-6)
     .sort((d, e) => Number(e.always ?? false) - Number(d.always ?? false) || dist(e.a, e.b) - dist(d.a, d.b));
   for (const d of order) {
-    const dm = dimension(d.a, d.b, d.offset);
+    const dm = dimension(d.a, d.b, d.offset, units);
     const along = (dm.text.length * 0.6 * fontPx + 4) * px; // label width, a little padding
     const across = 1.2 * fontPx * px;
     if (!d.always && along > dist(d.a, d.b)) continue;
@@ -177,7 +178,7 @@ export function wallEnd(a: Vec2, length: number, deg: number): Vec2 {
   return [+(a[0] + length * Math.cos(t)).toFixed(6), +(a[1] - length * Math.sin(t)).toFixed(6)];
 }
 
-/** "3.5" or "3.5, 90" or "3.5 90": a length in metres and an optional angle in degrees. */
+/** "3.5" or "3.5, 90" or "3.5 90": a length (in the unit asked for) and an optional angle in degrees. */
 export function parseLengthAngle(text: string, angle: number): { length: number; angle: number } | null {
   const [l, a, ...rest] = text
     .trim()

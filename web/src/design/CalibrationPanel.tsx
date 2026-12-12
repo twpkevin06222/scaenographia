@@ -3,6 +3,7 @@ import { API, artifactUrl } from "../api";
 import * as api from "./api";
 import { useCalibration, type Pair } from "./calibration";
 import { useDesign } from "./store";
+import { formatLength, useUnits } from "../lib/units";
 
 const KIND_UNITS: Record<api.Measurement["kind"], string> = {
   wall_length: "length",
@@ -19,6 +20,7 @@ const LOW_CONFIDENCE = 0.5;
 export function CalibrationPanel({ projectId }: { projectId: string }) {
   const d = useDesign();
   const c = useCalibration();
+  const units = useUnits((s) => s.units);
   const [source, setSource] = useState<"video" | "roomplan">("video");
   const [frontDoor, setFrontDoor] = useState(false);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
@@ -167,12 +169,14 @@ export function CalibrationPanel({ projectId }: { projectId: string }) {
                   onChange={() => toggle(m.id)}
                   title="Accept as an as-built correction"
                 />
-                {m.label}: plan {m.plan.toFixed(2)} m, {data.source === "video" ? "video" : "scan"}{" "}
-                {m.measured.toFixed(2)} m{" "}
+                {m.label}: plan {formatLength(m.plan, units)}, {data.source === "video" ? "video" : "scan"}{" "}
+                {formatLength(m.measured, units)}{" "}
                 <span className="hint">
                   ({m.measured > m.plan ? "+" : "−"}
-                  {(Math.abs(m.measured - m.plan) * 100).toFixed(0)} cm {KIND_UNITS[m.kind]}, confidence{" "}
-                  {(m.confidence * 100).toFixed(0)}%)
+                  {units === "metric"
+                    ? `${(Math.abs(m.measured - m.plan) * 100).toFixed(0)} cm`
+                    : formatLength(Math.abs(m.measured - m.plan), units)}{" "}
+                  {KIND_UNITS[m.kind]}, confidence {(m.confidence * 100).toFixed(0)}%)
                 </span>
               </li>
             ))}

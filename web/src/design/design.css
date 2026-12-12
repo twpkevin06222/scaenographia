@@ -988,3 +988,77 @@
   border: 1px solid #bbb;
   border-radius: 4px;
 }
+/* Units: a short oval with a round thumb that slides under "m" or "ft". */
+.design .side .unit-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  width: 66px;
+  height: 34px;
+  padding: 0; /* each half's centre lines up with the thumb's centre */
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.design .side .unit-switch > span:not(.thumb) {
+  position: relative; /* above the thumb */
+  text-align: center;
+  color: #9aa0aa;
+  transition: color 0.2s;
+}
+.design .side .unit-switch.metric > span:nth-child(2),
+.design .side .unit-switch.imperial > span:nth-child(3) {
+  color: #1a1c21;
+}
+.design .side .unit-switch .thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: transform 0.2s ease;
+}
+.design .side .unit-switch.imperial .thumb {
+  transform: translateX(32px);
+}
+.design .side .unit-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .design .side .unit-switch :is(.thumb, span) {
+    transition: none;
+  }
+}
+/* Side panel: soft background, each group set off by a hairline, one heading style for every
+ * group and sub-group (Units, Prompt, Selection, Style, Style from photos, Differences...). */
+.design .side {
+  background: #fafafb;
+  padding: 10px 14px 18px;
+}
+.design .side :is(h3, h4) {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #1a1c21;
+  margin: 0 0 8px;
+}
+.design .side h4 {
+  margin-top: 14px;
+}
+.design .side > :is(section, details) {
+  padding: 12px 0;
+  border-top: 1px solid #e4e5e9;
+}
+.design .side .unit-row {
+  margin: 6px 0 12px;
+}
+.design .side .unit-row h3 {
+  margin: 0;
+}
+.design .side :is(button, .button, input, select, textarea) {
+  border-radius: 6px;
+}
