@@ -3,6 +3,7 @@ import {
   artifactUrl,
   createProject,
   listProjects,
+  renameProject,
   getJob,
   startJob,
   STAGES,
@@ -177,6 +178,16 @@ function ProjectView({ projectId, meta, setMeta }: ViewProps) {
     }
   }
 
+  async function rename() {
+    const name = prompt("Project name", meta.name ?? "")?.trim();
+    if (!name || name === meta.name) return;
+    await run(async () => {
+      const p = await renameProject(projectId, name);
+      rememberProject(projectId, p.name);
+      setMeta({ ...meta, name: p.name });
+    });
+  }
+
   return (
     <main className="page">
       <p>
@@ -186,7 +197,23 @@ function ProjectView({ projectId, meta, setMeta }: ViewProps) {
         </a>
       </p>
       <h1>
-        {meta.name ?? "Project"} <code>{projectId}</code>
+        {meta.name ?? "Project"}{" "}
+        <button
+          className="icon-button"
+          onClick={() => void rename()}
+          title="Rename this project"
+          aria-label="Rename this project"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path
+              d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
       </h1>
       <p>
         <a className="button" href={`#/p/${projectId}/edit`}>
