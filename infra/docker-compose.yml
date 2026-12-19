@@ -15,7 +15,7 @@ services:
     profiles: ["postgres"]
     environment:
       POSTGRES_USER: scaenographia
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}  # the image refuses to start without one
       POSTGRES_DB: scaenographia
     ports:
       - "127.0.0.1:5432:5432"  # local only
